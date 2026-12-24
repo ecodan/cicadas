@@ -8,3 +8,5 @@
 {"timestamp":"2026-12-24T20:19:12.787251+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:tech-design.md","phase":"drafting"}}
 {"timestamp":"2026-12-24T20:20:13.584837+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:tech-design.md","ok":true}}
 {"timestamp":"2026-12-24T20:20:13.599085+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:approach.md","phase":"drafting"}}
+{"timestamp":"2026-12-24T20:20:46.345442+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:approach.md","ok":true}}
+{"timestamp":"2026-12-24T20:20:46.360548+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:tasks.md","phase":"drafting"}}
