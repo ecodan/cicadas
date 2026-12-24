@@ -248,6 +248,13 @@
       "summary": "kickoff approval gate, approve, resume, status line",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:37:53.332873+00:00",
+      "branch": "feat/headless-skill",
+      "summary": "gate markers, HEADLESS.md, spec-review module, validate-skill rules",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
