@@ -48,6 +48,15 @@ class TestStart(DriverTest):
         (self.folder / "intake.json").write_text(json.dumps(filled))
         self.assertEqual(run_cli("check", self.name)[0], 0)
 
+    def test_tweak_draft_step_warns_about_data_changes(self) -> None:
+        """Found by the full Eval 1 run: a stored-field rename was kept as a tweak because it was a few lines."""
+        self.start(build_type="tweak", profile="")
+        run_cli("next", self.name)
+        (self.folder / "intake.json").write_text(json.dumps(intake(json.loads((self.folder / "run.json").read_text())["source"]["sha256"])))
+        self.assertEqual(run_cli("check", self.name)[0], 0)
+        code, nxt = run_cli("next", self.name)
+        self.assertIn("headless scope --type initiative", nxt["note"])
+
     def test_start_creates_run_and_first_step(self) -> None:
         res = self.start()
         self.assertEqual(res["step"]["step"], "intake")

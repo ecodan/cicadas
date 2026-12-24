@@ -1,0 +1,1 @@
+{"name": "stats.compute", "trace_id": "a2f0d9245c8bb33d1c839e99107787c4", "span_id": "fa610b49f3602b3d", "parent_id": null, "start_time": 1798095691546210000, "end_time": 1798095691547417000, "duration_ns": 1207000, "status": "UNSET", "attributes": {"n_cells": 5, "n_scenarios": 35}}

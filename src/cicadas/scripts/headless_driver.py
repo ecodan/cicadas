@@ -146,6 +146,9 @@ def step_payload(run: rs.RunState) -> dict[str, Any]:
                 "inputs": inputs + prior + ([rel(folder / "decisions.md")] if (folder / "decisions.md").exists() else []),
                 "decisions_path": rel(folder / "decisions.md"), "decisions_template": rel(SKILL_DIR / "templates" / "decisions.md"),
                 "checks": _step_checks(step)}
+        if run.build_type in ("tweak", "bug"):
+            out["note"] = ("Before drafting: if the change renames a stored field, alters the file layout, needs compatibility handling for existing data, "
+                           "adds a dependency or touches architecture, run `headless scope --type initiative --reason ...` instead of drafting this document.")
     elif step == "consistency":
         out |= {"document": "consistency-findings.md", "output_path": rel(folder / "consistency-findings.md"),
                 "instructions": rel(SKILL_DIR / "emergence" / "consistency-check.md"), "template": rel(SKILL_DIR / "templates" / "consistency-findings.md"),
