@@ -209,7 +209,7 @@ class TestDecideCommand(DriverTest):
         code, res = run_cli("escalate", self.name, "--reason", "unsure")
         self.assertEqual((code, res["outcome"]), (10, "needs_review"))
         code, res = run_cli("escalate", self.name, "--reason", "giving up", "--abandon")
-        self.assertEqual((code, res["outcome"]), (0, "abandoned"))
+        self.assertEqual((code, res["outcome"]), (1, "abandoned"))
         self.assertEqual(run_cli("verify", self.name)[0], 1)
 
     def test_escalate_blocked_writes_questions(self) -> None:
