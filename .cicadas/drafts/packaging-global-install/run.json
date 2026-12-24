@@ -1,5 +1,10 @@
 {
-  "approval": null,
+  "approval": {
+    "at": "2026-12-24T20:32:19Z",
+    "by": "dan",
+    "hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+    "path": "human"
+  },
   "build_type": "initiative",
   "commit": true,
   "decision": {
@@ -43,6 +48,12 @@
       "at": "2026-12-24T20:22:06Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-24T20:32:19Z",
+      "by": "dan",
+      "event": "approve",
+      "phase": "approved"
     }
   ],
   "initiative_profile": "technical",
@@ -54,7 +65,7 @@
   "max_check_attempts": 3,
   "name": "packaging-global-install",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "approved",
   "plan": [
     "intake",
     "draft:technical-brief.md",

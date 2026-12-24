@@ -16,3 +16,4 @@
 {"timestamp":"2026-12-24T20:21:15.174885+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"consistency","ok":true}}
 {"timestamp":"2026-12-24T20:21:15.191098+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-24T20:22:06.449220+00:00","type":"headless.escalated","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"reasons":["low_confidence","new_dependency","too_many_assumptions","policy_escalate_all"]}}
+{"timestamp":"2026-12-24T20:22:06.666010+00:00","type":"headless.decided","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"decision":"escalate","reasons":["low_confidence","new_dependency","too_many_assumptions","policy_escalate_all"]}}
