@@ -1,6 +1,6 @@
 # Release Notes
 
-## Unreleased
+## v1.2.0
 
 **Added: headless mode (`cicadas headless`).** Agents can run the Emergence phase autonomously, with no human actors, and keep the file lineage and the rubric checks.
 - A CLI-owned state machine (`run.json`) drives drafting for every build type (tweak, bug, initiative with product, technical or mixed profile) through `configure`, `start`, `next`, `check`, `scope`, `decide`, `escalate`, `resume`, `approve`, `verify` and `acceptance-hashes`. All commands take `--json`.

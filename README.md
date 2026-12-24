@@ -1,5 +1,5 @@
 # Cicadas 
-**Version 1.1.1**
+**Version 1.2.0**
 
 **Sustainable, Spec-Driven Development (SDD) for human-AI teams.**
 

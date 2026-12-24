@@ -77,7 +77,7 @@ class TestInteractiveTextUnchanged(unittest.TestCase):
                 continue
             checked += 1
             new = p.read_text()
-            old_lines = {ln.strip() for ln in old.splitlines() if ln.strip()}
+            old_lines = {MARKER.sub("", ln).strip() for ln in old.splitlines() if ln.strip()}  # baseline may already carry markers once merged
             new_stripped = [(MARKER.sub("", ln).strip(), bool(MARKER.search(ln))) for ln in new.splitlines() if ln.strip()]
             for text, had_marker in new_stripped:
                 if text and text not in old_lines and not text.startswith("| **Headless** |"):  # the CLI quick-reference row is documentation
