@@ -36,6 +36,18 @@ class DriverTest(CicadasTest):
 
 
 class TestStart(DriverTest):
+    def test_intake_step_states_the_schema_check_accepts(self) -> None:
+        """Found by the first real-agent pilot: the agent had to guess the intake.json layout."""
+        self.start()
+        code, nxt = run_cli("next", self.name)
+        self.assertEqual(code, 0)
+        schema = nxt["schema"]
+        self.assertEqual(schema["source_hash"], nxt["source_sha256"])
+        self.assertEqual([c["id"] for c in schema["criteria"]], nxt["checks"])
+        filled = {**schema, "met": True, "criteria": [{"id": c["id"], "severity": "blocking", "pass": True, "note": "ok"} for c in schema["criteria"]]}
+        (self.folder / "intake.json").write_text(json.dumps(filled))
+        self.assertEqual(run_cli("check", self.name)[0], 0)
+
     def test_start_creates_run_and_first_step(self) -> None:
         res = self.start()
         self.assertEqual(res["step"]["step"], "intake")
