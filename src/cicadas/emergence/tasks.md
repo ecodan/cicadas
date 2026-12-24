@@ -41,7 +41,8 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 7.  **Inject PR tasks from `lifecycle.json`**: Read `lifecycle.json` from `.cicadas/drafts/{initiative}/`. For each step with `opens_pr: true`, append a PR task at the relevant boundary:
     -   If `pr_boundaries.features: true` → add at the end of **each partition's** task list:
         `- [ ] Open PR: feat/{branch} → initiative/{name} and await merge approval before continuing <!-- id: PR-feature -->`
-    -   If `pr_boundaries.initiatives: true` → add at the very end of `tasks.md`:
+    -   At the very end of `tasks.md` (regardless of PR settings), add the completion task before any PR task: `- [ ] Update canon and archive on the initiative branch (synthesize canon, archive --type initiative, update-index, commit) before opening the PR <!-- id: complete-initiative -->`
+    -   If `pr_boundaries.initiatives: true` → add after it:
         `- [ ] Open PR: initiative/{name} → master and await merge approval before continuing <!-- id: PR-initiative -->`
     -   If `lifecycle.json` is absent or `pr_boundaries` all false: skip this step silently.
     -   **Why**: These tasks make PR boundaries explicit and pauseable. The implementation agent will stop at these tasks and wait for Builder approval before merging.

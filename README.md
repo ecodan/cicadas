@@ -1,5 +1,5 @@
 # Cicadas 
-**Version 1.1.0**
+**Version 1.1.1**
 
 **Sustainable, Spec-Driven Development (SDD) for human-AI teams.**
 
@@ -160,7 +160,7 @@ Review and merge the PR in your usual code review tool.
 
 ### Step 7 — Complete the initiative
 
-After the PR is merged, the agent synthesizes updated Canon documentation on `main` and archives the active specs.
+Once all partitions are merged into the initiative branch, the agent synthesizes updated Canon documentation and archives the active specs on that branch, then opens a single PR to `main` containing code, Canon, and archive. Nothing is left to commit after the merge.
 
 > 💬 **Tell your agent:** *"Complete the initiative"*
 

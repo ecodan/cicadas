@@ -1,5 +1,13 @@
 # Release Notes
 
+## v1.1.1
+
+**Changed:**
+- Canon synthesis and archive now happen on the initiative branch, immediately before the single PR to `main`, instead of as a separate commit on `main` after the merge. The PR carries code + canon + archive, so nothing is left to commit after the merge except branch cleanup.
+- The "No Canon on Branches" rule is now "Canon Only at Completion": canon is written once, on the integration branch (initiative, fix, tweak, or skill) right before the PR, never on `feat/` or `task/` branches during development. If `main` moves first, re-synthesize canon after merging or rebasing; canon is replaced, not merged.
+- The tasks template and Tasks emergence module add an "Update canon and archive" task before the initiative PR task.
+- Updated `SKILL.md`, `implementation.md`, `CLAUDE.md`, the READMEs, the user manual, `docs/cicadas-method-general.md`, the synthesis prompt, and the tutorial text.
+
 ## v1.1.0
 
 **Breaking changes:**

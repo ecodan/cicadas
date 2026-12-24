@@ -48,7 +48,7 @@ tests/test_templates.py: regression checks for the front matter contract and com
 ## Conventions
 
 - Never manually edit `registry.json` — always use scripts.
-- Never write to `.cicadas/canon/` on any branch — canon only on master after merge.
+- Write `.cicadas/canon/` only at completion, once, on the integration branch (initiative/fix/tweak/skill) right before the PR — never on feat/task branches. Canon and archive ship in the same PR; no post-merge commit.
 - Reflect (update active specs to match code) before every commit on feat/task branches.
 - Refresh front matter during Reflect when the meaning of a spec changes.
 - Code Review (writes review.md) after Reflect on feat branches; open_pr.py enforces BLOCK.

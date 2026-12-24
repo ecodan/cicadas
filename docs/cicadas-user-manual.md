@@ -92,7 +92,7 @@ Cicadas uses a two-layer branching hierarchy to manage concurrent work and ensur
 | **Reflect** | Keeping active specs in sync with code *during* development. |
 | **Code Review** | Optional agent operation run after Reflect, before opening a PR or merging. Evaluates the diff against active specs, security patterns, correctness bugs, and code quality. Writes a structured `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python src/cicadas/scripts/cicadas.py open-pr ...` reads this verdict and blocks on `BLOCK`. |
 | **Signal** | Broadcasting breaking changes to other peer branches. |
-| **Synthesis** | Updating Canon on `main` at the end of an initiative. Full for normal repos; targeted reconcile for large/mega repos. |
+| **Synthesis** | Updating Canon on the initiative branch at the end of an initiative, before the PR. Full for normal repos; targeted reconcile for large/mega repos. |
 | **Lifecycle** | Per-initiative `lifecycle.json` (in drafts/active) defines PR boundaries (specs, initiatives, features, tasks) and an ordered step list. Created during Approach (for example, `python src/cicadas/scripts/cicadas.py create-lifecycle {name}`). |
 | **Status (Merged/Next)** | When lifecycle exists, `python src/cicadas/scripts/cicadas.py status` reports which branches are merged and suggests the next step (git-based; no host API). |
 | **Open PR** | `python src/cicadas/scripts/cicadas.py open-pr` opens a PR from the current branch (uses `gh` or `glab` if installed; else Bitbucket URL or fallback message). |
@@ -240,7 +240,7 @@ Hints are automatically suppressed when stdout is not a TTY (e.g., piped output,
     - **Code Review** (optional): *"Code review"* — the Agent evaluates the diff against specs, security, correctness, and code quality and writes `review.md` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict.
     - **Complete Feature**: *"Code review and complete partition"* — merges back to the Initiative Branch.
 8.  **Complete Initiative**: *"Complete the initiative."*
-    - Merges Initiative Branch to `main`, updates Canon on `main`, and **Archives** the specs.
+    - On the Initiative Branch, updates Canon and **Archives** the specs, then opens the single PR to `main` (code + Canon + archive). No follow-up commit on `main`.
     - `normal-repo` initiatives run the traditional broad synthesis pass.
     - `large-repo` and `mega-repo` initiatives run targeted canon reconcile: touched slices first, neighboring slices only when the work changed interfaces, boundaries, or invariants, and global orientation docs only when repo-wide truth changed.
 
@@ -264,7 +264,7 @@ If you are starting with an existing codebase that lacks Cicadas documentation, 
 1.  **Read Canon**: The Agent uses existing `.cicadas/canon/` as context automatically.
 2.  **Draft Delta**: *"I want to add [Feature X]."* (Agent authors specs aware of the existing system).
 3.  **Standard Cycle**: Follow the Approach -> Kickoff -> Feature loop.
-4.  **Update Canon**: Synthesis on `main` **updates** the existing Canon with the new reality.
+4.  **Update Canon**: Synthesis on the Initiative Branch (before the PR) **updates** the existing Canon with the new reality.
     - `normal-repo`: broad/full canon refresh.
     - `large-repo` / `mega-repo`: targeted reconcile of touched slices, neighboring slices only when interfaces or boundaries changed, and top-level orientation only when durable repo-wide truth changed.
 
@@ -283,7 +283,7 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 3.  **Branch**: Forks directly from `main`.
     - Default behavior is to keep work in the current workspace.
     - Pass `--worktree` or enable lightweight worktrees in `.cicadas/config.json` to opt into a linked worktree.
-4.  **Complete**: Merge to `main`, optionally update Canon, and Archive.
+4.  **Complete**: Optionally update Canon and Archive on the branch, then merge to `main`.
     - **Note**: You can run `archive` and include the spec move in your PR to `main`. Use `unarchive` if you need to revert and make further changes.
 
 **Aborting a Lightweight Path**: Say *"Abort"* at any point. The agent rolls back the branch and registry entry, and prompts whether to move the promoted spec back to drafts or delete it entirely.
@@ -294,7 +294,7 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 
 - **Emergence Agent**: Authors specs (PRD, UX, Tech, Approach, Tasks).
 - **Implementation Agent**: Focuses on `tasks.md` and writing code.
-- **Synthesis Agent**: Operates on `main` to update the authoritative Canon.
+- **Synthesis Agent**: Operates on the Initiative Branch, before the PR, to update the authoritative Canon.
 
 ### Registering Cicadas as a Claude Code Skill
 
