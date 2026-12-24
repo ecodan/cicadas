@@ -89,7 +89,7 @@ src/cicadas/
 │   ├── review_policy.py             # [MODIFIED] layered load, hard/soft split, files_read, narrowed hashes
 │   ├── headless_policy.py           # [NEW] policy show / init / set
 │   ├── headless.py                  # [MODIFIED] dispatch `policy`
-│   ├── command_registry.py          # [MODIFIED] nothing new at top level; headless already forwards
+│   ├── command_registry.py          # [UNCHANGED] `headless` already forwards its subcommands
 │   └── run_state.py                 # [MODIFIED] persist warnings and reasons for status/verify
 ├── emergence/spec-review.md         # [MODIFIED] files_read in the verdict schema
 └── templates/decisions.md           # [MODIFIED] build-time / runtime dependency form

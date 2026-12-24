@@ -47,7 +47,7 @@ next_section: "Accessibility and Readability"
 | `headless policy show [--json]` | New. Input: none (optional `--build-type`). Output: effective profile, source (default or project file), mode, per-build-type thresholds, sample rate, acceptance status and reason. Failure: exit 1 if the policy file is invalid. | Read-only |
 | `headless policy init --profile NAME [--force] [--json]` | New. Input: a profile name (`default`, `escalate_all`). Output: path written and acceptance status. Failure: exit 1 if the file exists without `--force` or the profile is unknown. | Never overwrites silently |
 | `headless policy set KEY VALUE [--json]` | New. Input: a threshold or sample-rate key and value. Output: old and new value, acceptance status after the change. Failure: exit 1 for an unknown key or invalid value, leaving the file unchanged. | Writes the project policy file, creating it from the default profile if absent |
-| `headless status` / `verify` (`--json`) | Add `warnings` list and `escalation_reasons` list naming each hard trigger or breached threshold | Additive keys |
+| `headless status` / `verify` (`--json`) | Add `warnings` list and `reasons` list (each with `code`, `detail`, `kind`) naming each hard trigger or breached threshold | Additive keys |
 | `headless decide` | Applies the default policy when no file exists; checks `files_read`; names the missing document on escalation | Exit codes unchanged |
 | Reviewer verdict file `spec-review.json` | New `files_read` list of paths | Missing field escalates rather than errors |
 | `decisions.md` | Dependency entries state `build-time` or `runtime` (for example `- kind: dependency — runtime: name, reason`); unclassified counts as runtime | Existing lines still parse |

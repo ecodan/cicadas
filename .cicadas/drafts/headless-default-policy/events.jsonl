@@ -10,3 +10,5 @@
 {"timestamp":"2026-12-24T23:48:44.107426+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:approach.md","phase":"drafting"}}
 {"timestamp":"2026-12-24T23:49:18.178272+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:approach.md","ok":true}}
 {"timestamp":"2026-12-24T23:49:18.192433+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:tasks.md","phase":"drafting"}}
+{"timestamp":"2026-12-24T23:49:36.814328+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:tasks.md","ok":true}}
+{"timestamp":"2026-12-24T23:49:36.828890+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"consistency","phase":"drafting"}}

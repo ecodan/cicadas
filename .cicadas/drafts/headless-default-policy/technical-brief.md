@@ -73,7 +73,7 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
 | `src/cicadas/scripts/review_policy.py` | Modify | Default profile, hard vs soft triggers, per-build-type thresholds, warnings, sample rate |
 | `src/cicadas/scripts/spec_hash.py` | Modify | Narrow hash to an explicit behavior-bearing file set |
 | `src/cicadas/scripts/headless*.py`, `run_state.py` | Modify / add | `decide` checks `files_read`; `policy show/init/set` subcommands; warnings in `status`/`verify` |
-| `src/cicadas/scripts/command_registry.py` | Modify | Register the `policy` subcommands |
+| `src/cicadas/scripts/command_registry.py` | None expected | `headless` already forwards subcommands; `policy` is dispatched in `headless.py` |
 | `src/cicadas/emergence/spec-review.md`, reviewer verdict schema | Modify | Add `files_read` |
 | `src/cicadas/templates/decisions.md`, decisions parser | Modify | Classify dependencies as build-time or runtime |
 | `src/cicadas/headless/` (packaged default policy and acceptance record) | Add | Shipped in the package for the default thresholds |
