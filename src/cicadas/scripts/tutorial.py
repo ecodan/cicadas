@@ -280,7 +280,7 @@ def main(args: argparse.Namespace | None = None) -> int:  # noqa: ARG001
         step_num=7,
         title="Complete the initiative",
         concept=[
-            "After the PR is merged, the agent synthesizes Canon (authoritative",
+            "Before the final PR, the agent synthesizes Canon (authoritative",
             "docs from code), archives the specs, and records the change.",
             "Your project history grows with every initiative.",
         ],

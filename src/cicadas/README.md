@@ -66,7 +66,7 @@ Promote drafts to `active`, register the initiative, and create the `initiative/
 - **Signal**: Broadcast breaking changes to other active branches.
 
 ### 4. Completion & Synthesis
-Merge back to `main`. Feature and initiative worktrees are then removed with `cleanup-worktree` (dry-run by default; only merged, pushed, clean worktrees, and `git branch -d` never `-D`); `archive --type initiative` does this for its features and `status` flags stale worktrees. The agent then updates Canon from the code and active specs (including `canon/summary.md` — a 300–500 token agent-optimized snapshot used for context injection at branch start), then archives the specs. `normal-repo` keeps the broad synthesis flow; `large-repo` and `mega-repo` use targeted reconcile over touched slices plus selective orientation refresh.
+Canon synthesis and archive happen on the initiative branch before the PR, so one PR to `main` carries code, canon, and archive and no follow-up commit is needed. Feature and initiative worktrees are then removed with `cleanup-worktree` (dry-run by default; only merged, pushed, clean worktrees, and `git branch -d` never `-D`); `archive --type initiative` does this for its features and `status` flags stale worktrees. Before the PR, the agent updates Canon from the code and active specs (including `canon/summary.md` — a 300–500 token agent-optimized snapshot used for context injection at branch start), then archives the specs on the branch. `normal-repo` keeps the broad synthesis flow; `large-repo` and `mega-repo` use targeted reconcile over touched slices plus selective orientation refresh.
 
 ## Verification
 

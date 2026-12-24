@@ -118,14 +118,14 @@ Parallel `feat/` partitions still default to linked worktrees. `fix/`, `tweak/`,
 3. **Feature Branches** — `branch.py` creates `feat/{name}`, declares module scope to detect overlaps.
 4. **Inner Loop** — Task branches → Reflect (update active specs to match code) → PR to feature branch (if lifecycle has PR at tasks).
    Reflect now includes refreshing front matter metadata on the affected specs so compact context entrypoints remain current.
-5. **Complete Initiative** — Merge the initiative into the default branch (`main` by default), then update Canon there and archive specs (move to `archive/` and deregister).
+5. **Complete Initiative** — Merge the initiative into the default branch (`main` by default), after updating Canon and archiving specs (move to `archive/` and deregister) on the initiative branch, so the single PR carries code + canon + archive.
    `normal-repo` uses broad synthesis; `large-repo` and `mega-repo` use targeted reconcile over touched slices plus selective global doc refresh.
 6. **Lifecycle** — Per-initiative `lifecycle.json` (drafts/active) sets PR boundaries and steps; `cicadas.py status` reports Merged/Next (git-based).
 
 ### Key Invariants (Guardrails)
 
 - **Never manually edit `registry.json`** — always use the scripts.
-- **Never write to `.cicadas/canon/` on any branch** — Canon is only updated on the default branch (`main` by default) at initiative completion.
+- **Write `.cicadas/canon/` only at completion** — once, on the integration branch (initiative/fix/tweak/skill) right before the PR. Never on `feat/` or `task/` branches during development.
 - **No code without a reviewed `tasks.md`** — agents must stop after Emergence and wait for Builder approval.
 - **Reflect before every PR** — active specs must match code before merging any task branch.
 - **Prefer file-backed context resets** — at branch starts and spec/partition boundaries, reload from `canon/summary.md`, spec front matter, and indexed sections before trusting prior conversation. If the host supports context clearing or compaction, use it opportunistically, but do not rely on it for correctness.

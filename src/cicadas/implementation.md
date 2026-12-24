@@ -33,14 +33,15 @@ When executing a `tasks.md` checklist and the next unchecked task matches the pa
 - **Rule**: Only after the Builder explicitly confirms the PR has been merged should the agent mark the task `- [x]` and continue with subsequent tasks.
 - **Why**: `Open PR` tasks are human-gated checkpoints, not automatic steps. The implementation agent has no authority to merge — that is always a Builder decision.
 
-## 5. No Canon on Branches
-- **Rule**: Never write to `.cicadas/canon/` on any branch.
-- **Why**: Canon is only synthesized on `main` at initiative completion. Writing canon on branches creates merge conflicts.
+## 5. Canon Only at Completion
+- **Rule**: Write to `.cicadas/canon/` only at completion, once, on the integration branch (initiative, fix, tweak, or skill) immediately before opening the PR. Never write canon on `feat/` or `task/` branches during development.
+- **Why**: Canon is replaced, not merged. Synthesizing once, after all features are merged and the code is final, keeps canon accurate and avoids merge conflicts from partial canon on feature branches.
 
 ## 6. Synthesis
-When an initiative is complete:
-- **Rule**: Merge the initiative branch to `main` first, then synthesize canon on `main`.
+When an initiative is complete (all features merged into the initiative branch):
+- **Rule**: Synthesize canon on the initiative branch, then archive and commit, all before opening the single PR to `main`.
 - **Rule**: Do not archive active specs until the Builder reviews the synthesized canon.
+- **Why**: The PR then carries code + canon + archive, so no follow-up commit is needed on `main` after the merge.
 
 ## 7. Registry Integrity
 - **Rule**: NEVER manually edit `registry.json`.

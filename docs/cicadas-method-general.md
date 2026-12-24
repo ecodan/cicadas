@@ -42,9 +42,9 @@ Traditional Spec-Driven Development (SDD) works well on the first pass but degra
 | **Coordination Unit** | **Initiative** | A set of related features with shared context (PRD, UX, Architecture). |
 | **Drafting Area** | **Drafts** | Where specs are authored before work begins (`.cicadas/drafts/`). |
 | **Live Requirements** | **Active Specs** | The living requirements driving current work (`.cicadas/active/`). Updated by Reflect during development. |
-| **Generated Docs** | **Canon** | Authoritative canon, reverse-engineered from code on `main` (`.cicadas/canon/`). Smaller repos can stay flat; larger repos can use adaptive metadata and localized slice packs. |
+| **Generated Docs** | **Canon** | Authoritative canon, reverse-engineered from code (synthesized at initiative completion) (`.cicadas/canon/`). Smaller repos can stay flat; larger repos can use adaptive metadata and localized slice packs. |
 | **Activation** | **Kickoff** | Promoting drafts to active status, registering the initiative, and creating the initiative branch. |
-| **Outer Integration** | **Initiative Branch** | A long-lived git branch (`initiative/{name}`) that integrates all feature branches. Pure code — never touches canon. Merges to `main` once at initiative completion. |
+| **Outer Integration** | **Initiative Branch** | A long-lived git branch (`initiative/{name}`) that integrates all feature branches. Pure code during development; canon and archive are added once at completion, right before it merges to `main` in a single PR. |
 | **Inner Integration** | **Feature Branch** | A registered git branch for a partition of the initiative. Forks from and merges back to the initiative branch. |
 | **Lightweight Change** | **Fix / Tweak Branch** | A registered branch for a single issue/enhancement. Forks directly from the default branch (`main` by default). |
 | **Work Branch** | **Task Branch** | An ephemeral, private git branch for a single task. Unregistered. Merges to feature branch via PR. |
@@ -56,7 +56,7 @@ Traditional Spec-Driven Development (SDD) works well on the first pass but degra
 | Component | Purpose | Lifecycle |
 |-----------|---------|-----------|
 | Active Specs | Drive implementation (PRD, tasks, tokens, lifecycle) | Created at kickoff → updated by Reflect → archived at completion |
-| Canon | Authoritative canon | Synthesized on `main` at initiative completion, never manually edited |
+| Canon | Authoritative canon | Synthesized at initiative completion (on the initiative branch, before the PR), never manually edited |
 | Index | Lightweight change ledger | Append-only, one entry per feature branch |
 | Registry | Track concurrent work-in-progress | Entries added/removed with initiatives and feature branches |
 | Archive | Historical active specs | Append-only, one entry per initiative |
@@ -186,7 +186,7 @@ main
     └── feat/{partition-3}         ← registered, forks from initiative
 ```
 
-**Key**: The initiative branch is a *pure code integration branch*. It never touches canon. Canon is updated on `main` after the initiative branch merges (see Phase 5).
+**Key**: During development the initiative branch is a *pure code integration branch* — canon is not touched. Canon is synthesized once, on the initiative branch, at completion and before the PR (see Phase 5).
 
 ### Phase 3: Execution (The Dual Loop)
 
@@ -285,17 +285,17 @@ As with Branch Reset, the method may ask the host to clear or compact context wh
 
 Synthesis and archiving are **outer loop functions** — they happen once, when all inner loops are done. During development, the active specs + Reflect serve as the living document.
 
-#### Step 1: Merge Code to Main
+#### Step 1: Prepare the Initiative Branch
 
-1. `git checkout main && git merge initiative/{name}` — **code merge only**. The initiative branch never touched canon, so there are no documentation conflicts.
-2. `git branch -d initiative/{name}` — delete the initiative branch.
+1. Make sure every feature is merged into `initiative/{name}` and the code is final.
+2. If `main` has moved, merge or rebase it into the initiative branch. If canon files conflict, resolve by re-synthesizing (Step 2) — canon is *replaced*, not merged.
 
-**Why merge first, then synthesize**: Canon is meant to *replace*, not *merge*. If synthesis happened on the initiative branch, merging canon files to `main` would use git's 3-way merge — which could conflict with previous canon versions. By synthesizing directly on `main`, canon is a simple file write (overwrite old, create new). No merge strategy needed, ever.
+**Why synthesize on the initiative branch**: Once the features are merged, the initiative branch's code is exactly what will land on `main`, so canon synthesized from it describes the merged result. Doing it *before* the PR means a single PR carries code + canon + archive, and nothing has to be committed to `main` afterward. Canon is still written only once, at completion — never on `feat/` or `task/` branches during development.
 
-#### Step 2: Update Canon on Main (Agent Operation)
+#### Step 2: Update Canon on the Initiative Branch (Agent Operation)
 
 **Inputs**:
-- The complete codebase on `main` (now includes all initiative code)
+- The complete codebase on the initiative branch (all feature code merged)
 - Active specs from `.cicadas/active/{initiative}/` (continuously updated by Reflect — they reflect the *actual* system, not the original plan)
 - Existing canon from `.cicadas/canon/` (may be empty on greenfield)
 - Change ledger from `.cicadas/index.json`
@@ -310,25 +310,26 @@ Synthesis and archiving are **outer loop functions** — they happen once, when 
 - Slice packs in `canon/slices/` for large and mega repos
 
 **Protocol**:
-1. **Read**: Code on `main`, active specs, existing canon, change ledger.
+1. **Read**: Code on the initiative branch, active specs, existing canon, change ledger.
 2. **Synthesize**: Write canon to reflect the *new reality* of the code. On greenfield, create from scratch. On subsequent initiatives, update existing canon.
    - `normal-repo`: broad canon synthesis remains the default.
    - `large-repo` / `mega-repo`: use targeted reconcile. Update touched slices first, expand to neighboring slices only when boundaries, interfaces, or invariants changed, and refresh top-level orientation docs only when durable repo-wide truth changed.
 3. **Crucial**: Extract "Key Decisions" from the active specs and embed them in canon. This preserves the "why" before the specs are archived.
-4. **Verify**: Ensure the new canon accurately describes the code as it exists *now* on `main`.
+4. **Verify**: Ensure the new canon accurately describes the code as it exists *now* on the initiative branch.
 
 Use the prompt in `src/cicadas/templates/synthesis-prompt.md` to guide this process.
 
 **Builder review**: The Builder reviews the synthesized canon before proceeding.
 
-#### Step 3: Archive & Commit
+#### Step 3: Archive, Commit & PR
 
-1. Run: `python src/cicadas/scripts/cicadas.py archive {initiative-name}` — moves all active specs to `archive/`.
-2. Remove the initiative from `registry.json`.
-3. Commit canon + archive as a follow-up commit on `main`.
-4. Push to remote.
+1. Run: `python src/cicadas/scripts/cicadas.py archive {initiative-name} --type initiative` — moves all active specs to `archive/` and deregisters the initiative.
+2. Add the index entry: `python src/cicadas/scripts/cicadas.py update-index --branch {initiative-name} --summary "..."`.
+3. Commit canon + archive on the initiative branch and push.
+4. Open the PR to `main` (`open-pr`). The Builder reviews and merges it.
+5. Delete the initiative branch locally and on remote.
 
-**Result**: `main` receives two commits — the code merge, then the synthesis/archive commit. Canon is always synthesized *from* main, *on* main.
+**Result**: `main` receives the initiative as one PR containing code, canon, and archive. There is no follow-up commit.
 
 ---
 
@@ -348,7 +349,7 @@ When starting Cicadas on a codebase that already has code:
 
 ### Guide 2: Canon Synthesis (The LLM's Core Task)
 **When to run**: At initiative completion, on `main`, after the code merge. NOT per-feature-branch.
-**Goal**: Produce canon that reflects the *complete reality* of the code on `main`.
+**Goal**: Produce canon that reflects the *complete reality* of the code being merged.
 
 **Protocol**:
 1. **Read**:
@@ -364,8 +365,8 @@ When starting Cicadas on a codebase that already has code:
     - For `normal-repo`, update relevant `modules/{name}.md` files when needed.
     - For `large-repo` / `mega-repo`, reconcile touched `slices/{name}/` packs first and expand only when the initiative changed interfaces, boundaries, or invariants.
     - **Crucial**: Extract "Key Decisions" from the active specs and embed them in canon. This preserves the "why" before the specs are archived.
-3. **Verify**: Ensure the new canon accurately describes the code as it exists *now* on `main`.
-4. **Builder review**: Present canon for review before archiving and committing.
+3. **Verify**: Ensure the new canon accurately describes the code as it exists *now* on the initiative branch.
+4. **Builder review: Present canon for review before archiving and committing.
 
 ### Guide 3: Conflict Resolution
 Run: `python src/cicadas/scripts/cicadas.py check`
@@ -383,7 +384,7 @@ Run: `python src/cicadas/scripts/cicadas.py check`
 4. **Tool Mandate**: NEVER manually edit `registry.json`. ALWAYS use the scripts.
 5. **Merge Boundaries**: A per-initiative `lifecycle.json` defines PR boundaries and step lists, with `python src/cicadas/scripts/cicadas.py open-pr` handling code review validation through `review.md` artifacts.
 6. **Reflect Before PR**: Always run the Reflect operation before opening a PR for a task branch. Include Reflect findings in the PR description.
-7. **No Canon on Branches**: Never write to `.cicadas/canon/` on any branch. Canon is only updated on `main` at initiative completion.
+7. **Canon Only at Completion**: Write to `.cicadas/canon/` only at completion, once, on the integration branch (initiative, fix, tweak, or skill) immediately before opening the PR. Never on `feat/` or `task/` branches during development.
 
 ### Guide 5: Agent Autonomy Boundaries
 The Agent handles all ceremony behind natural-language commands from the Builder. Some actions are autonomous; others require Builder confirmation.
@@ -396,7 +397,7 @@ The Agent handles all ceremony behind natural-language commands from the Builder
 | **PR creation** | Autonomous | The Agent opens PRs with summaries and Reflect findings. |
 | **PR merge** | **Builder approval** | Code review is a human gate. |
 | **Synthesis** | Autonomous (execution) | The Agent produces canon, but... |
-| **Canon commit** | **Builder approval** | ...canon must be reviewed before committing to `main`. |
+| **Canon commit** | **Builder approval** | ...canon must be reviewed before committing (on the initiative branch, before the PR). |
 | **Archive** | **Builder approval** | Archiving is irreversible — specs move to archive after Builder confirms canon. |
 
 ### Guide 6: Builder Commands
@@ -408,7 +409,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Implement task {X}"**: Creates task branch, implements, Reflects, opens PR with findings.
 - **"Signal {message}"**: Runs `python src/cicadas/scripts/cicadas.py signal`. Broadcasts change to initiative.
 - **"Complete feature {name}"**: Runs `python src/cicadas/scripts/cicadas.py update-index`. Merges feature branch into initiative branch.
-- **"Complete initiative {name}"**: Merges initiative to `main`, updates canon on `main`, archives specs, commits.
+- **"Complete initiative {name}"**: On the initiative branch, updates canon, archives specs, commits, and opens the single PR to `main`.
 
 ---
 
@@ -436,7 +437,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Semantic Intent Check** | Before starting a feature branch | Analyze registry intents for logical conflicts |
 | **Reflect** | After significant code changes, before PR | Update active specs to match code reality. Include findings in PR. |
 | **Signal Assessment** | After Reflect, during status check | Evaluate cross-branch impact. Signal autonomously if needed. |
-| **Synthesis** | At initiative completion, on `main` | Update canon from code + active specs. Full for normal repos; targeted reconcile for large/mega repos. Requires Builder review. |
+| **Synthesis** | At initiative completion, on the initiative branch before the PR | Update canon from code + active specs. Full for normal repos; targeted reconcile for large/mega repos. Requires Builder review. |
 
 ### File Locations
 - Orchestrator: `src/cicadas/`

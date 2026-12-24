@@ -1,0 +1,29 @@
+{
+  "name": "canon-on-branch",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "Move canon synthesis and archive onto the initiative branch before the PR",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-24T05:45:24.921308+00:00"
+  },
+  "timestamp": "20261224-054746",
+  "associated_branches": {
+    "tweak/canon-on-branch": {
+      "intent": "Canon synthesis + archive on the initiative branch before the PR",
+      "modules": [
+        "src/cicadas/README.md",
+        "src/cicadas/templates",
+        "src/cicadas/implementation.md",
+        "CLAUDE.md",
+        "src/cicadas/SKILL.md",
+        "src/cicadas/emergence",
+        "README.md",
+        "docs"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T05:45:28.322094+00:00",
+      "initiative": "canon-on-branch"
+    }
+  }
+}

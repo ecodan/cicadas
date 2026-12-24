@@ -213,6 +213,13 @@
       "summary": "Remove the unadopted optional code graph / tree-sitter subsystem (graph scripts, extractors, tests, graph-treesitter extra, graph guidance in prompts/templates/docs); add missing cleanup_worktree.py; release v1.1.0. scan-repo and canon slices retained.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T05:47:46.953566+00:00",
+      "branch": "tweak/canon-on-branch",
+      "summary": "Move canon synthesis and archive onto the initiative branch before the single PR (no post-merge commit); rewrite the canon-on-branches rule as 'Canon Only at Completion'; v1.1.1.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

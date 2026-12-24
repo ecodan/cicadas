@@ -2,7 +2,7 @@
 You are an expert technical writer and software architect. Your task is to update the Canonical Documentation (Canon) for the project based on the latest changes.
 
 **Inputs:**
-1.  **Codebase on `main`**: The source code of the project after the initiative branch has been merged.
+1.  **Codebase on the initiative branch**: The source code of the project with all feature branches merged (the code that will land on `main`).
 2.  **Active Specs**: Documentation from the `active/` directory for this initiative (PRDs, specs, tasks) describing the recently completed work.
 3.  **Existing Canon**: The current state of the documentation in `canon/`.
 4.  **Change Ledger**: The history of changes in `index.json`.
