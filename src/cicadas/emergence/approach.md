@@ -49,7 +49,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 
 4b. **Per-Partition Evaluator Sections**: For each partition defined in step 4, generate three additional subsections — `#### Artifact Type`, `#### How to Run`, and `#### Acceptance Criteria` — placed before `#### Implementation Steps`. These make the partition spec machine-testable by an automated evaluator.
 
-    -   **Infer Artifact Type**: Determine which type best describes what the partition produces:
+    -   **Infer Artifact Type**: Determine which type best describes what the partition produces: [Builder gate: approach-artifact-type]
         - `web-ui` — browser-rendered interface
         - `rest-api` — HTTP API endpoints
         - `cli` — command-line tool
