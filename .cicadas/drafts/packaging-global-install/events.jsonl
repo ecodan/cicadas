@@ -2,3 +2,5 @@
 {"timestamp":"2026-12-24T20:17:41.865459+00:00","type":"headless.started","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"run_id":"2026-12-24T20:17:41Z-acba","build_type":"initiative"}}
 {"timestamp":"2026-12-24T20:18:17.476966+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"intake","ok":true}}
 {"timestamp":"2026-12-24T20:18:17.491351+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:technical-brief.md","phase":"drafting"}}
+{"timestamp":"2026-12-24T20:18:50.812382+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:technical-brief.md","ok":true}}
+{"timestamp":"2026-12-24T20:18:50.826674+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
