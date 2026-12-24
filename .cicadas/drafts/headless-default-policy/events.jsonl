@@ -1,2 +1,4 @@
 {"timestamp":"2026-12-24T23:45:46.805969+00:00","type":"headless.configured","initiative":"headless-default-policy","branch":"master","data":{"keys":["headless","build_type","initiative_profile","requirements"]}}
 {"timestamp":"2026-12-24T23:45:47.059671+00:00","type":"headless.started","initiative":"headless-default-policy","branch":"master","data":{"run_id":"2026-12-24T23:45:46Z-dbc6","build_type":"initiative"}}
+{"timestamp":"2026-12-24T23:46:27.839818+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"intake","ok":true}}
+{"timestamp":"2026-12-24T23:46:27.853289+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:technical-brief.md","phase":"drafting"}}
