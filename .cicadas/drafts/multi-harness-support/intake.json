@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:dabf3bbc426fc3e881f7dade757fbaf376a66ce20639ead6b01641d52f2244e8",
+  "met": true,
+  "criteria": [
+    {"id": "requirements-intake.states-a-goal", "pass": true, "severity": "blocking", "note": "Goals 1-9 state a data-driven harness registry and install support for every vendor-confirmed harness, including Orca."},
+    {"id": "requirements-intake.has-acceptance-signal", "pass": true, "severity": "blocking", "note": "Acceptance criteria section lists testable outcomes: per-harness user and project installs, dedupe under --agent all, cited registry entries, valid Cursor output, existing tests still pass."},
+    {"id": "requirements-intake.identifies-affected-area", "pass": true, "severity": "blocking", "note": "Names src/cicadas/scripts/install_skill.py, resolve_targets, tests/, and the README/HOW-TO/release-notes docs."},
+    {"id": "requirements-intake.no-contradiction", "pass": true, "severity": "blocking", "note": "No contradictions. Open questions (which Orca, Antigravity global path) carry stated default assumptions, so they do not block."}
+  ]
+}
