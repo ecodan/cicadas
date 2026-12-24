@@ -283,6 +283,13 @@
       "summary": "fix: tweaks that change stored data must escalate to an initiative (found by full Eval 1)",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T15:33:27.784065+00:00",
+      "branch": "feat/headless-eval-run",
+      "summary": "eval run: full5 passes all thresholds; acceptance recorded; report",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
