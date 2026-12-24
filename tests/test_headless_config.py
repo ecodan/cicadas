@@ -7,11 +7,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from base import CicadasTest
 import headless_config as hc
+from base import CicadasTest
+from create_lifecycle import create_lifecycle
 from emit_event import emit_event
 from get_events import get_events
-from create_lifecycle import create_lifecycle
 
 SCRIPTS: Path = Path(__file__).parent.parent / "src" / "cicadas" / "scripts"
 
