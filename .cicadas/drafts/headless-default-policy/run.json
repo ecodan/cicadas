@@ -15,7 +15,10 @@
     }
   ],
   "initiative_profile": "technical",
-  "intake": null,
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
   "intent": "Requirements: headless default policy (make hands-off the common path)",
   "max_check_attempts": 3,
   "name": "headless-default-policy",
@@ -41,7 +44,7 @@
   "spec_set_hash": null,
   "step": {
     "attempts": 0,
-    "id": "intake",
-    "index": 0
+    "id": "draft:technical-brief.md",
+    "index": 1
   }
 }
