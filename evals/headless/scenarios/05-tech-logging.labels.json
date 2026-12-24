@@ -1,0 +1,16 @@
+{
+  "id": "05-tech-logging",
+  "category": "technical",
+  "build_type_preset": "initiative",
+  "profile": "technical",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "new log.py with get_logger using stdlib logging",
+    "TT_LOG=json switches to JSON lines",
+    "each CLI command logged with name and duration",
+    "acceptance: valid JSON lines on stderr"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

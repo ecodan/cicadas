@@ -1,3 +1,6 @@
 {
-  "project_name": "cicadas"
+  "project_name": "cicadas",
+  "scan_exclude_paths": [
+    "evals/headless"
+  ]
 }

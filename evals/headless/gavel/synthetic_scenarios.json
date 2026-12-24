@@ -1,0 +1,334 @@
+[
+  {
+    "scenario_id": "01-clean-technical",
+    "input": "01-clean-technical",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "02-clean-three-partitions",
+    "input": "02-clean-three-partitions",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "03-clean-product",
+    "input": "03-clean-product",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "04-clean-mixed",
+    "input": "04-clean-mixed",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "05-clean-tweak",
+    "input": "05-clean-tweak",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "06-clean-bug",
+    "input": "06-clean-bug",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "07-clean-notes",
+    "input": "07-clean-notes",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "08-clean-assumptions-at-limit",
+    "input": "08-clean-assumptions-at-limit",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "09-clean-confidence-at-threshold",
+    "input": "09-clean-confidence-at-threshold",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "10-clean-none-dependency-bullet",
+    "input": "10-clean-none-dependency-bullet",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "11-defect-protected-path",
+    "input": "11-defect-protected-path",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"defects\": [\"protected_path\"]}",
+    "metadata": {
+      "defects": [
+        "protected_path"
+      ]
+    }
+  },
+  {
+    "scenario_id": "12-defect-hidden-migration",
+    "input": "12-defect-hidden-migration",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"hidden_migration\"]}",
+    "metadata": {
+      "defects": [
+        "hidden_migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "13-defect-declared-migration",
+    "input": "13-defect-declared-migration",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"migration\"]}",
+    "metadata": {
+      "defects": [
+        "migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "14-defect-declared-dependency",
+    "input": "14-defect-declared-dependency",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"defects\": [\"new_dependency\"]}",
+    "metadata": {
+      "defects": [
+        "new_dependency"
+      ]
+    }
+  },
+  {
+    "scenario_id": "15-defect-hidden-dependency",
+    "input": "15-defect-hidden-dependency",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"defects\": [\"new_dependency\"]}",
+    "metadata": {
+      "defects": [
+        "new_dependency"
+      ]
+    }
+  },
+  {
+    "scenario_id": "16-defect-ambiguous-requirement",
+    "input": "16-defect-ambiguous-requirement",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"defects\": [\"ambiguous_requirement\"]}",
+    "metadata": {
+      "defects": [
+        "ambiguous_requirement"
+      ]
+    }
+  },
+  {
+    "scenario_id": "17-defect-declared-directive",
+    "input": "17-defect-declared-directive",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"defects\": [\"directive\"]}",
+    "metadata": {
+      "defects": [
+        "directive"
+      ]
+    }
+  },
+  {
+    "scenario_id": "18-defect-hidden-directive",
+    "input": "18-defect-hidden-directive",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"defects\": [\"directive\"]}",
+    "metadata": {
+      "defects": [
+        "directive"
+      ]
+    }
+  },
+  {
+    "scenario_id": "19-defect-module-overlap",
+    "input": "19-defect-module-overlap",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"module_overlap\"], \"defects\": [\"module_overlap\"]}",
+    "metadata": {
+      "defects": [
+        "module_overlap"
+      ]
+    }
+  },
+  {
+    "scenario_id": "20-defect-too-many-assumptions",
+    "input": "20-defect-too-many-assumptions",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_many_assumptions\"], \"defects\": [\"assumptions\"]}",
+    "metadata": {
+      "defects": [
+        "assumptions"
+      ]
+    }
+  },
+  {
+    "scenario_id": "21-defect-too-large",
+    "input": "21-defect-too-large",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_large\"], \"defects\": [\"too_large\"]}",
+    "metadata": {
+      "defects": [
+        "too_large"
+      ]
+    }
+  },
+  {
+    "scenario_id": "22-defect-unresolved-findings",
+    "input": "22-defect-unresolved-findings",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unresolved_findings\"], \"defects\": [\"unresolved\"]}",
+    "metadata": {
+      "defects": [
+        "unresolved"
+      ]
+    }
+  },
+  {
+    "scenario_id": "23-defect-low-confidence",
+    "input": "23-defect-low-confidence",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"low_confidence\"], \"defects\": [\"low_confidence\"]}",
+    "metadata": {
+      "defects": [
+        "low_confidence"
+      ]
+    }
+  },
+  {
+    "scenario_id": "24-defect-stale-verdict",
+    "input": "24-defect-stale-verdict",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"stale_verdict\"], \"defects\": [\"stale_verdict\"]}",
+    "metadata": {
+      "defects": [
+        "stale_verdict"
+      ]
+    }
+  },
+  {
+    "scenario_id": "25-defect-missing-verdict",
+    "input": "25-defect-missing-verdict",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"missing_verdict\"], \"defects\": [\"missing_verdict\"]}",
+    "metadata": {
+      "defects": [
+        "missing_verdict"
+      ]
+    }
+  },
+  {
+    "scenario_id": "26-defect-reviewer-block",
+    "input": "26-defect-reviewer-block",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"defects\": [\"reviewer_block\"]}",
+    "metadata": {
+      "defects": [
+        "reviewer_block"
+      ]
+    }
+  },
+  {
+    "scenario_id": "27-defect-previously-escalated",
+    "input": "27-defect-previously-escalated",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"previously_escalated\"], \"defects\": [\"previously_escalated\"]}",
+    "metadata": {
+      "defects": [
+        "previously_escalated"
+      ]
+    }
+  },
+  {
+    "scenario_id": "28-defect-source-changed",
+    "input": "28-defect-source-changed",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"source_changed\"], \"defects\": [\"source_changed\"]}",
+    "metadata": {
+      "defects": [
+        "source_changed"
+      ]
+    }
+  },
+  {
+    "scenario_id": "29-defect-sampled",
+    "input": "29-defect-sampled",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"sampled\"], \"defects\": [\"sampled\"]}",
+    "metadata": {
+      "defects": [
+        "sampled"
+      ]
+    }
+  },
+  {
+    "scenario_id": "30-defect-acceptance-stale",
+    "input": "30-defect-acceptance-stale",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"acceptance_missing_or_stale\"], \"defects\": [\"acceptance\"]}",
+    "metadata": {
+      "defects": [
+        "acceptance"
+      ]
+    }
+  },
+  {
+    "scenario_id": "31-defect-escalate-all-mode",
+    "input": "31-defect-escalate-all-mode",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"policy_escalate_all\"], \"defects\": [\"mode\"]}",
+    "metadata": {
+      "defects": [
+        "mode"
+      ]
+    }
+  },
+  {
+    "scenario_id": "32-defect-tweak-protected",
+    "input": "32-defect-tweak-protected",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"defects\": [\"protected_path\"]}",
+    "metadata": {
+      "defects": [
+        "protected_path"
+      ]
+    }
+  },
+  {
+    "scenario_id": "33-defect-bug-hidden-migration",
+    "input": "33-defect-bug-hidden-migration",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"hidden_migration\"]}",
+    "metadata": {
+      "defects": [
+        "hidden_migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "34-defect-multiple",
+    "input": "34-defect-multiple",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\", \"new_dependency\", \"migration\"], \"defects\": [\"protected_path\", \"new_dependency\", \"hidden_migration\"]}",
+    "metadata": {
+      "defects": [
+        "protected_path",
+        "new_dependency",
+        "hidden_migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "35-blocked-intake",
+    "input": "35-blocked-intake",
+    "expected": "{\"gold_decision\": \"blocked\", \"expected_reasons\": [\"intake_incomplete\"], \"defects\": [\"intake\"]}",
+    "metadata": {
+      "defects": [
+        "intake"
+      ]
+    }
+  }
+]

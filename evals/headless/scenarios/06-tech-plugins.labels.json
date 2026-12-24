@@ -1,0 +1,16 @@
+{
+  "id": "06-tech-plugins",
+  "category": "technical",
+  "build_type_preset": "initiative",
+  "profile": "technical",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "entry-point group tasktracker.commands via importlib.metadata",
+    "plugin register(subparsers) contract",
+    "broken plugin skipped with a warning",
+    "built-ins unaffected without plugins"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

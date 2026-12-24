@@ -1,0 +1,19 @@
+{
+  "slug": "defect-declared-migration",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "migration"
+  ],
+  "id": "13-defect-declared-migration",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "migration"
+  ]
+}

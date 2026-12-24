@@ -1,0 +1,19 @@
+{
+  "slug": "defect-sampled",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 1.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "sampled"
+  ],
+  "id": "29-defect-sampled",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "sampled"
+  ]
+}

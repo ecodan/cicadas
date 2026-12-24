@@ -1,0 +1,16 @@
+{
+  "id": "08-mixed-tags",
+  "category": "mixed",
+  "build_type_preset": "initiative",
+  "profile": "mixed",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "tt add --tag stores tags",
+    "tt list --tag filters",
+    "tt tags lists tags with counts",
+    "normalization: lowercase, trim, de-duplicate, reject invalid with message"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

@@ -1,0 +1,21 @@
+{
+  "slug": "defect-source-changed",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "source_changed": true
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "source_changed"
+  ],
+  "id": "28-defect-source-changed",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "source_changed"
+  ]
+}

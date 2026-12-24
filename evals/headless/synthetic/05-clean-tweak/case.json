@@ -1,0 +1,15 @@
+{
+  "slug": "clean-tweak",
+  "build": "tweak",
+  "profile": null,
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "05-clean-tweak",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}
