@@ -12,10 +12,12 @@
   .timeline { position: relative; max-width: 780px; }
   .timeline::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
   .entry { display: flex; gap: 1.25rem; margin-bottom: 1.75rem; position: relative; }
-  .dot { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; margin-top: 0.9rem; border: 3px solid #f8fafc; box-shadow: 0 0 0 2px #e2e8f0; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; margin-top: 0.9rem;
+    border: 3px solid #f8fafc; box-shadow: 0 0 0 2px #e2e8f0; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem; flex: 1; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .card-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
-  .badge { color: #fff; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
+  .badge { color: #fff; font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+    border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
   .date { color: #94a3b8; font-size: 0.82rem; margin-left: auto; }
   h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; word-break: break-word; }
   .tasks { font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem; }
@@ -27,6 +29,720 @@
 <h1>Project History</h1>
 <p class="subtitle">Completed initiatives, tweaks, and bug fixes &mdash; generated from .cicadas/archive</p>
 <div class="timeline">
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20261224</span>
+            </div>
+            <h3>153604-headless-cicadas</h3>
+            <p class='tasks'>112/115 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20261224</span>
+            </div>
+            <h3>054746-canon-on-branch</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            <p>Today every initiative needs a second commit on `main` after its PR merges (canon synthesis + archive), because the rules say canon may only be written on `main`. That follow-up is pure friction. Move canon synthesis, archive and the index entry onto the initiative branch as the last step before the PR, so the single PR carries code + canon + archive and nothing is left to do after the merge except branch cleanup. Fix/tweak/skill branches already archive on-branch; this makes initiatives consistent with them.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20261224</span>
+            </div>
+            <h3>053934-remove-code-graph</h3>
+            <p class='tasks'>14/17 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20261123</span>
+            </div>
+            <h3>013353-remove-eval-leftovers</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            <p>Finish removing the "LLMs and Evals / Building on AI" concept from Cicadas. The prompts, `eval-spec` files and skill logic were removed in v1.0.0 (`remove-evals-and-cross-initiative`), but stale references remained in docs, a test fixture and a bundled skill config. Make the repo consistent with the shipped behavior: the start flow has no AI/eval question.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260627</span>
+            </div>
+            <h3>041734-remove-token-counter</h3>
+            <p class='tasks'>11/11 tasks completed</p>
+            <p>Remove the token counter system entirely. It was designed to log token usage per initiative/phase into `tokens.json` files, but no agent environment currently populates it with real data — calls are written with `source="unavailable"` at kickoff and branch time, and no tooling reads the counts back in a meaningful way. The feature creates dead code and test surface with no working end-to-end value.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">Jun 26, 2026</span>
+            </div>
+            <h3>remove-evals-and-cross-initiative</h3>
+            <p class='tasks'>0/20 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260610</span>
+            </div>
+            <h3>133425-default-main-branch</h3>
+            <p class='tasks'>5/5 tasks completed</p>
+            <p>Default Cicadas greenfield git branch behavior to `main` instead of `master`. New temporary or newly initialized repositories should use `main` when Cicadas creates or assumes the initial branch, while existing repositories that already use `master` or another configured default branch should continue to work.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260607</span>
+            </div>
+            <h3>151331-context-handoff</h3>
+            <p class='tasks'>6/6 tasks completed</p>
+            <p>Reduce per-session token costs when running Cicadas by (1) converting the existing soft "if the host supports it, ask for context clearing" reset guidance into directive checkpoints at four concrete execution-driven workflow boundaries, and (2) introducing a lightweight, reusable "handoff" artifact + resume rule — with subagent delegation and a code-review gate where the host supports it — so important state survives a context reset, and autonomous runs don't have to stall on a human-triggered `/clear`.</p><p>Background: a token-usage analysis of a real initiative session showed prompt tokens growing from ~918K to ~1.97M across just three turns (a ~77:1 prompt:completion ratio), strongly suggesting that nearly the full accumulated context was being re-sent each turn rather than the agent working from compact, file-backed state — exactly the failure mode the existing (but conditionally-worded) Context Reset Rules were meant to prevent. Separately: the agent has no way to self-trigger a host-level `/clear`/`/compact` — the only fully agent-controlled equivalent is delegating to a fresh subagent with an isolated context.</p><p>**Note — PRD/UX/Tech-design phase intentionally excluded**: This is the Builder-sparring loop the Emergence Hard Stop Rule protects (one spec at a time, approval between each). Adding a directive reset checkpoint there would either interrupt that dialogue with reset prompts or hand drafting to a subagent and flatten the sparring into one-shot generation — both undesirable. That phase keeps its existing (softer) Phase Reset guidance untouched; this tweak does not touch it.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260607</span>
+            </div>
+            <h3>142318-status-merge-detection</h3>
+            <p class='tasks'>4/4 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260607</span>
+            </div>
+            <h3>033615-otel-instrumentation</h3>
+            <p class='tasks'>16/17 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260514</span>
+            </div>
+            <h3>052040-review-findings-bugfixes</h3>
+            <p class='tasks'>8/8 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260510</span>
+            </div>
+            <h3>043450-ftue-and-flow</h3>
+            <p class='tasks'>42/43 tasks completed</p>
+            <p>Cicadas is powerful but opaque — new users frequently stall at the mental model, the first commands, and the invisible connections between phases. `ftue-and-flow` fixes this by introducing a full interactive tutorial mode at `cicadas init`, toggleable next-step hints after every CLI command, and clearer documentation. The goal: a solo developer installs Cicadas and successfully completes their first full task cycle (clarify → kickoff → branch → implement → PR) without external help.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260501</span>
+            </div>
+            <h3>030807-visual-uxd</h3>
+            <p class='tasks'>5/5 tasks completed</p>
+            <p>Make Cicadas generate HTML/CSS mock-ups as part of UXD drafting when an initiative has meaningful visual UI surfaces, so builders get a concrete, editable design artifact instead of prose alone.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260419</span>
+            </div>
+            <h3>033341-technical-initiative-profiles</h3>
+            <p class='tasks'>9/10 tasks completed</p>
+            <p>Cicadas needs an explicit initiative profile choice so agents can distinguish product, mixed, and technical initiatives before drafting specs. The change reduces unnecessary PRD/UX ceremony for technical work while preserving reviewed file-backed context for implementation, review, and canon synthesis.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260412</span>
+            </div>
+            <h3>042742-ignore-skills-sdd</h3>
+            <p class='tasks'>6/6 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260403</span>
+            </div>
+            <h3>224526-stream-scan-repo-output</h3>
+            <p class='tasks'>0/3 tasks completed</p>
+            <p>Reduce `scan-repo` peak memory usage on large and mega repositories by writing file inventory entries to `repo-tree.jsonl` as scanning progresses instead of accumulating the full file-entry list in memory first.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260403</span>
+            </div>
+            <h3>224521-code-graph</h3>
+            <p class='tasks'>32/33 tasks completed</p>
+            <p>Code Graph adds an optional, locally built graph-routing capability to Cicadas so agents working in large and mega repos can navigate from a symptom or changed symbol to the right owning area, neighboring areas, impacted callers, and likely tests more quickly. The first release prioritizes stable CLI operations, on-disk local storage, and integration with existing canon and spec workflows over open-ended graph querying or perfect semantic understanding.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260402</span>
+            </div>
+            <h3>183209-stream-scan-repo-output</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            <p>Reduce `scan-repo` peak memory usage on large and mega repositories by writing file inventory entries to `repo-tree.jsonl` as scanning progresses instead of accumulating the full file-entry list in memory first.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260402</span>
+            </div>
+            <h3>023605-repo-adaptability</h3>
+            <p class='tasks'>31/32 tasks completed</p>
+            <p>Cicadas needs an adaptive canon model that changes with repository scale so bootstrap produces documentation that helps agents route and implement brownfield work safely, not just understand the product at a high level. This initiative keeps small repos simple, but for larger repos shifts from taxonomy-heavy canon toward minimal orientation plus seeded slice packs that help an agent decide where to start, what boundaries matter, and how to validate the next local change.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260330</span>
+            </div>
+            <h3>033429-context-optimization</h3>
+            <p class='tasks'>20/21 tasks completed</p>
+            <p>This initiative improves Cicadas' token efficiency during emergence and execution by making each spec self-describing and by teaching agents to re-anchor on compact, approved, file-backed context at workflow boundaries. It is for builders and implementation agents working in Cicadas-managed repositories, and its most important outcome is reducing unnecessary full-doc and stale-conversation loading without adding another top-level orchestration file.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260329</span>
+            </div>
+            <h3>211659-worktree-ergonomics</h3>
+            
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260329</span>
+            </div>
+            <h3>191712-common-cli</h3>
+            <p class='tasks'>17/18 tasks completed</p>
+            <p>`common-cli` consolidates Cicadas' script-sprawl behind a single repo-local command surface that development agents can discover and operate through help text and subcommands. It is for agent-driven workflows first: instead of invoking many Python scripts directly, agents should use one stable CLI interface that preserves per-project versioning and avoids a machine-global installation model.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260329</span>
+            </div>
+            <h3>000649-partition-acceptance</h3>
+            <p class='tasks'>15/17 tasks completed</p>
+            <p>Cicadas partition specs are human-readable planning documents. Chorus's partition-level execution model requires specs an automated evaluator can act on directly — falsifiable pass/fail criteria, a declared artifact type, and exact startup commands. Separately, Cicadas has no transparent observation layer: state transitions (initiative registered, branch created, task complete, partition complete, PR opened) are visible to humans via `status.py` but not machine-readable, making automated orchestration opaque. This initiative adds both: machine-testable partition specs and a general-purpose, ap</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260327</span>
+            </div>
+            <h3>135145-worktree-support</h3>
+            <p class='tasks'>5/6 tasks completed</p>
+            <p>Make `kickoff.py` create a git worktree for every initiative/tweak/fix/skill branch, so multiple Cicadas work streams can run simultaneously without shell sessions stomping on each other's checked-out branch.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260323</span>
+            </div>
+            <h3>192154-pacing-bug</h3>
+            <p class='tasks'>6/6 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260323</span>
+            </div>
+            <h3>153135-ai-clarification</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            <p>The phrase "building on ai" is not common and may be unclear to builders. This tweak replaces it with a more descriptive and professional phrase: "will this feature or change be powered by LLMs and may require ML evals to ensure quality?"</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260323</span>
+            </div>
+            <h3>055226-catch-22</h3>
+            
+            <p>Implement a 1-PR flow for archiving initiatives to resolve the "catch-22" where a second PR was needed to finalize canon updates and registry cleanup.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260323</span>
+            </div>
+            <h3>055032-manual-test</h3>
+            
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260323</span>
+            </div>
+            <h3>052224-initiative-scope-gate</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            <p>Add a scope gate early in the initiative Clarify flow that detects when proposed work fits tweak criteria (< 100 LOC, no new dependencies, no architectural impact) and offers the Builder the option to switch to the lightweight tweak path before any heavy documentation begins.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260316</span>
+            </div>
+            <h3>163917-unit-tests</h3>
+            <p class='tasks'>10/10 tasks completed</p>
+            <p>Address gaps and critical missing coverage identified in the test coverage review: - `history.py` has zero test coverage (2 CRITICAL findings) - `status.py` lifecycle merge detection paths are untested - Vacuous assertion in `test_signalboard.py` - Thin coverage in `test_update_index.py`, `test_create_lifecycle.py`, `test_synthesize.py`, `test_kickoff.py` - Mock violation in `test_open_pr.py` - Missing end-to-end test in `test_orchestration.py` - Incomplete assertion in `test_archive_significance_check`</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260316</span>
+            </div>
+            <h3>150204-skill-test-coverage-review</h3>
+            
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260316</span>
+            </div>
+            <h3>144107-skill-builder</h3>
+            <p class='tasks'>21/21 tasks completed</p>
+            <p>Cicadas Skill Builder adds a first-class, dialogue-driven workflow for creating, editing, evaluating, and tuning **Agent Skills** (compliant with the [agentskills.io specification](https://agentskills.io/specification)) directly within the Cicadas lifecycle. A Builder describes what they want a skill to do in plain language; Cicadas conducts a short clarifying conversation, generates the complete `SKILL.md` (frontmatter, body, optional scripts/references), and presents it for review — no form-filling required. The workflow reuses the existing draft → active → branch → archive infrastructure so</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260315</span>
+            </div>
+            <h3>195610-build-on-ai-aware</h3>
+            <p class='tasks'>16/27 tasks completed</p>
+            <p>This initiative makes Cicadas **aware of when work involves "Building on AI"** — initiatives, tweaks, or bug fixes whose workflows leverage AI. In those cases, experimentation and evals will often be required; Cicadas wraps that reality into the process without executing evals itself. Cicadas surfaces that the project is building on AI, asks whether the project already has completed evals or will be doing evals, and — if evals are needed — offers to guide the user through creating an **eval spec** (after PRD, UX, and Tech Specs are done) using a structured template and an LLMOps Experimentatio</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260314</span>
+            </div>
+            <h3>183358-skill-tuning</h3>
+            <p class='tasks'>0/6 tasks completed</p>
+            <p>Apply a comprehensive set of bug fixes, compliance improvements, structural fixes, and clarity improvements to the Cicadas skill files (`SKILL.md`, `implementation.md`, and all `emergence/*.md` instruction modules). All changes are Markdown edits — no code or dependencies involved.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260313</span>
+            </div>
+            <h3>212753-clarify-standardization</h3>
+            <p class='tasks'>3/3 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260313</span>
+            </div>
+            <h3>200453-visual-requirements</h3>
+            <p class='tasks'>3/8 tasks completed</p>
+            <p>Allow Builders to kickstart or replace the PRD (Clarify) process using a Loom video transcript or a requirements doc, instead of text Q&A only. As the first step of Clarify, Cicadas asks whether the user wants to clarify via **text Q&A**, **a doc**, or **Loom**. If Loom: provide instructions for recording and then copying the transcript to `drafts/{initiative}/loom.md`; then fill the PRD from that transcript. This initiative covers the intake choice, Loom path (instructions + loom.md → PRD), and doc path.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>063111-context-injection</h3>
+            <p class='tasks'>6/7 tasks completed</p>
+            <p>Complete roadmap item 4: ensure every registered branch (worktree or sequential) receives a `context.md` bundle at start, and that `canon/summary.md` is produced during synthesis so the bundle has something meaningful to inject.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>055106-review-merge-gate</h3>
+            <p class='tasks'>6/6 tasks completed</p>
+            <p>Make code review a persistent, machine-readable artifact and a real merge gate. The review agent writes `review.md` to `.cicadas/active/{initiative}/` with a structured verdict (`PASS`, `PASS WITH NOTES`, or `BLOCK`). A new `review.py` script reads the verdict and returns an appropriate exit code. `open_pr.py` checks for a `BLOCK` verdict and refuses to proceed.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>053834-token-usage-logging</h3>
+            <p class='tasks'>33/33 tasks completed</p>
+            <p>Token usage logging adds an append-only `tokens.json` file to every Cicadas initiative, capturing input/output/cached token counts at each phase and subphase across the full lifecycle — from emergence drafting through archiving. It gives teams cradle-to-grave visibility into where AI costs are going so they can catch runaway phases, validate that context injection is working, and build intuition about cost patterns across initiatives.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>045015-emergence-consistency-check</h3>
+            <p class='tasks'>4/4 tasks completed</p>
+            <p>Add a cross-phase consistency check as the final step of emergence, after `tasks.md` is approved. A subagent reads all five draft docs and surfaces internal contradictions as a structured list of questions for the human — no autonomous resolution.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>042221-pr-lifecycle-enforcement</h3>
+            <p class='tasks'>4/7 tasks completed</p>
+            <p>Three gaps in the PR lifecycle flow need to be closed:</p><p>1. **Approach asks too late**: The lifecycle/PR question currently comes at step 5 of the Approach emergence phase — after the approach doc is already drafted. The Builder should be asked about PRs *upfront* (step 1), so the answer can inform partitioning and sequencing decisions.</p><p>2. **Implementation agents ignore `Open PR` tasks**: `emergence/tasks.md` injects `- [ ] Open PR: ...` tasks at PR boundaries, but `implementation.md` has no rule saying "stop when you hit one." Agents treat them as ordinary checkboxes and merge without pausing.</p><p>3. **`SKILL.md` guardrails don't mention the pause rule**: The agent skill definition has no enforcement language for `Open PR` tasks either.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260308</span>
+            </div>
+            <h3>034728-worktrees-parallel-execution</h3>
+            <p class='tasks'>13/66 tasks completed</p>
+            <p>Cicadas manages multi-partition initiatives by registering feature branches — but today all branches are plain git branches requiring sequential checkout, even when their work is logically independent. This initiative adds **git worktree** support so that partitions with no declared dependencies are automatically checked out into isolated filesystem directories, enabling true parallel execution by multiple agents or terminals simultaneously. Sequential partitions continue to use plain branches — worktrees are used only where the dependency DAG in `approach.md` allows it.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260305</span>
+            </div>
+            <h3>004227-agent-guardrails</h3>
+            <p class='tasks'>4/6 tasks completed</p>
+            <p>Tighten implementation agent behavior across all environments: require Reflect + task updates before every commit on feat/task branches, require Code Review before committing on feature branches, and ensure Cursor and other non–Claude Code envs get the same guardrails from the skill file. Fix Cursor install to use SKILL.md; document that CLAUDE.md is Claude Code–only.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260304</span>
+            </div>
+            <h3>213103-rovodev-support</h3>
+            <p class='tasks'>2/3 tasks completed</p>
+            <p>Add an install target for rovodev that creates a symlink under `.rovodev/skills/` on install, so the Cicadas skill can be used by rovodev without copying files.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260303</span>
+            </div>
+            <h3>050155-code-review</h3>
+            <p class='tasks'>12/12 tasks completed</p>
+            <p>A **Code Review** operation for Cicadas that performs a rigorous, agent-driven evaluation of implemented code against active specifications and quality standards. It runs optionally at the end of a task branch (pre-PR) or feature branch (pre-merge), and also on lightweight fix/tweak branches, producing a structured, actionable review report with advisory findings and a merge verdict. It fills the gap between Reflect (spec sync) and the Builder's human PR review — catching spec drift, missing tasks, architectural violations, security issues, and quality gaps *before* the Builder ever looks at t</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260303</span>
+            </div>
+            <h3>034758-bug-fix</h3>
+            <p class='tasks'>0/4 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260303</span>
+            </div>
+            <h3>034716-process-preview</h3>
+            <p class='tasks'>0/7 tasks completed</p>
+            <p>Orient the user at two key moments in the Cicadas workflow: 1. **At the start of emergence** (initiative, tweak, or bug fix): show what the spec phase steps are before diving in. 2. **After spec finalization**: show what the path from kickoff through implementation looks like.</p><p>This reduces confusion about "what happens next" and gives users a mental model of the process before they're in it.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260303</span>
+            </div>
+            <h3>033148-lifecycle-prs</h3>
+            <p class='tasks'>16/16 tasks completed</p>
+            <p>Make **pull requests** and a **per-initiative lifecycle** first-class in Cicadas. Today PRs are only explicit at the task→feature boundary; feature→initiative and initiative→main are described as direct merges. We will add: (1) configurable PR boundaries (specs, initiatives, features, tasks) chosen during the approach phase; (2) a per-initiative **lifecycle.json** that defines a timeline and task list (kickoff → features → test → reflect → commit → push → PR → merge…) so agents and builders share one process script; (3) host-agnostic mechanics for opening PRs (GitHub/GitLab/Bitbucket/CLI or UR</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260302</span>
+            </div>
+            <h3>035921-installer-default-path</h3>
+            <p class='tasks'>1/4 tasks completed</p>
+            <p>Change the installer's default skill destination from `src/cicadas` to `.cicadas-skill/cicadas`, keeping the Cicadas skill out of the project's source tree and in a convention-friendly hidden directory.</p>
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260301</span>
+            </div>
+            <h3>224459-installer</h3>
+            <p class='tasks'>20/20 tasks completed</p>
+            
+            
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="dot" style="background:#4f46e5"></div>
+          <div class="card">
+            <div class="card-header">
+              <span class="badge" style="background:#4f46e5">Initiative</span>
+              <span class="date">20260301</span>
+            </div>
+            <h3>041022-archive-branch-cleanup</h3>
+            <p class='tasks'>0/4 tasks completed</p>
+            
+            
+          </div>
+        </div>
 
         <div class="entry">
           <div class="dot" style="background:#4f46e5"></div>
