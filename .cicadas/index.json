@@ -262,6 +262,13 @@
       "summary": "eval assets: tasktracker fixture, 24 scenarios, 35 synthetic sets, Gavel evals, adapters, judges",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:55:25.465935+00:00",
+      "branch": "feat/headless-verification",
+      "summary": "e2e tests per build type and exit code, eval fixture contract, docs",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
