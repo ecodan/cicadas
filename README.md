@@ -218,6 +218,10 @@ The **Cicadas** toolset manages the `.cicadas/` directory:
     └── registry.json           # Active initiatives & branch registry
 ```
 
+### Headless mode
+
+Agents can run Emergence with no human in the loop: `cicadas headless start {name}` creates a CLI-owned run, `next`/`check` walk the agent through each document with rubric checks, an independent reviewer writes a verdict, and `decide` either escalates (exit 10) or, once the Gavel evals under `evals/headless/` have passed and `enforce` mode is configured, auto-approves and kicks off. `kickoff` refuses to run for headless work without a recorded approval. See `src/cicadas/headless/HEADLESS.md` and the user guide.
+
 ### Additional Resources
 
 For the full practitioner reference (all commands, flags, brownfield/bootstrap flows, and advanced configuration), see:
