@@ -35,6 +35,18 @@
       "owner": "unknown",
       "created_at": "2026-12-24T06:23:22.393884+00:00",
       "initiative": "headless-cicadas"
+    },
+    "feat/headless-policy": {
+      "intent": "Review policy, verdict schema, facts, decide, escalate, acceptance hashes",
+      "modules": [
+        "src/cicadas/scripts/headless_review.py",
+        "src/cicadas/templates/review-policy.json",
+        "src/cicadas/scripts/review_policy.py",
+        "src/cicadas/scripts/check.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T06:33:05.385174+00:00",
+      "initiative": "headless-cicadas"
     }
   }
 }

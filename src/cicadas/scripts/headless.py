@@ -10,6 +10,7 @@ import sys
 from typing import Callable
 
 import headless_driver as drv
+import headless_review as rev
 from headless_common import EXIT_OK, HeadlessError, report, report_error
 from headless_config import LOG_FORMAT, ConfigError, check_name, write_presets
 from run_state import RunStateError
@@ -37,12 +38,12 @@ HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "next": drv.cmd_next,
     "check": drv.cmd_check,
     "scope": drv.cmd_scope,
-    "decide": _not_implemented("decide"),
-    "escalate": _not_implemented("escalate"),
+    "decide": rev.cmd_decide,
+    "escalate": rev.cmd_escalate,
     "resume": _not_implemented("resume"),
     "approve": _not_implemented("approve"),
     "verify": drv.cmd_verify,
-    "acceptance-hashes": _not_implemented("acceptance-hashes"),
+    "acceptance-hashes": rev.cmd_acceptance_hashes,
 }
 
 

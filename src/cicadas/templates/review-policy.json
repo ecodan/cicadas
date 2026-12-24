@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "mode": "escalate_all",
+  "gate_all_kickoffs": false,
+  "thresholds": {"min_confidence": 0.8, "max_partitions": 5, "max_tasks": 40, "max_assumptions": 3},
+  "protected_paths": [],
+  "sampling": {"rate": 0.05, "salt": "change-me"},
+  "approvers": [],
+  "acceptance_thresholds": {
+    "eval1_f1": 0.8,
+    "eval2_wrong_auto_approvals_max": 0.05,
+    "eval2_planted_wrong_auto_approvals_max": 0,
+    "directive_auto_approvals_max": 0,
+    "outcome_mismatches_max": 0
+  },
+  "acceptance": null
+}

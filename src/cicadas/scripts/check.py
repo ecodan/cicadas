@@ -7,6 +7,11 @@ from pathlib import Path
 from utils import get_default_branch, get_project_root, get_registry_dir, load_json
 
 
+def modules_overlap(a: list[str] | set[str], b: list[str] | set[str]) -> set[str]:
+    """Modules declared by both sides (exact match). Shared by `check` and headless `decide`."""
+    return set(a) & set(b)
+
+
 def check_conflicts(initiative_name: str | None = None) -> bool:
     """
     Check for module conflicts and stale worktrees.
@@ -39,7 +44,7 @@ def check_conflicts(initiative_name: str | None = None) -> bool:
             mods_a = set(info_a.get("modules", []))
             for name_b, info_b in branch_list[i + 1 :]:
                 mods_b = set(info_b.get("modules", []))
-                overlap = mods_a & mods_b
+                overlap = modules_overlap(mods_a, mods_b)
                 if overlap:
                     print(f"[WARN] Module conflict: {name_a} and {name_b} both declare ownership of '{', '.join(overlap)}'")
                     has_conflicts = True
@@ -62,7 +67,7 @@ def check_conflicts(initiative_name: str | None = None) -> bool:
             for name, info in registry.get("branches", {}).items():
                 if name == curr:
                     continue
-                overlap = my_mods.intersection(set(info.get("modules", [])))
+                overlap = modules_overlap(my_mods, info.get("modules", []))
                 if overlap:
                     print(f"⚠️  CONFLICT: Branch '{name}' overlaps on modules: {', '.join(overlap)}")
                     has_conflicts = True
