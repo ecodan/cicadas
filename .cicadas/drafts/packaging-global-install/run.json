@@ -15,7 +15,10 @@
     }
   ],
   "initiative_profile": "technical",
-  "intake": null,
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
   "intent": "Global install: one command, every coding agent",
   "max_check_attempts": 3,
   "name": "packaging-global-install",
@@ -41,7 +44,7 @@
   "spec_set_hash": null,
   "step": {
     "attempts": 0,
-    "id": "intake",
-    "index": 0
+    "id": "draft:technical-brief.md",
+    "index": 1
   }
 }

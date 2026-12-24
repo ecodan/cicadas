@@ -1,1 +1,2 @@
 {"timestamp":"2026-12-24T20:17:41.633134+00:00","type":"headless.configured","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"keys":["headless","build_type","initiative_profile","requirements"]}}
+{"timestamp":"2026-12-24T20:17:41.865459+00:00","type":"headless.started","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"run_id":"2026-12-24T20:17:41Z-acba","build_type":"initiative"}}
