@@ -54,6 +54,11 @@
       "by": "dan",
       "event": "approve",
       "phase": "approved"
+    },
+    {
+      "at": "2026-12-24T20:32:19Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
     }
   ],
   "initiative_profile": "technical",
@@ -64,8 +69,8 @@
   "intent": "Global install: one command, every coding agent",
   "max_check_attempts": 3,
   "name": "packaging-global-install",
-  "outcome": null,
-  "phase": "approved",
+  "outcome": "approved",
+  "phase": "kicked_off",
   "plan": [
     "intake",
     "draft:technical-brief.md",
