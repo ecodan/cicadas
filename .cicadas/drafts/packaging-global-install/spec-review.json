@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.78,
+  "reviewer": "claude-sonnet-5-5",
+  "findings": [
+    {"id": "F1", "severity": "advisory", "category": "other", "criterion": "tech-design.interfaces-defined", "file": "tech-design.md", "message": "ADR-1 says _cli.main returns `cicadas.main()` from the existing module, but the package is named `cicadas` and the script is scripts/cicadas.py. Inside cicadas._cli, `import cicadas` resolves to the already-loaded package, not the script, so `.main` is missing. The shim must load the script under another name, for example importlib.util.spec_from_file_location, or run_path. The spike task should confirm this."},
+    {"id": "F2", "severity": "advisory", "category": "new_dependency", "criterion": "tech-design.dependencies-declared", "file": "tech-design.md", "message": "hatchling is declared as a build-time dependency in decisions.md and tech-design. The pin is vague ('lower bound'): no version is given. Task 2 should state it. Tests that build a wheel need network access to fetch the backend, and the skip behaviour is only described loosely."},
+    {"id": "F3", "severity": "advisory", "category": "completeness", "criterion": "tasks.requirement-coverage", "file": "tasks.md", "message": "Requirement 1 lists `hooks` as wheel content, but src/cicadas/hooks does not exist in the checkout. No spec or task says whether to create it or ignore it. The wheel content test (task 6) should state the expected top-level entries explicitly."},
+    {"id": "F4", "severity": "advisory", "category": "consistency", "criterion": "tech-design.consistency", "file": "tech-design.md", "message": "Internal inconsistencies. ADR-4 describes symlink ownership loosely ('inside a Cicadas skill ... stamp-less layout') while the table and decisions.md say 'points at the current source'. The interface sketch puts package_version in install_skill.py, but tasks and decisions put it in utils.py. The Progress and structure text says the Testing step runs parallel to steps 2 and 3, while tasks place tests inside the partitions. The tech-design is not corrected, though the consistency findings call the discrepancy resolved."},
+    {"id": "F5", "severity": "advisory", "category": "completeness", "criterion": "tech-design.interfaces-defined", "file": "tech-design.md", "message": "The `--update` row in the decision table gives 'unchanged' for a stamped install with the same version and source. A same-version checkout copy with edited files is ambiguous: the table says 'files identical' but does not define the comparison, such as content hash versus mtime. The acceptance criterion 'second run changes nothing' depends on this, and the stamp's installed_at must not be rewritten on an unchanged run."}
+  ]
+}
