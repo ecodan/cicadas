@@ -227,6 +227,13 @@
       "summary": "config presets, configure command, draft-folder events",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:30:49.861877+00:00",
+      "branch": "feat/headless-driver",
+      "summary": "run state, spec hash, rubrics and the headless driver (start/next/check/scope/verify)",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
