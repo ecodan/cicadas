@@ -104,6 +104,17 @@
       "owner": "unknown",
       "created_at": "2026-12-24T07:00:08.331563+00:00",
       "initiative": "headless-cicadas"
+    },
+    "fix/headless-tweak-scope": {
+      "intent": "tweaks that change stored data must switch to initiative",
+      "modules": [
+        "src/cicadas/scripts/headless_driver.py",
+        "src/cicadas/headless/HEADLESS.md",
+        "src/cicadas/rubrics/tweaklet.md"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T07:31:50.635868+00:00",
+      "initiative": "headless-cicadas"
     }
   }
 }

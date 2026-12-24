@@ -37,8 +37,8 @@ Criteria are `deterministic` (run by `headless check`) or `judged` (applied by t
       "id": "tweaklet.small-enough",
       "severity": "blocking",
       "kind": "judged",
-      "statement": "The change is under about 100 lines, adds no dependency and needs no migration.",
-      "how_to_verify": "Estimate the change from Proposed Change; if larger, it must escalate to an initiative."
+      "statement": "The change is under about 100 lines, adds no dependency, and does not change a persisted data format (stored field names or file layout) or need compatibility handling for existing data.",
+      "how_to_verify": "Estimate the change from Proposed Change. A rename of a stored field, a new file layout, or any read-time fallback or conversion for existing data counts as a migration even when the code change is small. If any of these apply, do not draft a tweaklet: run `cicadas headless scope {name} --type initiative --reason \"...\"`."
     },
     {
       "id": "tweaklet.covers-source",
