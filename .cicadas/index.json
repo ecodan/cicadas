@@ -290,6 +290,13 @@
       "summary": "eval run: full5 passes all thresholds; acceptance recorded; report",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T15:36:05.010364+00:00",
+      "branch": "headless-cicadas",
+      "summary": "Headless mode: autonomous Emergence with rubrics, reviewer verdict, policy decide, approval gate, and Gavel evals gating enforce mode",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

@@ -48,6 +48,10 @@ Standard development processes often lead to "documentation rot" or "unplanned w
 | **Template Contract Verification** | `tests/test_templates.py` verifies the front matter contract, Clarify's front matter refresh guidance, and the branch-start routing cue in `canon-summary.md`. | Shipped |
 | **Opt-In Distributed Tracing** | OpenTelemetry instrumentation across the lifecycle CLI (kickoff, branch, archive, emit-event, every `cicadas` subcommand) produces a single linked trace per initiative, exported via OTLP HTTP to any compatible backend (Jaeger, Phoenix, Arize, etc.). Disabled by default; enabled via `tracing.enabled` in `.cicadas/config.json`. Requires no runtime dependency when off — falls back to a no-op tracer when the SDK is absent or tracing is disabled. | Shipped |
 
+### Headless mode
+
+Agents can run Emergence with no human actors via `cicadas headless`, for tweaks, bugs and product, technical or mixed initiatives. A CLI-owned run state machine walks the drafting agent through each document; per-document rubrics (deterministic plus judged) and an independent reviewer verdict feed a policy-driven `decide` that auto-approves or escalates. Default policy is `escalate_all`; auto-approval (`enforce`) requires an acceptance record earned by two Gavel AI evals (artifact completeness, escalation logic). `kickoff` refuses headless work without an approval for the current spec-set hash.
+
 ## Out of Scope (Intentional)
 
 - **CI/CD Management** — Cicadas manages the *development* lifecycle and specifications; it does not replace deployment pipelines.

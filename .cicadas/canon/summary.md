@@ -45,6 +45,10 @@ templates/approach.md: partition blocks include Artifact Type, How to Run, and A
 templates/: spec templates (prd, ux, tech-design, approach, tasks, buglet, tweaklet, review), canon templates, synthesis prompt; core initiative templates share the front matter contract
 tests/test_templates.py: regression checks for the front matter contract and compact context routing hints
 
+## Headless mode
+
+`cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide` (escalate_all by default; enforce only with eval-earned acceptance bound to policy/skill/engine hashes), fail-closed kickoff approval gate. Exit codes 0/1/3/10/20. Evals in `evals/headless/`; runbook in `src/cicadas/headless/HEADLESS.md`.
+
 ## Conventions
 
 - Never manually edit `registry.json` — always use scripts.

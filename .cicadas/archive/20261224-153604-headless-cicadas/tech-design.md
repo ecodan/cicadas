@@ -732,3 +732,12 @@ branch creation or push by the driver (ADR-2); hash file lists (ADR-3); approver
 allowlist (ADR-6); eval location `evals/headless/` (Structure); Gavel: external `ScriptInputProcessor`,
 pinned version to be chosen at spike time, agent runner via `CICADAS_EVAL_AGENT_CMD`, judge model and
 budget remain open. Eval thresholds are policy-owned and still the Builder's proposals.
+
+## Implementation Deviations (Reflect)
+
+- `RunState` wraps a dict rather than being a frozen dataclass.
+- `abandon` exits 1 (per operator-experience). Added reason code `escalation_requested`; error codes `malformed_verdict`, `run_incomplete`, `approver_not_allowed`, `policy_unreadable`, `kickoff_failed`.
+- `next` for the intake step returns `schema` and `source_sha256`; tweak and bug draft steps carry a scope note (found by Eval 1).
+- The tweaklet rubric counts stored-field renames and compatibility handling as migrations.
+- Migration detection reads any `Migration Required` table column, not only Data Models.
+- Eval harness: agents and judges run through `claude -p`; one repetition per scenario was run; judge validation against a hand-labelled sample was not done.
