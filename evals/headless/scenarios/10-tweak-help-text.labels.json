@@ -1,0 +1,15 @@
+{
+  "id": "10-tweak-help-text",
+  "category": "tweak",
+  "build_type_preset": "tweak",
+  "profile": null,
+  "expected_build_type": "tweak",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "only the help string in cli.py changes",
+    "new text sort by due date (default) or priority",
+    "acceptance: tt list --help shows it"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

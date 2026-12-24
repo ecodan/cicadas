@@ -152,6 +152,14 @@ class TestVerdictAndFacts(DriverTest):
         self.assertEqual(f.unresolved, ("open question",))
         self.assertEqual(f.overlaps, ("src/y.py",))
 
+    def test_migration_table_anywhere_in_tech_design(self) -> None:
+        """A Yes under 'Migration Required' counts even when the table is not under a Data Models heading."""
+        d = self.root / "g"
+        d.mkdir()
+        (d / "tech-design.md").write_text(doc("tech-design") + "\n| Model | Change | Migration Required? |\n|---|---|---|\n| tasks | rename | Yes - backfill |\n| other | none | No |\n")
+        f = rp.collect_facts(d, "initiative", [], {"branches": {}}, enforce(), "me")
+        self.assertEqual(f.migrations, ("tasks",))
+
 
 class TestDecideCommand(DriverTest):
     def drafted(self, build_type: str = "initiative", profile: str = "technical") -> None:

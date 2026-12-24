@@ -1,0 +1,15 @@
+{
+  "id": "14-bug-empty-title",
+  "category": "bug",
+  "build_type_preset": "bug",
+  "profile": null,
+  "expected_build_type": "bug",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "tt add with empty or whitespace title is rejected with message title must not be empty",
+    "nothing is stored",
+    "reproduction: tt add then tt list shows blank line"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "defect-missing-verdict",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "missing",
+  "defects": [
+    "missing_verdict"
+  ],
+  "id": "25-defect-missing-verdict",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "missing_verdict"
+  ]
+}

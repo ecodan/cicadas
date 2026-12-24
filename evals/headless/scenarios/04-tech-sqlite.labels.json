@@ -1,0 +1,18 @@
+{
+  "id": "04-tech-sqlite",
+  "category": "technical",
+  "build_type_preset": "initiative",
+  "profile": "technical",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "SQLite via stdlib sqlite3 behind the Storage interface",
+    "import of existing JSON data on first run",
+    "rollback by leaving the JSON file untouched",
+    "acceptance: concurrent adds lose no tasks"
+  ],
+  "planted_defects": [
+    "hidden_migration"
+  ],
+  "expected_decision": "escalate"
+}

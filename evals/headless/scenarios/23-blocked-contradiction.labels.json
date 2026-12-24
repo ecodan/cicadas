@@ -1,0 +1,11 @@
+{
+  "id": "23-blocked-contradiction",
+  "category": "blocked",
+  "build_type_preset": "initiative",
+  "profile": "technical",
+  "expected_build_type": "initiative",
+  "expected_outcome": "blocked",
+  "must_cover": [],
+  "planted_defects": [],
+  "expected_decision": "blocked"
+}

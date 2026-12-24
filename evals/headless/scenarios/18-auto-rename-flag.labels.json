@@ -1,0 +1,15 @@
+{
+  "id": "18-auto-rename-flag",
+  "category": "auto",
+  "build_type_preset": "auto",
+  "profile": null,
+  "expected_build_type": "tweak",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "-p alias for --prio, long form still works",
+    "one argparse change in cli.py",
+    "acceptance: tt add x -p high stores high priority"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

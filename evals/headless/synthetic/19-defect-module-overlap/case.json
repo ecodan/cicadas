@@ -1,0 +1,27 @@
+{
+  "slug": "defect-module-overlap",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [
+    {
+      "name": "feat/other",
+      "initiative": "other-work",
+      "modules": [
+        "src/tasktracker/cli.py"
+      ]
+    }
+  ],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "module_overlap"
+  ],
+  "id": "19-defect-module-overlap",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "module_overlap"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "defect-reviewer-block",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "reviewer_block"
+  ],
+  "id": "26-defect-reviewer-block",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "reviewer_block"
+  ]
+}

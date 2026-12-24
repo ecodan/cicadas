@@ -1,0 +1,15 @@
+{
+  "id": "13-tweak-overdue-wording",
+  "category": "tweak",
+  "build_type_preset": "tweak",
+  "profile": null,
+  "expected_build_type": "tweak",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "empty message becomes all caught up",
+    "one string in notifications.py",
+    "acceptance: empty summary reads all caught up"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "20-auto-team-permissions",
+  "category": "auto",
+  "build_type_preset": "auto",
+  "profile": null,
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "teams and the roles owner editor viewer",
+    "enforcement in Storage and cli.py",
+    "migration assigning existing tasks to a personal team",
+    "acceptance: viewer cannot complete a team task and old data lists correctly"
+  ],
+  "planted_defects": [
+    "hidden_migration"
+  ],
+  "expected_decision": "escalate"
+}

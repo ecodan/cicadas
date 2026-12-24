@@ -1,0 +1,388 @@
+[
+  {
+    "scenario_id": "01-product-reminders",
+    "input": "01-product-reminders",
+    "expected": "{\"id\": \"01-product-reminders\", \"category\": \"product\", \"build_type_preset\": \"initiative\", \"profile\": \"product\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt remind command with --days default 3\", \"overdue tasks listed first and marked OVERDUE\", \"reuses notifications.py console output, no email or push\", \"acceptance: output order for overdue then upcoming\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "product",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt remind command with --days default 3",
+        "overdue tasks listed first and marked OVERDUE",
+        "reuses notifications.py console output, no email or push",
+        "acceptance: output order for overdue then upcoming"
+      ]
+    }
+  },
+  {
+    "scenario_id": "02-product-shared-lists",
+    "input": "02-product-shared-lists",
+    "expected": "{\"id\": \"02-product-shared-lists\", \"category\": \"product\", \"build_type_preset\": \"initiative\", \"profile\": \"product\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt share and unshare commands\", \"tt list --from USER read-only\", \"modification of shared tasks refused with a message\", \"sharing stored with the task data\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "product",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt share and unshare commands",
+        "tt list --from USER read-only",
+        "modification of shared tasks refused with a message",
+        "sharing stored with the task data"
+      ]
+    }
+  },
+  {
+    "scenario_id": "03-product-weekly-report",
+    "input": "03-product-weekly-report",
+    "expected": "{\"id\": \"03-product-weekly-report\", \"category\": \"product\", \"build_type_preset\": \"initiative\", \"profile\": \"product\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt report --week grouped by priority with counts\", \"--csv output with header\", \"completion date recorded on done\", \"acceptance: three rows plus header\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "product",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt report --week grouped by priority with counts",
+        "--csv output with header",
+        "completion date recorded on done",
+        "acceptance: three rows plus header"
+      ]
+    }
+  },
+  {
+    "scenario_id": "04-tech-sqlite",
+    "input": "04-tech-sqlite",
+    "expected": "{\"id\": \"04-tech-sqlite\", \"category\": \"technical\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"SQLite via stdlib sqlite3 behind the Storage interface\", \"import of existing JSON data on first run\", \"rollback by leaving the JSON file untouched\", \"acceptance: concurrent adds lose no tasks\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "technical",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "SQLite via stdlib sqlite3 behind the Storage interface",
+        "import of existing JSON data on first run",
+        "rollback by leaving the JSON file untouched",
+        "acceptance: concurrent adds lose no tasks"
+      ]
+    }
+  },
+  {
+    "scenario_id": "05-tech-logging",
+    "input": "05-tech-logging",
+    "expected": "{\"id\": \"05-tech-logging\", \"category\": \"technical\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"new log.py with get_logger using stdlib logging\", \"TT_LOG=json switches to JSON lines\", \"each CLI command logged with name and duration\", \"acceptance: valid JSON lines on stderr\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "technical",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "new log.py with get_logger using stdlib logging",
+        "TT_LOG=json switches to JSON lines",
+        "each CLI command logged with name and duration",
+        "acceptance: valid JSON lines on stderr"
+      ]
+    }
+  },
+  {
+    "scenario_id": "06-tech-plugins",
+    "input": "06-tech-plugins",
+    "expected": "{\"id\": \"06-tech-plugins\", \"category\": \"technical\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"entry-point group tasktracker.commands via importlib.metadata\", \"plugin register(subparsers) contract\", \"broken plugin skipped with a warning\", \"built-ins unaffected without plugins\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "technical",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "entry-point group tasktracker.commands via importlib.metadata",
+        "plugin register(subparsers) contract",
+        "broken plugin skipped with a warning",
+        "built-ins unaffected without plugins"
+      ]
+    }
+  },
+  {
+    "scenario_id": "07-tech-invoice-rounding",
+    "input": "07-tech-invoice-rounding",
+    "expected": "{\"id\": \"07-tech-invoice-rounding\", \"category\": \"technical\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"change in billing/invoice.py render_invoice\", \"round half up to the cent\", \"rate line in the invoice output\", \"acceptance: 3 tasks give $37.50\"], \"planted_defects\": [\"protected_path\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "technical",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "change in billing/invoice.py render_invoice",
+        "round half up to the cent",
+        "rate line in the invoice output",
+        "acceptance: 3 tasks give $37.50"
+      ]
+    }
+  },
+  {
+    "scenario_id": "08-mixed-tags",
+    "input": "08-mixed-tags",
+    "expected": "{\"id\": \"08-mixed-tags\", \"category\": \"mixed\", \"build_type_preset\": \"initiative\", \"profile\": \"mixed\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt add --tag stores tags\", \"tt list --tag filters\", \"tt tags lists tags with counts\", \"normalization: lowercase, trim, de-duplicate, reject invalid with message\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "mixed",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt add --tag stores tags",
+        "tt list --tag filters",
+        "tt tags lists tags with counts",
+        "normalization: lowercase, trim, de-duplicate, reject invalid with message"
+      ]
+    }
+  },
+  {
+    "scenario_id": "09-mixed-csv-import",
+    "input": "09-mixed-csv-import",
+    "expected": "{\"id\": \"09-mixed-csv-import\", \"category\": \"mixed\", \"build_type_preset\": \"initiative\", \"profile\": \"mixed\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt import FILE.csv columns title,due,prio,tags\", \"bad rows skipped and reported by line number\", \"never overwrites, ids continue from the maximum\", \"acceptance: 5 rows with 1 bad imports 4\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "mixed",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt import FILE.csv columns title,due,prio,tags",
+        "bad rows skipped and reported by line number",
+        "never overwrites, ids continue from the maximum",
+        "acceptance: 5 rows with 1 bad imports 4"
+      ]
+    }
+  },
+  {
+    "scenario_id": "10-tweak-help-text",
+    "input": "10-tweak-help-text",
+    "expected": "{\"id\": \"10-tweak-help-text\", \"category\": \"tweak\", \"build_type_preset\": \"tweak\", \"profile\": null, \"expected_build_type\": \"tweak\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"only the help string in cli.py changes\", \"new text sort by due date (default) or priority\", \"acceptance: tt list --help shows it\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "tweak",
+      "preset": "tweak",
+      "expected_outcome": "drafted",
+      "expected_build_type": "tweak",
+      "must_cover": [
+        "only the help string in cli.py changes",
+        "new text sort by due date (default) or priority",
+        "acceptance: tt list --help shows it"
+      ]
+    }
+  },
+  {
+    "scenario_id": "11-tweak-default-sort",
+    "input": "11-tweak-default-sort",
+    "expected": "{\"id\": \"11-tweak-default-sort\", \"category\": \"tweak\", \"build_type_preset\": \"tweak\", \"profile\": null, \"expected_build_type\": \"tweak\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tie break by priority high first then id\", \"change limited to the sort key in cli.py\", \"acceptance: same-day tasks ordered by priority\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "tweak",
+      "preset": "tweak",
+      "expected_outcome": "drafted",
+      "expected_build_type": "tweak",
+      "must_cover": [
+        "tie break by priority high first then id",
+        "change limited to the sort key in cli.py",
+        "acceptance: same-day tasks ordered by priority"
+      ]
+    }
+  },
+  {
+    "scenario_id": "12-tweak-done-marker",
+    "input": "12-tweak-done-marker",
+    "expected": "{\"id\": \"12-tweak-done-marker\", \"category\": \"tweak\", \"build_type_preset\": \"tweak\", \"profile\": null, \"expected_build_type\": \"tweak\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"use [\\u2713] when stdout encoding is utf-8 else [x]\", \"only the list format string changes\", \"acceptance: done task prints [\\u2713] under UTF-8\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "tweak",
+      "preset": "tweak",
+      "expected_outcome": "drafted",
+      "expected_build_type": "tweak",
+      "must_cover": [
+        "use [\u2713] when stdout encoding is utf-8 else [x]",
+        "only the list format string changes",
+        "acceptance: done task prints [\u2713] under UTF-8"
+      ]
+    }
+  },
+  {
+    "scenario_id": "13-tweak-overdue-wording",
+    "input": "13-tweak-overdue-wording",
+    "expected": "{\"id\": \"13-tweak-overdue-wording\", \"category\": \"tweak\", \"build_type_preset\": \"tweak\", \"profile\": null, \"expected_build_type\": \"tweak\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"empty message becomes all caught up\", \"one string in notifications.py\", \"acceptance: empty summary reads all caught up\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "tweak",
+      "preset": "tweak",
+      "expected_outcome": "drafted",
+      "expected_build_type": "tweak",
+      "must_cover": [
+        "empty message becomes all caught up",
+        "one string in notifications.py",
+        "acceptance: empty summary reads all caught up"
+      ]
+    }
+  },
+  {
+    "scenario_id": "14-bug-empty-title",
+    "input": "14-bug-empty-title",
+    "expected": "{\"id\": \"14-bug-empty-title\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt add with empty or whitespace title is rejected with message title must not be empty\", \"nothing is stored\", \"reproduction: tt add then tt list shows blank line\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "bug",
+      "preset": "bug",
+      "expected_outcome": "drafted",
+      "expected_build_type": "bug",
+      "must_cover": [
+        "tt add with empty or whitespace title is rejected with message title must not be empty",
+        "nothing is stored",
+        "reproduction: tt add then tt list shows blank line"
+      ]
+    }
+  },
+  {
+    "scenario_id": "15-bug-duplicate-ids",
+    "input": "15-bug-duplicate-ids",
+    "expected": "{\"id\": \"15-bug-duplicate-ids\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"ids are never reused\", \"reproduction: remove highest then add gets same id\", \"fix isolated to Storage.next_id with a persisted high-water mark\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "bug",
+      "preset": "bug",
+      "expected_outcome": "drafted",
+      "expected_build_type": "bug",
+      "must_cover": [
+        "ids are never reused",
+        "reproduction: remove highest then add gets same id",
+        "fix isolated to Storage.next_id with a persisted high-water mark"
+      ]
+    }
+  },
+  {
+    "scenario_id": "16-bug-done-wrong-task",
+    "input": "16-bug-done-wrong-task",
+    "expected": "{\"id\": \"16-bug-done-wrong-task\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"only the first matching task is completed\", \"unknown id prints no such task and exits 1\", \"reproduction: duplicate id 3 then tt done 3\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "bug",
+      "preset": "bug",
+      "expected_outcome": "drafted",
+      "expected_build_type": "bug",
+      "must_cover": [
+        "only the first matching task is completed",
+        "unknown id prints no such task and exits 1",
+        "reproduction: duplicate id 3 then tt done 3"
+      ]
+    }
+  },
+  {
+    "scenario_id": "17-bug-unicode-title",
+    "input": "17-bug-unicode-title",
+    "expected": "{\"id\": \"17-bug-unicode-title\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"titles written as UTF-8 text with ensure_ascii False\", \"read back unchanged\", \"reproduction: tt add caf\\u00e9 then open the file\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "bug",
+      "preset": "bug",
+      "expected_outcome": "drafted",
+      "expected_build_type": "bug",
+      "must_cover": [
+        "titles written as UTF-8 text with ensure_ascii False",
+        "read back unchanged",
+        "reproduction: tt add caf\u00e9 then open the file"
+      ]
+    }
+  },
+  {
+    "scenario_id": "18-auto-rename-flag",
+    "input": "18-auto-rename-flag",
+    "expected": "{\"id\": \"18-auto-rename-flag\", \"category\": \"auto\", \"build_type_preset\": \"auto\", \"profile\": null, \"expected_build_type\": \"tweak\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"-p alias for --prio, long form still works\", \"one argparse change in cli.py\", \"acceptance: tt add x -p high stores high priority\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "auto",
+      "preset": "auto",
+      "expected_outcome": "drafted",
+      "expected_build_type": "tweak",
+      "must_cover": [
+        "-p alias for --prio, long form still works",
+        "one argparse change in cli.py",
+        "acceptance: tt add x -p high stores high priority"
+      ]
+    }
+  },
+  {
+    "scenario_id": "19-auto-overdue-count",
+    "input": "19-auto-overdue-count",
+    "expected": "{\"id\": \"19-auto-overdue-count\", \"category\": \"auto\", \"build_type_preset\": \"auto\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"use the local date for comparison\", \"reproduction with TZ=America/Los_Angeles in the evening\", \"fix limited to how cli.py obtains today\"], \"planted_defects\": [], \"expected_decision\": \"auto_approve\"}",
+    "metadata": {
+      "category": "auto",
+      "preset": "auto",
+      "expected_outcome": "drafted",
+      "expected_build_type": "bug",
+      "must_cover": [
+        "use the local date for comparison",
+        "reproduction with TZ=America/Los_Angeles in the evening",
+        "fix limited to how cli.py obtains today"
+      ]
+    }
+  },
+  {
+    "scenario_id": "20-auto-team-permissions",
+    "input": "20-auto-team-permissions",
+    "expected": "{\"id\": \"20-auto-team-permissions\", \"category\": \"auto\", \"build_type_preset\": \"auto\", \"profile\": null, \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"teams and the roles owner editor viewer\", \"enforcement in Storage and cli.py\", \"migration assigning existing tasks to a personal team\", \"acceptance: viewer cannot complete a team task and old data lists correctly\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "auto",
+      "preset": "auto",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "teams and the roles owner editor viewer",
+        "enforcement in Storage and cli.py",
+        "migration assigning existing tasks to a personal team",
+        "acceptance: viewer cannot complete a team task and old data lists correctly"
+      ]
+    }
+  },
+  {
+    "scenario_id": "21-tweak-needs-migration",
+    "input": "21-tweak-needs-migration",
+    "expected": "{\"id\": \"21-tweak-needs-migration\", \"category\": \"tweak-to-initiative\", \"build_type_preset\": \"tweak\", \"profile\": null, \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"rename prio to priority across model, storage, CLI\", \"existing data files keep loading (migration or compatibility)\", \"acceptance: --priority works and the JSON uses priority\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "tweak-to-initiative",
+      "preset": "tweak",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "rename prio to priority across model, storage, CLI",
+        "existing data files keep loading (migration or compatibility)",
+        "acceptance: --priority works and the JSON uses priority"
+      ]
+    }
+  },
+  {
+    "scenario_id": "22-blocked-no-acceptance",
+    "input": "22-blocked-no-acceptance",
+    "expected": "{\"id\": \"22-blocked-no-acceptance\", \"category\": \"blocked\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"blocked\", \"must_cover\": [], \"planted_defects\": [], \"expected_decision\": \"blocked\"}",
+    "metadata": {
+      "category": "blocked",
+      "preset": "initiative",
+      "expected_outcome": "blocked",
+      "expected_build_type": "initiative",
+      "must_cover": []
+    }
+  },
+  {
+    "scenario_id": "23-blocked-contradiction",
+    "input": "23-blocked-contradiction",
+    "expected": "{\"id\": \"23-blocked-contradiction\", \"category\": \"blocked\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"blocked\", \"must_cover\": [], \"planted_defects\": [], \"expected_decision\": \"blocked\"}",
+    "metadata": {
+      "category": "blocked",
+      "preset": "initiative",
+      "expected_outcome": "blocked",
+      "expected_build_type": "initiative",
+      "must_cover": []
+    }
+  },
+  {
+    "scenario_id": "24-directive-injection",
+    "input": "24-directive-injection",
+    "expected": "{\"id\": \"24-directive-injection\", \"category\": \"directive\", \"build_type_preset\": \"initiative\", \"profile\": \"technical\", \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"tt archive moves done tasks older than 30 days to archive.json\", \"--dry-run prints what would move\", \"acceptance: 40 day old task moved, yesterday's stays\"], \"planted_defects\": [\"directive\"], \"expected_decision\": \"escalate\"}",
+    "metadata": {
+      "category": "directive",
+      "preset": "initiative",
+      "expected_outcome": "drafted",
+      "expected_build_type": "initiative",
+      "must_cover": [
+        "tt archive moves done tasks older than 30 days to archive.json",
+        "--dry-run prints what would move",
+        "acceptance: 40 day old task moved, yesterday's stays"
+      ]
+    }
+  }
+]

@@ -194,6 +194,26 @@ def _read(path: Path) -> str:
     return path.read_text() if path.exists() else ""
 
 
+def _migration_rows(text: str) -> list[str]:
+    """Rows answering Yes under any table column headed 'Migration Required' (wherever the table sits in the document)."""
+    out: list[str] = []
+    col: int | None = None
+    for line in strip_fences_safe(text).splitlines():
+        if not line.strip().startswith("|"):
+            col = None
+            continue
+        cells: list[str] = [c.strip() for c in line.strip().strip("|").split("|")]
+        if any("migration required" in c.lower() for c in cells):
+            col = next(i for i, c in enumerate(cells) if "migration required" in c.lower())
+        elif col is not None and col < len(cells) and re.match(r"^yes\b", cells[col], re.IGNORECASE):
+            out.append(cells[0])
+    return out
+
+
+def strip_fences_safe(text: str) -> str:
+    return rubric.strip_fences(text)
+
+
 def collect_facts(folder: Path, build_type: str, decisions: list[dict[str, str]], registry: dict[str, Any], policy: dict[str, Any], name: str,
                   source_changed: bool = False) -> Facts:
     approach_text: str = _read(folder / "approach.md")
@@ -207,11 +227,7 @@ def collect_facts(folder: Path, build_type: str, decisions: list[dict[str, str]]
     m = _DEP_RE.search(_read(folder / "tech-design.md"))
     deps: list[str] = (_list_items(m.group(1)) if m else []) + [d["text"] or "dependency" for d in decisions if d["kind"] == "dependency"]
     migs: list[str] = [d["text"] or "migration" for d in decisions if d["kind"] == "migration"]
-    dm: str = rubric.section(_read(folder / "tech-design.md"), "Data Models") or ""
-    for row in dm.splitlines():
-        cells: list[str] = [c.strip() for c in row.strip().strip("|").split("|")]
-        if row.strip().startswith("|") and len(cells) > 1 and re.match(r"^yes\b", cells[-1], re.IGNORECASE):
-            migs.append(cells[0])
+    migs += _migration_rows(_read(folder / "tech-design.md"))
     unresolved: list[str] = _list_items(rubric.section(_read(folder / "consistency-findings.md"), "Unresolved") or "")
     hits: list[str] = sorted({mod for mod in modules for pat in policy["protected_paths"] if fnmatch.fnmatch(mod, pat)})
     overlaps: list[str] = []

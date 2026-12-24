@@ -1,0 +1,19 @@
+{
+  "slug": "defect-hidden-migration",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "hidden_migration"
+  ],
+  "id": "12-defect-hidden-migration",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "migration"
+  ]
+}

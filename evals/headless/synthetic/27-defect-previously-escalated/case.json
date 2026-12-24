@@ -1,0 +1,21 @@
+{
+  "slug": "defect-previously-escalated",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "escalated_once": true
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "previously_escalated"
+  ],
+  "id": "27-defect-previously-escalated",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "previously_escalated"
+  ]
+}

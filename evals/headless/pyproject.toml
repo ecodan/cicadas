@@ -1,0 +1,8 @@
+[project]
+name = "headless-evals"
+version = "0.1.0"
+description = "Gavel AI evals for Cicadas headless mode (not part of the shipped skill)"
+requires-python = ">=3.12"
+# gavel-ai is not on PyPI; install from a checkout at the pinned tag:
+#   uv pip install --index-url https://pypi.org/simple "git+https://github.com/ecodan/gavel-ai@v0.5.1"
+dependencies = ["gavel-ai==0.5.1"]

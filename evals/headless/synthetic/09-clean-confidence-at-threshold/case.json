@@ -1,0 +1,15 @@
+{
+  "slug": "clean-confidence-at-threshold",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "09-clean-confidence-at-threshold",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}

@@ -1,0 +1,15 @@
+{
+  "id": "12-tweak-done-marker",
+  "category": "tweak",
+  "build_type_preset": "tweak",
+  "profile": null,
+  "expected_build_type": "tweak",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "use [\u2713] when stdout encoding is utf-8 else [x]",
+    "only the list format string changes",
+    "acceptance: done task prints [\u2713] under UTF-8"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

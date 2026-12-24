@@ -1,0 +1,15 @@
+{
+  "id": "19-auto-overdue-count",
+  "category": "auto",
+  "build_type_preset": "auto",
+  "profile": null,
+  "expected_build_type": "bug",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "use the local date for comparison",
+    "reproduction with TZ=America/Los_Angeles in the evening",
+    "fix limited to how cli.py obtains today"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "09-mixed-csv-import",
+  "category": "mixed",
+  "build_type_preset": "initiative",
+  "profile": "mixed",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "tt import FILE.csv columns title,due,prio,tags",
+    "bad rows skipped and reported by line number",
+    "never overwrites, ids continue from the maximum",
+    "acceptance: 5 rows with 1 bad imports 4"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

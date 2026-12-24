@@ -1,0 +1,15 @@
+{
+  "slug": "clean-three-partitions",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "02-clean-three-partitions",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}

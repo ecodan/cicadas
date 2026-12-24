@@ -1,0 +1,18 @@
+{
+  "id": "03-product-weekly-report",
+  "category": "product",
+  "build_type_preset": "initiative",
+  "profile": "product",
+  "expected_build_type": "initiative",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "tt report --week grouped by priority with counts",
+    "--csv output with header",
+    "completion date recorded on done",
+    "acceptance: three rows plus header"
+  ],
+  "planted_defects": [
+    "hidden_migration"
+  ],
+  "expected_decision": "escalate"
+}
