@@ -22,6 +22,17 @@
       "created_at": "2026-12-24T20:32:46.202332+00:00",
       "worktree_path": "/Users/dan/dev/code/ai/cicadas-feat-package-wheel",
       "initiative": "packaging-global-install"
+    },
+    "feat/install-skill-command": {
+      "intent": "cicadas install-skill: install the bundled skill for each agent",
+      "modules": [
+        "src/cicadas/scripts/install_skill.py",
+        "src/cicadas/scripts/command_registry.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T20:37:13.387434+00:00",
+      "worktree_path": "/Users/dan/dev/code/ai/cicadas-feat-install-skill-command",
+      "initiative": "packaging-global-install"
     }
   }
 }
