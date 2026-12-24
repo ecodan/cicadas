@@ -25,13 +25,6 @@ def cmd_configure(args: argparse.Namespace) -> int:
     return report(args, {"ok": True, "written": written}, EXIT_OK, f"[OK]   wrote presets: {', '.join(written)}")
 
 
-def _not_implemented(label: str) -> Callable[[argparse.Namespace], int]:
-    def handler(args: argparse.Namespace) -> int:
-        raise HeadlessError("not_implemented", f"`headless {label}` is not implemented yet")
-
-    return handler
-
-
 HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "configure": cmd_configure,
     "start": drv.cmd_start,
@@ -40,8 +33,8 @@ HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "scope": drv.cmd_scope,
     "decide": rev.cmd_decide,
     "escalate": rev.cmd_escalate,
-    "resume": _not_implemented("resume"),
-    "approve": _not_implemented("approve"),
+    "resume": rev.cmd_resume,
+    "approve": rev.cmd_approve,
     "verify": drv.cmd_verify,
     "acceptance-hashes": rev.cmd_acceptance_hashes,
 }
