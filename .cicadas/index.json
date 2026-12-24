@@ -269,6 +269,13 @@
       "summary": "e2e tests per build type and exit code, eval fixture contract, docs",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T07:00:50.220363+00:00",
+      "branch": "fix/headless-intake-schema",
+      "summary": "fix: intake step states the intake.json schema (found by first real-agent pilot)",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

@@ -20,8 +20,8 @@ cicadas headless check {name} --json    # exit 0 advance, 3 fix and retry, 10 ne
 Repeat until `next` returns `step: drafting_complete`. Then stop. Do not review your own work as the reviewer,
 do not run `decide`, `approve` or `kickoff`.
 
-- **intake:** apply `rubrics/requirements-intake.md` to the source; write `intake.json` with one entry per
-  criterion (`pass`, `note`, and for each failure a `question`). A blocking failure ends the run `blocked` (exit 20).
+- **intake:** apply `rubrics/requirements-intake.md` to the source; write `intake.json` in exactly the shape `next` returns
+  under `schema` (one entry per criterion with `pass`, `note`, and for each failure a `question`; copy `source_hash` from `source_sha256`). A blocking failure ends the run `blocked` (exit 20).
 - **scope** (build type `auto`): decide initiative, tweak or bug, then `cicadas headless scope {name} --type T --reason "..."`.
 - **draft:** follow the named instructions file's *content* rules, ignore its interaction rules; use the template;
   satisfy the document's rubric (`rubrics/{type}.md`) and self-review the judged criteria before `check`.

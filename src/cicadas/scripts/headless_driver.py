@@ -116,6 +116,13 @@ def _step_checks(step: str) -> list[str]:
     return []
 
 
+def intake_schema(run: rs.RunState) -> dict[str, Any]:
+    """The exact intake.json shape `check` accepts, with one entry per rubric criterion."""
+    return {"schema_version": 1, "source_hash": run.data["source"]["sha256"], "met": "true only if every blocking criterion passes",
+            "criteria": [{"id": c.id, "severity": "blocking", "pass": "true|false", "note": "short evidence", "question": "required only when pass is false"}
+                         for c in rubric.load("requirements-intake")]}
+
+
 def step_payload(run: rs.RunState) -> dict[str, Any]:
     step: str = run.step_id
     folder: Path = run.folder
@@ -127,7 +134,8 @@ def step_payload(run: rs.RunState) -> dict[str, Any]:
     if step == "intake":
         out |= {"document": "intake.json", "output_path": rel(folder / "intake.json"), "instructions": rel(rubric.rubric_path("requirements-intake")),
                 "inputs": inputs, "checks": _step_checks(step),
-                "note": "Apply every criterion to the source; write intake.json (see operator-experience.md) then run `headless check`."}
+                "source_sha256": run.data["source"]["sha256"], "schema": intake_schema(run),
+                "note": "Apply every criterion to the source; write intake.json exactly in the shape given in `schema`, then run `headless check`."}
     elif step == "scope":
         out |= {"document": None, "inputs": inputs, "note": "Decide the build type, then run `headless scope --type T --reason ...`."}
     elif step.startswith("draft:"):
