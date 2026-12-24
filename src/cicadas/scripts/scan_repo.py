@@ -924,14 +924,6 @@ def build_repo_metadata(root: Path, summary: ScanSummary) -> dict:
             ),
             "autocorrections": [],
         },
-        "graph_follow_on": {
-            "status": "not_available",
-            "parking_lot_topics": [
-                "dependency adjacency traversal",
-                "blast-radius queries",
-                "inside-out symbol routing",
-            ],
-        },
     }
 
 

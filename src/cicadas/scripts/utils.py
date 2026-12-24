@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
-import os
 import re
-import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -83,14 +81,6 @@ def active_dir_name_for_branch(branch_name: str, initiative: str | None = None) 
 REPO_METADATA_FILENAME = "repo.json"
 REPO_TREE_FILENAME = "repo-tree.jsonl"
 REPO_CONTEXT_FILENAME = "repo-context.md"
-GRAPH_DIRNAME = "graph"
-GRAPH_METADATA_FILENAME = "metadata.json"
-GRAPH_DB_FILENAME = "codegraph.sqlite"
-GRAPH_AREA_PLAN_FILENAME = "area-plan.json"
-GRAPH_USAGE_FILENAME = "usage.jsonl"
-GRAPH_PROGRESS_FILENAME = "progress.json"
-GRAPH_PROGRESS_LOG_FILENAME = "progress-log.jsonl"
-GRAPH_EXPERIMENTAL_ENV = "CICADAS_GRAPH_EXPERIMENTAL"
 EXCLUDED_COMPLEXITY_PREFIXES = (
     ".agents",
     ".claude",
@@ -217,116 +207,6 @@ def repo_tree_path(root: Path | None = None) -> Path:
 
 def repo_context_path(root: Path | None = None) -> Path:
     return canon_dir(root) / REPO_CONTEXT_FILENAME
-
-
-def graph_dir(root: Path | None = None) -> Path:
-    if root is None:
-        root = get_project_root()
-    return root / ".cicadas" / GRAPH_DIRNAME
-
-
-def graph_metadata_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_METADATA_FILENAME
-
-
-def graph_db_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_DB_FILENAME
-
-
-def graph_area_plan_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_AREA_PLAN_FILENAME
-
-
-def graph_usage_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_USAGE_FILENAME
-
-
-def graph_progress_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_PROGRESS_FILENAME
-
-
-def graph_progress_log_path(root: Path | None = None) -> Path:
-    return graph_dir(root) / GRAPH_PROGRESS_LOG_FILENAME
-
-
-def load_graph_metadata(root: Path | None = None) -> dict | None:
-    path = graph_metadata_path(root)
-    if not path.exists():
-        return None
-    try:
-        return json.loads(path.read_text())
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"Invalid {GRAPH_METADATA_FILENAME}: {exc}") from exc
-
-
-def save_graph_metadata(data: dict, root: Path | None = None) -> Path:
-    path = graph_metadata_path(root)
-    save_json(path, data)
-    return path
-
-
-def graph_experimental_enabled() -> bool:
-    env_value = os.environ.get(GRAPH_EXPERIMENTAL_ENV, "").strip().lower()
-    if env_value in {"1", "true", "yes", "on"}:
-        return True
-    if env_value in {"0", "false", "no", "off"}:
-        return False
-
-    config = load_config()
-    if config.get("graph_experimental_enabled") is True:
-        return True
-    experimental = config.get("experimental")
-    return isinstance(experimental, dict) and experimental.get("graph") is True
-
-
-def graph_experimental_disabled_message() -> str:
-    return (
-        "[ERR] Graph support is experimental and disabled by default.\n"
-        f"Enable for local experiments with `{GRAPH_EXPERIMENTAL_ENV}=1 python src/cicadas/scripts/cicadas.py graph ...` "
-        "or set `.cicadas/config.json` key `graph_experimental_enabled` to true.\n"
-        "Fallback: use `canon/repo-context.md`, `canon/summary.md`, slice canon, and targeted code inspection."
-    )
-
-
-def graph_available(root: Path | None = None) -> bool:
-    db_path = graph_db_path(root)
-    metadata_path = graph_metadata_path(root)
-    if not db_path.exists() or not metadata_path.exists():
-        return False
-    try:
-        with sqlite3.connect(db_path) as conn:
-            conn.execute("SELECT 1 FROM graph_nodes LIMIT 1")
-    except sqlite3.Error:
-        return False
-    return True
-
-
-def format_graph_status(root: Path | None = None) -> str:
-    if not graph_experimental_enabled():
-        return (
-            "Graph: experimental disabled\n"
-            f"Enable: set `{GRAPH_EXPERIMENTAL_ENV}=1` for local graph experiments\n"
-            "Fallback: use `canon/repo-context.md`, `canon/summary.md`, slice canon, and targeted code inspection."
-        )
-    metadata = load_graph_metadata(root)
-    if metadata is None or not graph_available(root):
-        return (
-            "Graph: not initialized\n"
-            "Next: run `python src/cicadas/scripts/cicadas.py graph build`\n"
-            "Fallback: use `canon/repo-context.md` and routing docs."
-        )
-    analyzers = metadata.get("analyzers", {})
-    analyzer_text = ", ".join(f"{name}={status}" for name, status in sorted(analyzers.items())) or "unknown"
-    languages = ", ".join(metadata.get("indexed_languages", [])) or "none"
-    return (
-        "Graph: available\n"
-        f"Build ID: {metadata.get('build_id', 'unknown')}\n"
-        f"Generated At: {metadata.get('generated_at', 'unknown')}\n"
-        f"Freshness: {metadata.get('freshness', 'unknown')}\n"
-        f"Indexed Languages: {languages}\n"
-        f"Analyzers: {analyzer_text}\n"
-        f"DB: {graph_db_path(root)}"
-    )
 
 
 def load_repo_metadata(canon_root: Path | None = None) -> dict | None:
@@ -649,7 +529,7 @@ def _is_test_like_path(rel_path: str) -> bool:
 
 
 def classify_source_path(rel_path: str, extension: str | None = None) -> str:
-    """Classify repository paths for source-aware scan and graph routing."""
+    """Classify repository paths for source-aware scan routing."""
     normalized = rel_path.strip("/")
     if not normalized:
         return SOURCE_CLASS_UNKNOWN

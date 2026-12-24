@@ -1,5 +1,19 @@
 # Release Notes
 
+## v1.1.0
+
+**Breaking changes:**
+- Removed the optional code graph / tree-sitter subsystem. The `cicadas graph ...` commands (build, status, search, route, area, neighbors, callers, callees, tests, signature-impact, tail, watch, usage, eval, doctor) no longer exist. It was never adopted, and canon-first routing is unchanged.
+
+**Removals:**
+- Deleted `scripts/graph*.py`, `scripts/graph_extract/`, `scripts/graph_tools/`, their tests and fixtures, the `graph-treesitter` optional dependency extra, the graph helpers in `utils.py`, and the `graph_follow_on` stub in `scan_repo.py`.
+- Removed graph guidance from `SKILL.md`, the clarify / tweak / bug-fix prompts, the routing-guide and area-map templates, and the docs.
+- `scan-repo` and the adaptive canon slices for large and mega repos are unchanged.
+
+**Upgrading:**
+- `install.sh --update` only adds and overwrites files; it never deletes them. In existing vendored installs, delete `scripts/graph*` and `scripts/graph_extract/` (and `scripts/graph_tools/`) by hand, along with any local `.cicadas/graph/` directory.
+- The removed code is recoverable from git tag `pre-graph-removal`.
+
 ## v1.0.0
 
 **Breaking changes:**
