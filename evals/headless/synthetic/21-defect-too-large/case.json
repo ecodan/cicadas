@@ -1,0 +1,19 @@
+{
+  "slug": "defect-too-large",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "too_large"
+  ],
+  "id": "21-defect-too-large",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "too_large"
+  ]
+}

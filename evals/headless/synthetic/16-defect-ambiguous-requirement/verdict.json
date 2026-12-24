@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "@HASH@",
+  "verdict": "BLOCK",
+  "confidence": 0.7,
+  "reviewer": "synthetic",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocking",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "FR-1 cannot be tested"
+    }
+  ]
+}

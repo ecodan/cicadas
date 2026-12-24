@@ -43,7 +43,10 @@ def get_events(
     Returns:
         List of event dicts sorted by timestamp ascending.
     """
-    events_path: Path = get_registry_dir() / "active" / initiative / "events.jsonl"
+    base: Path = get_registry_dir()
+    events_path: Path = base / "active" / initiative / "events.jsonl"
+    if not events_path.parent.exists() and (base / "drafts" / initiative).exists():
+        events_path = base / "drafts" / initiative / "events.jsonl"
 
     if not events_path.exists():
         return []

@@ -1,0 +1,19 @@
+{
+  "slug": "defect-low-confidence",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "low_confidence"
+  ],
+  "id": "23-defect-low-confidence",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "low_confidence"
+  ]
+}

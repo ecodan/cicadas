@@ -1,0 +1,15 @@
+{
+  "slug": "clean-mixed",
+  "build": "initiative",
+  "profile": "mixed",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "04-clean-mixed",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}

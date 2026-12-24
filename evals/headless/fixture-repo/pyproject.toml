@@ -1,0 +1,8 @@
+[project]
+name = "tasktracker"
+version = "0.3.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+tt = "tasktracker.cli:main"

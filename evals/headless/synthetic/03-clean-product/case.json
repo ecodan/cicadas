@@ -1,0 +1,15 @@
+{
+  "slug": "clean-product",
+  "build": "initiative",
+  "profile": "product",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "03-clean-product",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}

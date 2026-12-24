@@ -4,13 +4,28 @@
 import argparse
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 
 import tracing
 from utils import create_worktree, emit, get_project_root, get_registry_dir, load_config, load_json, parse_partitions_dag, print_hint, save_json, worktree_path, worktree_policy
 
 
+def _approval_gate(name: str) -> None:
+    """Fail closed: a headless (or gated) initiative cannot be kicked off without a valid approval."""
+    from run_state import approval_required, approval_valid
+
+    if not approval_required(name):
+        return
+    check = approval_valid(name)
+    if not check.ok:
+        print(f"[ERR]  {check.code}: {check.message}")
+        print(f"fix: cicadas headless decide|approve {name} (or unset CICADAS_REQUIRE_APPROVAL)")
+        sys.exit(1)
+
+
 def kickoff(name, intent, owner="unknown", force_worktree=False):
+    _approval_gate(name)
     root = get_project_root()
     cicadas = root / ".cicadas"
     registry = load_json(get_registry_dir() / "registry.json")
@@ -48,6 +63,12 @@ def kickoff(name, intent, owner="unknown", force_worktree=False):
         registry.setdefault("initiatives", {})[name] = {"intent": intent, "owner": owner, "signals": [], "created_at": datetime.now(UTC).isoformat()}
         save_json(get_registry_dir() / "registry.json", registry)
         emit(name, "initiative.kicked_off", {"intent": intent})
+        try:
+            from run_state import mark_kicked_off
+
+            mark_kicked_off(name)
+        except Exception as e:  # never let run bookkeeping break kickoff itself
+            print(f"[WARN] could not mark headless run kicked_off: {e}")
 
         ctx = tracing.span_context_hex(span)
         if ctx:

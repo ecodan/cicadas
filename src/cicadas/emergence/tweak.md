@@ -22,7 +22,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
         - **Yes** (default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features`
         - **No**: `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-initiatives --no-pr-features`
 
-1.  **Define Intent**: Clarify the specific improvement the Builder wants to make.
+1.  **Define Intent**: Clarify the specific improvement the Builder wants to make. [Builder gate: tweak-intake]
 2.  **Scope Check**: Verify the tweak is small (< 100 lines, no new dependencies).
 3.  **Draft Tweaklet**: Fill out the `tweaklet.md` template.
     - Clearly state the intent.
@@ -37,7 +37,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 - **Output**: `.cicadas/drafts/{name}/tweaklet.md`
 
 ## Escalation
-If the tweak grows in scope or complexity, **inform the Builder** and suggest upgrading to a full `Clarify` (Initiative) path.
+If the tweak grows in scope or complexity, **inform the Builder** and suggest upgrading to a full `Clarify` (Initiative) path. [Builder gate: escalate-to-initiative]
 
 ---
 _Copyright 2026 Cicadas Contributors_

@@ -220,6 +220,83 @@
       "summary": "Move canon synthesis and archive onto the initiative branch before the single PR (no post-merge commit); rewrite the canon-on-branches rule as 'Canon Only at Completion'; v1.1.1.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:22:52.883433+00:00",
+      "branch": "feat/headless-config",
+      "summary": "config presets, configure command, draft-folder events",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:30:49.861877+00:00",
+      "branch": "feat/headless-driver",
+      "summary": "run state, spec hash, rubrics and the headless driver (start/next/check/scope/verify)",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:33:05.601104+00:00",
+      "branch": "feat/headless-policy",
+      "summary": "review policy, verdicts, facts, decide, escalate, acceptance hashes",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:35:28.150760+00:00",
+      "branch": "feat/headless-approval",
+      "summary": "kickoff approval gate, approve, resume, status line",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:37:53.332873+00:00",
+      "branch": "feat/headless-skill",
+      "summary": "gate markers, HEADLESS.md, spec-review module, validate-skill rules",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:47:53.649452+00:00",
+      "branch": "feat/headless-eval-assets",
+      "summary": "eval assets: tasktracker fixture, 24 scenarios, 35 synthetic sets, Gavel evals, adapters, judges",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:55:25.465935+00:00",
+      "branch": "feat/headless-verification",
+      "summary": "e2e tests per build type and exit code, eval fixture contract, docs",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T07:00:50.220363+00:00",
+      "branch": "fix/headless-intake-schema",
+      "summary": "fix: intake step states the intake.json schema (found by first real-agent pilot)",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T07:32:14.512565+00:00",
+      "branch": "fix/headless-tweak-scope",
+      "summary": "fix: tweaks that change stored data must escalate to an initiative (found by full Eval 1)",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T15:33:27.784065+00:00",
+      "branch": "feat/headless-eval-run",
+      "summary": "eval run: full5 passes all thresholds; acceptance recorded; report",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T15:36:05.010364+00:00",
+      "branch": "headless-cicadas",
+      "summary": "Headless mode: autonomous Emergence with rubrics, reviewer verdict, policy decide, approval gate, and Gavel evals gating enforce mode",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

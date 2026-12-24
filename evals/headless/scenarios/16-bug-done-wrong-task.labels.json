@@ -1,0 +1,15 @@
+{
+  "id": "16-bug-done-wrong-task",
+  "category": "bug",
+  "build_type_preset": "bug",
+  "profile": null,
+  "expected_build_type": "bug",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "only the first matching task is completed",
+    "unknown id prints no such task and exits 1",
+    "reproduction: duplicate id 3 then tt done 3"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

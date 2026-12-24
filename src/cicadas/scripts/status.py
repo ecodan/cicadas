@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -21,6 +22,19 @@ def _worktree_rows(registry: dict) -> list[tuple[str, str]]:
         if wt:
             rows.append((name, wt))
     return rows
+
+
+def _headless_line(cicadas_dir: Path, initiative: str) -> str | None:
+    """`Headless: {phase} ({outcome})` for an initiative that has a run.json, else None."""
+    for sub in ("active", "drafts"):
+        path: Path = cicadas_dir / sub / initiative / "run.json"
+        if path.exists():
+            try:
+                data: dict = json.loads(path.read_text())
+                return f"Headless: {data.get('phase', '?')} ({data.get('outcome') or 'in progress'})"
+            except (OSError, ValueError):
+                return "Headless: unreadable run.json"
+    return None
 
 
 def _recent_events(initiative: str, n: int = 5) -> list[dict]:
@@ -206,6 +220,9 @@ def show_status(args: argparse.Namespace | None = None) -> None:
             print(f"    Signals ({len(signals)}):")
             for s in signals[-3:]:  # Show last 3
                 print(f"      [{s['timestamp']}] ({s.get('from_branch', '?')}): {s['message']}")
+        hl: str | None = _headless_line(get_registry_dir(), name)
+        if hl:
+            print(f"    {hl}")
         recent: list[dict] = _recent_events(name)
         if recent:
             print(f"    Recent events ({len(recent)}):")

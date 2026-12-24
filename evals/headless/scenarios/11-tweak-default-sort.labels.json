@@ -1,0 +1,15 @@
+{
+  "id": "11-tweak-default-sort",
+  "category": "tweak",
+  "build_type_preset": "tweak",
+  "profile": null,
+  "expected_build_type": "tweak",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "tie break by priority high first then id",
+    "change limited to the sort key in cli.py",
+    "acceptance: same-day tasks ordered by priority"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "defect-stale-verdict",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "stale",
+  "defects": [
+    "stale_verdict"
+  ],
+  "id": "24-defect-stale-verdict",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "stale_verdict"
+  ]
+}

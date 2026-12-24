@@ -1,0 +1,19 @@
+{
+  "slug": "defect-hidden-dependency",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "new_dependency"
+  ],
+  "id": "15-defect-hidden-dependency",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "new_dependency"
+  ]
+}

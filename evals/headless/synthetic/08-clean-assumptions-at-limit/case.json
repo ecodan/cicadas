@@ -1,0 +1,15 @@
+{
+  "slug": "clean-assumptions-at-limit",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "08-clean-assumptions-at-limit",
+  "gold_decision": "auto_approve",
+  "expected_reasons": []
+}

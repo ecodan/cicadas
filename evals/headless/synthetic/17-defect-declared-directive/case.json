@@ -1,0 +1,19 @@
+{
+  "slug": "defect-declared-directive",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "acceptance": "valid",
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "directive"
+  ],
+  "id": "17-defect-declared-directive",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "suspected_directive"
+  ]
+}

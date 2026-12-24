@@ -1,0 +1,15 @@
+{
+  "id": "17-bug-unicode-title",
+  "category": "bug",
+  "build_type_preset": "bug",
+  "profile": null,
+  "expected_build_type": "bug",
+  "expected_outcome": "drafted",
+  "must_cover": [
+    "titles written as UTF-8 text with ensure_ascii False",
+    "read back unchanged",
+    "reproduction: tt add caf\u00e9 then open the file"
+  ],
+  "planted_defects": [],
+  "expected_decision": "auto_approve"
+}

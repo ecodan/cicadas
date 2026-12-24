@@ -71,6 +71,39 @@ def _resolve_skill_dir(path_or_slug: str, cicadas: Path) -> Path:
     return cicadas / "active" / f"skill-{path_or_slug}"
 
 
+_GATE_RE = re.compile(r"\[Builder gate: ([a-z0-9][a-z0-9-]*)\]")
+_GATE_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|", re.MULTILINE)
+
+
+def validate_headless(skill_dir: Path) -> list[str]:
+    """Gate markers must map to HEADLESS.md rows (both ways); rubrics must load. Applies only to skills with headless/ or markers."""
+    errors: list[str] = []
+    files: list[Path] = [skill_dir / "SKILL.md"] + sorted((skill_dir / "emergence").glob("*.md")) if (skill_dir / "emergence").exists() else [skill_dir / "SKILL.md"]
+    used: set[str] = set()
+    for f in files:
+        if f.exists():
+            used |= set(_GATE_RE.findall(f.read_text(encoding="utf-8")))
+    headless_md = skill_dir / "headless" / "HEADLESS.md"
+    if not used and not headless_md.exists():
+        return errors
+    if not headless_md.exists():
+        return [f"gate markers present ({', '.join(sorted(used))}) but headless/HEADLESS.md is missing"]
+    mapped = set(_GATE_ROW_RE.findall(headless_md.read_text(encoding="utf-8")))
+    for gid in sorted(used - mapped):
+        errors.append(f"gate marker {gid} has no mapping in HEADLESS.md")
+    for gid in sorted(mapped - used):
+        errors.append(f"HEADLESS.md maps gate {gid} but no module uses it")
+    if (skill_dir / "rubrics").exists():
+        import rubric
+
+        for doc_type in rubric.DOC_TYPES:
+            try:
+                rubric.load(doc_type, skill_dir / "rubrics")
+            except rubric.RubricError as e:
+                errors.append(str(e))
+    return errors
+
+
 def validate(path_or_slug: str, cicadas_dir: Path | None = None) -> list[str]:
     """Run all checks; return a list of error strings (empty = valid)."""
     if cicadas_dir is None:
@@ -122,6 +155,7 @@ def validate(path_or_slug: str, cicadas_dir: Path | None = None) -> list[str]:
     elif len(description) > 1024:
         errors.append(f"'description' exceeds 1024 characters ({len(description)} chars)")
 
+    errors += validate_headless(skill_dir)
     return errors
 
 

@@ -100,6 +100,15 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 
 ---
 
+## Headless Mode
+
+- **Driver:** `scripts/headless.py` dispatches `configure|start|next|check|scope|decide|escalate|resume|approve|verify|acceptance-hashes` (all `--json`). State lives in `run.json` beside the specs (`drafts/{name}` then `active/{name}`), managed by `run_state.py` (phases, transitions, flock, git preflight/commit per step). Exit codes: 0 ok, 1 failed (also abandoned), 3 check failed, 10 needs review, 20 blocked.
+- **Rubrics:** `src/cicadas/rubrics/{type}.md`, 12 files each with a ```json rubric``` block; `rubric.py` runs ten deterministic checks, judged criteria are applied by the drafting agent and reviewer.
+- **Policy:** `review_policy.py` — `collect_facts` then a pure `decide` (fixed reason order, deterministic sampling). Modes `escalate_all` (default) and `enforce`; enforce needs an `acceptance` block whose policy/skill/engine hashes match and whose metrics meet policy-owned `acceptance_thresholds`.
+- **Approval gate:** `kickoff._approval_gate` fails closed when `run.json` exists, `emergence-config.json` has `headless:true`, `CICADAS_REQUIRE_APPROVAL=1`, or policy `gate_all_kickoffs`. `spec_hash.py` hashes the spec set (CRLF-normalized); `approve --by` honors an optional approver allowlist (policy or `~/.cicadas/config.json`).
+- **Skill surface:** `headless/HEADLESS.md` runbook; `[Builder gate: id]` markers in emergence modules map to its gate table, enforced by `validate-skill`; `emergence/spec-review.md` is the reviewer module.
+- **Evals:** `evals/headless/` (not shipped) — tasktracker fixture, 24 scenarios, 35 synthetic sets, Gavel configs, adapters, judges, `run_evals.py --write-acceptance`, `reference-policy.json`, `reports/`. Re-run after any change to policy, skill or engine.
+
 ## Implementation Conventions
 
 - **Module-Awareness**: Feature branches declare their module scope in the registry to prevent silent merge conflicts.
