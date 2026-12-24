@@ -206,6 +206,13 @@
       "summary": "Removed stale eval / Building on AI references from README, user manual, test fixture and bundled skill config; canon refresh deferred to master",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T05:39:38.474882+00:00",
+      "branch": "remove-code-graph",
+      "summary": "Remove the unadopted optional code graph / tree-sitter subsystem (graph scripts, extractors, tests, graph-treesitter extra, graph guidance in prompts/templates/docs); add missing cleanup_worktree.py; release v1.1.0. scan-repo and canon slices retained.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

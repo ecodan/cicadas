@@ -1,0 +1,29 @@
+{
+  "name": "remove-code-graph",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "Remove the unadopted optional code graph / tree-sitter subsystem (v1.1.0)",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-24T05:27:01.054664+00:00"
+  },
+  "timestamp": "20261224-053934",
+  "associated_branches": {
+    "feat/remove-code-graph": {
+      "intent": "Remove code graph subsystem",
+      "modules": [
+        "src/cicadas/scripts",
+        "src/cicadas/emergence",
+        "tests",
+        "docs",
+        "src/cicadas/templates",
+        "pyproject.toml",
+        "src/cicadas/SKILL.md"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T05:27:07.620143+00:00",
+      "worktree_path": "/Users/dan/dev/code/ai/cicadas-feat-remove-code-graph",
+      "initiative": "remove-code-graph"
+    }
+  }
+}

@@ -1,19 +1,32 @@
 {
   "schema_version": 1,
   "scan_version": 1,
-  "generated_at": "2026-04-02T13:53:46.572187+00:00",
+  "generated_at": "2026-12-24T05:39:34.264814+00:00",
   "repo_mode": "normal-repo",
   "scan": {
     "tree_path": "repo-tree.jsonl",
     "context_path": "repo-context.md",
-    "repo_file_count": 1269,
-    "meaningful_file_count": 128,
-    "estimated_loc": 12609,
-    "top_level_entries": 4,
+    "repo_file_count": 205,
+    "meaningful_file_count": 49,
+    "estimated_loc": 5951,
+    "source_file_count": 34,
+    "code_file_count": 1,
+    "test_file_count": 33,
+    "documentation_file_count": 7,
+    "generated_or_local_file_count": 155,
+    "config_file_count": 4,
+    "unknown_file_count": 4,
+    "estimated_code_loc": 5052,
+    "estimated_documentation_loc": 851,
+    "top_level_entries": 6,
     "dominant_languages": [
       "python",
+      "shell"
+    ],
+    "dominant_repository_languages": [
+      "python",
       "markdown",
-      "json"
+      "xml"
     ],
     "build_systems": [
       "python"
@@ -22,8 +35,7 @@
       "cicadas"
     ],
     "major_code_zones": [
-      "src",
-      "src/cicadas"
+      "src"
     ],
     "build_paths": [
       "pyproject.toml"
@@ -33,18 +45,13 @@
     ],
     "runtime_package_surfaces": [
       "pyproject.toml",
-      "src",
-      "src/cicadas"
+      "src"
     ],
     "runtime_paths": [
       "pyproject.toml",
-      "src",
-      "src/cicadas"
+      "src"
     ],
-    "ownership_zone_candidates": [
-      "src",
-      "src/cicadas"
-    ]
+    "ownership_zone_candidates": []
   },
   "classification": {
     "decision": "normal-repo",
@@ -52,20 +59,27 @@
     "topology_class": "normal-repo",
     "confidence": "medium",
     "heuristic_scores": {
-      "meaningful_file_count": 128,
-      "estimated_loc": 12609,
+      "meaningful_file_count": 49,
+      "estimated_loc": 5951,
+      "source_file_count": 34,
+      "code_file_count": 1,
+      "test_file_count": 33,
+      "documentation_file_count": 7,
+      "generated_or_local_file_count": 155,
+      "estimated_code_loc": 5052,
+      "estimated_documentation_loc": 851,
       "declared_module_count": 1,
-      "major_code_zone_count": 2,
+      "major_code_zone_count": 1,
       "test_surface_count": 1,
-      "runtime_surface_count": 3,
+      "runtime_surface_count": 2,
       "build_system_count": 1,
-      "language_count": 8,
-      "topology_score": 1
+      "language_count": 2,
+      "topology_score": 0
     },
     "evidence": [
       {
         "signal": "scale_floor",
-        "observation": "Detected 128 meaningful files and 12609 estimated LoC, giving a scale floor of `normal-repo`.",
+        "observation": "Detected 34 source/test files and 5052 estimated code LoC (with 7 documentation files, 851 documentation LoC, and 155 generated/local files), giving a scale floor of `normal-repo`.",
         "weight": "high"
       },
       {
@@ -75,7 +89,7 @@
       },
       {
         "signal": "routing_surfaces",
-        "observation": "Observed 2 major code zones, 1 test surfaces, and 3 runtime/package surfaces.",
+        "observation": "Observed 1 major code zones, 1 test surfaces, and 2 runtime/package surfaces.",
         "weight": "medium"
       }
     ],
@@ -124,13 +138,5 @@
       "module snapshots are generated only when needed"
     ],
     "autocorrections": []
-  },
-  "graph_follow_on": {
-    "status": "not_available",
-    "parking_lot_topics": [
-      "dependency adjacency traversal",
-      "blast-radius queries",
-      "inside-out symbol routing"
-    ]
   }
 }

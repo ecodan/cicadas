@@ -1,0 +1,152 @@
+---
+summary: "Pure removal. Graph is a leaf subsystem (only graph_build imports scan_repo; area-plan.json is graph-only). Delete graph files/tests/state, trim shared utils/registry/scan stub, and edit prompts/docs/tests together. Keep scan helpers and canon slices. Verify with ruff, full unittest run, and a grep sweep."
+phase: "tech"
+when_to_load:
+  - "When implementing or reviewing the removal, its coupling points, and the verification sequence."
+depends_on:
+  - "technical-brief.md"
+  - "operator-experience.md"
+modules:
+  - "src/cicadas/scripts/utils.py"
+  - "src/cicadas/scripts/command_registry.py"
+  - "src/cicadas/scripts/scan_repo.py"
+  - "pyproject.toml"
+  - "tests/"
+index:
+  overview: "## Overview & Context"
+  stack: "## Tech Stack & Dependencies"
+  structure: "## Project / Module Structure"
+  adrs: "## Architecture Decisions (ADRs)"
+  data_models: "## Data Models"
+  interfaces: "## API & Interface Design"
+  conventions: "## Implementation Patterns & Conventions"
+  security_performance: "## Security & Performance"
+  implementation_sequence: "## Implementation Sequence"
+next_section: "Implementation Sequence"
+---
+
+# Tech Design: remove-code-graph
+
+## Progress
+
+- [x] Overview & Context
+- [x] Tech Stack & Dependencies
+- [x] Project / Module Structure
+- [x] Architecture Decisions (ADRs)
+- [x] Data Models
+- [x] API & Interface Design
+- [x] Implementation Patterns & Conventions
+- [x] Security & Performance
+- [x] Implementation Sequence
+
+## Overview & Context
+
+Implements `technical-brief.md` FR-1..FR-5. Dependency direction is graph -> scan only: `graph_build.py` does `from scan_repo import run_scan` and imports `utils.graph_area_plan_path`; `scan_repo.py`, `synthesize.py`, `branch.py`, `init.py`, `cicadas.py` import nothing graph-related. `area-plan.json` is written only by `graph_build.py` and read only by `graph_observe.py`; canon slices come from `scan_repo._plan_candidate_slices`, independent of it.
+
+### Cross-Cutting Concerns
+
+- Shared helpers `utils.classify_source_path` and `scale_exclusion_reason` are used by scan — must survive.
+- `test_templates.py` asserts on SKILL.md/prompt/template graph strings — edit prompts and tests in the same change.
+- Canon is never edited on a branch.
+
+### Brownfield Notes
+
+Line numbers from research are approximate; locate by symbol/heading. Mermaid `graph TD/LR` and "paragraph" matches are false positives.
+
+## Tech Stack & Dependencies
+
+| Category | Selection | Rationale |
+|----------|-----------|-----------|
+| **Language/Runtime** | Python 3.11+ stdlib | Unchanged |
+| **Dependencies** | Remove `graph-treesitter` extra (tree-sitter packages) | Only used by graph |
+| **Testing** | `unittest` via system `python3` (not `uv run`; mirror 401) | Per project memory |
+| **Lint** | ruff in `.venv` | Catches dangling imports |
+
+## Project / Module Structure
+
+```
+src/cicadas/scripts/
+  graph.py, graph_build.py, graph_doctor.py, graph_eval.py,
+  graph_ir.py, graph_observe.py, graph_query.py, graph_store.py,
+  graph_usage.py                      # DELETE
+  graph_extract/  graph_tools/        # DELETE
+  utils.py                            # TRIM graph helpers/constants/sqlite3
+  command_registry.py                 # DROP graph CommandSpec
+  scan_repo.py                        # DROP graph_follow_on stub
+tests/
+  test_graph.py, test_graph_eval.py, fixtures/java_calculator/   # DELETE
+  test_cli.py, test_templates.py                                  # EDIT
+.cicadas/graph/, .cicadas/active/graph-quality-treesitter/        # git rm
+```
+
+## Architecture Decisions (ADRs)
+
+### ADR-1: Delete, don't deprecate
+- **Decision:** Remove outright; no shim or stub command.
+- **Alternatives:** Deprecation warning for a release; keep behind an extra.
+- **Consequences:** Breaking for any unknown user, accepted given zero adoption evidence. Recovery via tag `pre-graph-removal`.
+- **Affected:** all graph files, `command_registry.py`.
+
+### ADR-2: Keep scan_repo and slices
+- **Decision:** Retain `scan_repo.py` and adaptive canon slices; only drop the `graph_follow_on` stub.
+- **Alternatives:** Remove area-plan/slice machinery too.
+- **Consequences:** Large/mega repo support intact; coupling is one-directional so no untangling is needed.
+- **Affected:** `scan_repo.py`, `utils.py` shared helpers.
+
+### ADR-3: Leave history alone
+- **Decision:** Keep archive docs and historical release-note entries; add a new v1.1.0 Removals entry.
+- **Consequences:** Greps still hit history; the verification sweep excludes `.cicadas/archive/` and old release-note entries.
+
+### ADR-4: Canon only on master
+- **Decision:** No canon edits on the branch; after merge, refresh canon and run `scan-repo` to regenerate `repo.json`/`repo-tree.jsonl`.
+
+## Data Models
+
+### Modified Models
+
+| Model | Change | Migration Required? |
+|-------|--------|-------------------|
+| scan output (`repo.json`) | Drop `graph_follow_on` key | No — regenerated by `scan-repo`; no consumer found |
+| `.cicadas/graph/*` | Removed | No — optional local artifacts |
+
+### Schema / Migration Notes
+
+No registry/index schema change.
+
+## API & Interface Design
+
+### New Endpoints / Commands
+
+None.
+
+### Interface Contracts
+
+Removed: all `cicadas graph ...` subcommands and `utils` functions `graph_*` path helpers, `load_graph_metadata`, `save_graph_metadata`, `graph_experimental_*`, `graph_available`, `format_graph_status`, and `GRAPH_*` constants.
+
+### Backward Compatibility
+
+Breaking only for graph users (none known). Documented in v1.1.0 release notes.
+
+## Implementation Patterns & Conventions
+
+- Remove, don't comment out. No `# removed` markers.
+- Delete tests together with the behavior they cover; adjust (not weaken) remaining assertions.
+- Imports at top of file; no new code expected.
+- Use `git rm` for tracked files; no commits unless the Builder asks (per CLAUDE.md), except as the Cicadas workflow requires and is approved.
+
+## Security & Performance
+
+- Removal shrinks attack surface (SQLite file parsing, optional native extensions).
+- Repo size drops ~6.6 MB (tracked `codegraph.sqlite`).
+- No performance-sensitive paths change.
+
+## Implementation Sequence
+
+1. Delete graph scripts, tests, fixtures; `git rm` `.cicadas/graph/` and the orphan active dir.
+2. Trim `utils.py`, `command_registry.py`, `scan_repo.py`; drop extra in `pyproject.toml`; update `uv.lock`.
+3. Update `test_cli.py`, `test_templates.py`.
+4. Edit SKILL.md, emergence prompts, templates, docs, README, CLAUDE.md, agents.md.
+5. Release notes v1.1.0 and version bump where declared.
+6. Verify: ruff, full unittest run, grep sweep, `--help` + `scan-repo` smoke, `init`/`status` smoke in a temp repo.
+
+Steps 1-5 are tightly coupled (tests assert on prompt text, ruff on imports), so they ship in a single partition. No spikes needed.
