@@ -17,6 +17,10 @@ Cicadas reverses the traditional relationship between code and documentation. In
 
 ---
 
+## Headless mode (agents can drive)
+
+Cicadas can also run with no human present: an agent drives Emergence through `cicadas headless` (rubric-checked documents, an independent reviewer, a policy decision, and a fail-closed approval gate before kickoff). The default waits for approval on every run. Interactive use is unchanged. See [Headless mode](#headless-mode) below and `src/cicadas/headless/HEADLESS.md`.
+
 ## Getting Started
 
 ### Installation

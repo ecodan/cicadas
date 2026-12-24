@@ -2,6 +2,15 @@
 
 This file provides guidance to **Claude Code** (claude.ai/code) when working with code in this repository. It is not used by Cursor, Antigravity, Rovodev, or other agents — those environments use the Cicadas skill file (`SKILL.md` / `cicadas.mdc`) alone, which includes the same implementation guardrails.
 
+## Headless mode (agents can drive)
+
+When no human is present and the work is a tweak, bug or initiative with a written requirements file, run Emergence yourself with `cicadas headless`.
+
+- Read `src/cicadas/headless/HEADLESS.md` first. Never ask a human; resolve every question by a preset, a recorded decision in `decisions.md`, or `headless escalate`.
+- Loop: `headless next {name} --json`, write the document it names, `headless check {name} --json`; repeat until `drafting_complete`. Then stop.
+- Exit codes: 0 ok, 3 check failed (fix and retry), 10 needs review (wait for approval), 20 blocked (questions in `questions.md`), 1 failed.
+- The drafting agent never runs `decide`, `approve` or `kickoff`. Default policy is `escalate_all`: every run waits for approval; auto-approval needs an eval-earned acceptance record. Interactive mode is unchanged.
+
 ## Python / Environment
 
 Tests are written in **`unittest` style** and are commonly run with `uv run pytest`. The project currently declares `pytest` and `pytest-cov` in the dev dependency group in `pyproject.toml`, and recent CLI coverage was verified with `uv run pytest`.
