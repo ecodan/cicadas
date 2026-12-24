@@ -304,6 +304,13 @@
       "summary": "wheel with whole skill, cicadas console command, --version",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:39:46.502884+00:00",
+      "branch": "feat/install-skill-command",
+      "summary": "cicadas install-skill command with decision table, link, update, force, uninstall, dry-run, json",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
