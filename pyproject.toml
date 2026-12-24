@@ -3,19 +3,13 @@
 
 [project]
 name = "cicadas"
-version = "1.0.0"
+version = "1.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6.0"]
 
 [project.optional-dependencies]
-graph-treesitter = [
-    "tree-sitter>=0.24",
-    "tree-sitter-javascript>=0.23",
-    "tree-sitter-typescript>=0.23",
-    "tree-sitter-rust>=0.23",
-]
 tracing = [
     "opentelemetry-api>=1.20",
     "opentelemetry-sdk>=1.20",
