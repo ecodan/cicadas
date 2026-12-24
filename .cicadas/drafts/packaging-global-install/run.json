@@ -1,0 +1,47 @@
+{
+  "approval": null,
+  "build_type": "initiative",
+  "commit": true,
+  "decision": null,
+  "escalated_once": false,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": null,
+  "history": [
+    {
+      "at": "2026-12-24T20:17:41Z",
+      "event": "start",
+      "phase": "drafting"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": null,
+  "intent": "Global install: one command, every coding agent",
+  "max_check_attempts": 3,
+  "name": "packaging-global-install",
+  "outcome": null,
+  "phase": "drafting",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": null,
+  "run_id": "2026-12-24T20:17:41Z-acba",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:0333b85425e5972a2eb593475c77ca762e283b1b1b471d330bc0ab4542b4b45f"
+  },
+  "spec_set_hash": null,
+  "step": {
+    "attempts": 0,
+    "id": "intake",
+    "index": 0
+  }
+}
