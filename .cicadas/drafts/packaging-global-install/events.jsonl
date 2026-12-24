@@ -10,3 +10,6 @@
 {"timestamp":"2026-12-24T20:20:13.599085+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:approach.md","phase":"drafting"}}
 {"timestamp":"2026-12-24T20:20:46.345442+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:approach.md","ok":true}}
 {"timestamp":"2026-12-24T20:20:46.360548+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:tasks.md","phase":"drafting"}}
+{"timestamp":"2026-12-24T20:21:02.733978+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"draft:tasks.md","ok":true}}
+{"timestamp":"2026-12-24T20:21:02.748986+00:00","type":"headless.step","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"consistency","phase":"drafting"}}
+{"timestamp":"2026-12-24T20:21:12.674549+00:00","type":"headless.checked","initiative":"packaging-global-install","branch":"emergence/packaging-global-install","data":{"step":"consistency","ok":false,"attempts":1}}
