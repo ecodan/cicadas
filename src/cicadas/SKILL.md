@@ -572,6 +572,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Prune** | `python {cicadas-dir}/scripts/cicadas.py prune {name} --type {branch\|initiative}` | Rollback & restore to drafts |
 | **Abort** | `python {cicadas-dir}/scripts/cicadas.py abort` | Context-aware escape hatch from current branch |
 | **History** | `python {cicadas-dir}/scripts/cicadas.py history [--output path]` | Generate HTML timeline to `.cicadas/canon/history.html` |
+| **Headless** | `python {cicadas-dir}/scripts/cicadas.py headless {configure\|start\|next\|check\|scope\|decide\|escalate\|resume\|approve\|verify} {name} --json` | Run Emergence with no human; read `{cicadas-dir}/headless/HEADLESS.md` first. Exit 0 ok, 1 failed, 3 retry, 10 needs review, 20 blocked |
 | **Validate skill** | `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}` | Check Agent Skill spec compliance |
 | **Publish skill** | `python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]` | Copy/symlink active skill to publish destination (pre-validates) |
 

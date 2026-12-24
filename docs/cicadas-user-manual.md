@@ -290,6 +290,28 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 
 ---
 
+## 🤖 Headless Mode (no human actors)
+
+Headless mode lets an agent run the Emergence phase end to end. The CLI owns the run state; the agent writes documents; rubrics and an independent reviewer decide whether a human must look.
+
+```bash
+cicadas headless configure {name} headless=true build_type=auto requirements=requirements.md   # or initiative / tweak / bug; initiative_profile=product|technical|mixed
+cicadas headless start {name} --json
+cicadas headless next {name} --json            # what to write next; the agent writes it
+cicadas headless check {name} --json           # rubric checks; exit 3 = fix and re-check
+cicadas headless next {name} --role reviewer   # reviewer writes spec-review.json (see emergence/spec-review.md)
+cicadas headless decide {name} --json          # auto_approve -> kickoff, or escalate (exit 10) or blocked (exit 20)
+cicadas headless approve {name} [--by who]     # a human or CI approves an escalated run
+cicadas headless resume {name}                 # kick off an approved run, or continue after feedback / answers.md
+cicadas headless verify {name}                 # exit 0 only when the run ended kicked off
+```
+
+Exit codes: 0 ok, 1 failed or invalid use (also abandoned runs), 3 check failed (retry), 10 needs review, 20 blocked (questions in `questions.md`; write `answers.md` and `resume`).
+
+**Safety.** Default policy mode is `escalate_all`: every run waits for approval. `enforce` mode (auto-approval) takes effect only with an `acceptance` record in `review-policy.json` whose policy, skill and engine hashes match and whose eval metrics meet the policy's `acceptance_thresholds`. Produce it with the evals in `evals/headless/` (`tools/run_evals.py --write-acceptance`, then copy the `acceptance` block, or use `reference-policy.json` as a starting point). Protected paths, new dependencies, migrations, suspected directives, module overlap, size limits, low reviewer confidence, unresolved findings, a stale or missing verdict, and random sampling always escalate. `kickoff` refuses headless initiatives without an approval for the current spec-set hash. Optional approver allowlist: `headless.approvers` in the policy or in `~/.cicadas/config.json`; when set, `approve --by` is required.
+
+Full agent runbook: `{cicadas-dir}/headless/HEADLESS.md`.
+
 ## 🤖 Agents & Skills
 
 - **Emergence Agent**: Authors specs (PRD, UX, Tech, Approach, Tasks).

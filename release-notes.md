@@ -1,5 +1,16 @@
 # Release Notes
 
+## Unreleased
+
+**Added: headless mode (`cicadas headless`).** Agents can run the Emergence phase autonomously, with no human actors, and keep the file lineage and the rubric checks.
+- A CLI-owned state machine (`run.json`) drives drafting for every build type (tweak, bug, initiative with product, technical or mixed profile) through `configure`, `start`, `next`, `check`, `scope`, `decide`, `escalate`, `resume`, `approve`, `verify` and `acceptance-hashes`. All commands take `--json`.
+- Exit codes: 0 ok, 1 failed or invalid use, 3 check failed (retry), 10 needs review, 20 blocked.
+- Twelve document rubrics in `src/cicadas/rubrics/` (deterministic checks plus judged criteria), a reviewer module (`emergence/spec-review.md`) and a headless runbook (`headless/HEADLESS.md`). `validate-skill` checks the runbook against the `[Builder gate: id]` markers in the emergence modules.
+- `decide` is a pure function over facts, the reviewer verdict and `review-policy.json`. Default mode is `escalate_all`; `enforce` (auto-approval) requires an acceptance record tied to the policy, skill and engine hashes and to policy-owned thresholds.
+- `kickoff` refuses to run for headless initiatives (or with `CICADAS_REQUIRE_APPROVAL=1` or `gate_all_kickoffs`) unless an approval is recorded for the current spec-set hash. An optional approver allowlist (`headless.approvers`) can require `approve --by`.
+- `evals/headless/` holds two Gavel AI evals (artifact completeness on 24 scenarios, escalation logic on 35 synthetic artifact sets) that gate `enforce` mode. See `evals/headless/README.md`.
+- `create-lifecycle --force`; `emit-event` and `get-events` fall back to the draft folder before kickoff; `status` prints a `Headless:` line.
+
 ## v1.1.1
 
 **Changed:**
