@@ -184,8 +184,8 @@ def git_preflight(run: RunState) -> None:
         raise RunStateError("git_dirty", "other changes are staged; refusing to commit the run step", "commit or unstage them first")
 
 
-def git_commit_step(run: RunState, step: str) -> None:
-    """Commit only the run folder on the current branch."""
+def git_commit_step(run: RunState, step: str, extra: list[str] | None = None) -> None:
+    """Commit only the run folder (plus any extra paths, e.g. kickoff's registry change) on the current branch."""
     if run.data.get("commit") is False:
         return
     root: Path = get_project_root()
@@ -194,10 +194,14 @@ def git_commit_step(run: RunState, step: str) -> None:
     folder: Path = run.folder
     try:
         rel: str = str(folder.relative_to(root))
-        subprocess.run(["git", "add", "-f", "--", rel], cwd=root, check=True, capture_output=True)
-        if subprocess.run(["git", "diff", "--cached", "--quiet", "--", rel], cwd=root).returncode == 0:
+        paths: list[str] = [rel]
+        for extra_path in extra or []:
+            if (root / extra_path).exists() or subprocess.run(["git", "ls-files", "--error-unmatch", extra_path], cwd=root, capture_output=True).returncode == 0:
+                paths.append(extra_path)
+        subprocess.run(["git", "add", "-A", "-f", "--", *paths], cwd=root, check=True, capture_output=True)
+        if subprocess.run(["git", "diff", "--cached", "--quiet", "--", *paths], cwd=root).returncode == 0:
             return
-        subprocess.run(["git", "commit", "-q", "-m", f"headless({run.name}): {step}", "--", rel], cwd=root, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-q", "-m", f"headless({run.name}): {step}", "--", *paths], cwd=root, check=True, capture_output=True)
     except subprocess.CalledProcessError as e:
         raise RunStateError("git_failed", f"git persistence failed: {e.stderr.decode()[:200] if e.stderr else e}", "fix the repository state and rerun") from e
 
