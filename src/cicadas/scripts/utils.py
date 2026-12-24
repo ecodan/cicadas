@@ -1,11 +1,30 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
 
+import importlib.metadata
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+
+def package_version() -> str:
+    """Installed package version from metadata, falling back to the checkout's pyproject.toml, else 'unknown'."""
+    try:
+        return importlib.metadata.version("cicadas")
+    except importlib.metadata.PackageNotFoundError:
+        pass
+    import tomllib
+
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "pyproject.toml"
+        if candidate.exists():
+            try:
+                return str(tomllib.loads(candidate.read_text())["project"]["version"])
+            except (OSError, KeyError, tomllib.TOMLDecodeError):
+                return "unknown"
+    return "unknown"
 
 
 def get_project_root():

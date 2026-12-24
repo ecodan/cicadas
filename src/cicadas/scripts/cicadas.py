@@ -7,6 +7,7 @@ import argparse
 import sys
 
 from command_registry import alias_map, command_specs, register_subcommands
+from utils import package_version
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,6 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
+    if argv and argv[0] in ("--version", "-V"):
+        print(package_version())
+        return 0
     aliases = alias_map()
     if argv and argv[0] in aliases:
         argv = [aliases[argv[0]], *argv[1:]]
