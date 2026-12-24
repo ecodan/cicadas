@@ -100,6 +100,12 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 
 ---
 
+## Packaging and Global Install
+
+- `pyproject.toml` uses hatchling; `src/cicadas` is the `cicadas` package (whole skill included, tests/evals/.cicadas excluded) and `cicadas = "cicadas._cli:main"` is the console command. `_cli.py` loads `scripts/cicadas.py` by path and puts `scripts/` on `sys.path`; scripts remain flat modules and still run directly from a checkout. `cicadas --version` uses `utils.package_version()` (metadata, then pyproject fallback).
+- `scripts/install_skill.py` (`cicadas install-skill`) copies the bundled skill into each agent's user-level skills folder (claude-code, codex via `CODEX_HOME`, antigravity, rovodev; cursor with `--project`), with a `.cicadas-install.json` stamp (version, source, mode, tree hash), `--update/--force/--link/--dest/--dry-run/--json/--uninstall`. Only stamped copies or links to the current source are replaced or removed without `--force`.
+- Any change to skill text (SKILL.md, emergence, rubrics, headless, templates) changes the skill hash and invalidates headless `acceptance`; re-run `evals/headless/tools/run_evals.py --write-acceptance`.
+
 ## Headless Mode
 
 - **Driver:** `scripts/headless.py` dispatches `configure|start|next|check|scope|decide|escalate|resume|approve|verify|acceptance-hashes` (all `--json`). State lives in `run.json` beside the specs (`drafts/{name}` then `active/{name}`), managed by `run_state.py` (phases, transitions, flock, git preflight/commit per step). Exit codes: 0 ok, 1 failed (also abandoned), 3 check failed, 10 needs review, 20 blocked.

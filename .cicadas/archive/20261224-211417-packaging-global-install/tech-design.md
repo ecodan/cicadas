@@ -334,3 +334,11 @@ All new Python follows repository preferences: imports at the top, type hints on
 - Hatchling might need network access when tests build the wheel; spike it first and have the tests skip cleanly.
 - Skill-relative paths inside scripts may assume a checkout; the clean-venv smoke test runs `headless configure` and `validate-skill` to flush these out early.
 - A symlink created by `--link` into a pipx venv breaks on reinstall; document it as a checkout feature.
+
+## Implementation Deviations (Reflect)
+
+- `_cli.py` loads `scripts/cicadas.py` by file path under a private module name (not `import cicadas`), which would resolve to the package itself (reviewer note confirmed).
+- `package_version()` lives in `scripts/utils.py`. `src/cicadas/scripts/hooks` is the hooks folder; there is no `cicadas/hooks`.
+- `install_skill.py` stamp carries a `tree_hash` of the skill tree so "files identical" is a content comparison. `--dest` accepts exactly one agent. `outdated` and `skipped` exit 0.
+- Hatchling requirement is `hatchling>=1.21`.
+- Version is 1.3.0. The two-line PATH notes changed the skill hash, so the headless evals were re-run (full6, F1 0.903) to refresh the acceptance record.

@@ -1,51 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "packaging-global-install": {
-      "intent": "Global install: one command, every coding agent",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-24T20:32:19.459571+00:00"
-    }
-  },
-  "branches": {
-    "feat/package-wheel": {
-      "intent": "package the skill as a wheel with a cicadas console command",
-      "modules": [
-        "src/cicadas/__init__.py",
-        "pyproject.toml",
-        "src/cicadas/scripts/cicadas.py",
-        "src/cicadas/_cli.py",
-        "src/cicadas/scripts/utils.py"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-24T20:32:46.202332+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-feat-package-wheel",
-      "initiative": "packaging-global-install"
-    },
-    "feat/install-skill-command": {
-      "intent": "cicadas install-skill: install the bundled skill for each agent",
-      "modules": [
-        "src/cicadas/scripts/install_skill.py",
-        "src/cicadas/scripts/command_registry.py"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-24T20:37:13.387434+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-feat-install-skill-command",
-      "initiative": "packaging-global-install"
-    },
-    "feat/docs-release": {
-      "intent": "PATH notes, README quick start, release notes, version 1.3.0",
-      "modules": [
-        "pyproject.toml",
-        "README.md",
-        "release-notes.md",
-        "src/cicadas/headless/HEADLESS.md",
-        "src/cicadas/SKILL.md"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-24T20:39:59.514761+00:00",
-      "initiative": "packaging-global-install"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }

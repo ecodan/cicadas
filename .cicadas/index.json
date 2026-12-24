@@ -318,6 +318,13 @@
       "summary": "README quick start, PATH notes in SKILL.md and HEADLESS.md, v1.3.0 release notes and version, consistency test",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T21:14:17.587954+00:00",
+      "branch": "packaging-global-install",
+      "summary": "Global install: hatchling wheel, cicadas console command, install-skill for every agent, v1.3.0",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

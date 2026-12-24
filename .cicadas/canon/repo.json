@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
   "scan_version": 1,
-  "generated_at": "2026-12-24T15:47:08.953523+00:00",
+  "generated_at": "2026-12-24T21:14:17.099588+00:00",
   "repo_mode": "normal-repo",
   "scan": {
     "tree_path": "repo-tree.jsonl",
     "context_path": "repo-context.md",
-    "repo_file_count": 227,
-    "meaningful_file_count": 56,
-    "estimated_loc": 7039,
-    "source_file_count": 41,
+    "repo_file_count": 233,
+    "meaningful_file_count": 59,
+    "estimated_loc": 7320,
+    "source_file_count": 44,
     "code_file_count": 1,
-    "test_file_count": 40,
+    "test_file_count": 43,
     "documentation_file_count": 7,
-    "generated_or_local_file_count": 170,
+    "generated_or_local_file_count": 173,
     "config_file_count": 4,
     "unknown_file_count": 4,
-    "estimated_code_loc": 6106,
-    "estimated_documentation_loc": 885,
+    "estimated_code_loc": 6359,
+    "estimated_documentation_loc": 903,
     "top_level_entries": 7,
     "dominant_languages": [
       "python",
@@ -29,6 +29,7 @@
       "xml"
     ],
     "build_systems": [
+      "hatch",
       "python"
     ],
     "declared_modules": [
@@ -59,32 +60,32 @@
     "topology_class": "normal-repo",
     "confidence": "medium",
     "heuristic_scores": {
-      "meaningful_file_count": 56,
-      "estimated_loc": 7039,
-      "source_file_count": 41,
+      "meaningful_file_count": 59,
+      "estimated_loc": 7320,
+      "source_file_count": 44,
       "code_file_count": 1,
-      "test_file_count": 40,
+      "test_file_count": 43,
       "documentation_file_count": 7,
-      "generated_or_local_file_count": 170,
-      "estimated_code_loc": 6106,
-      "estimated_documentation_loc": 885,
+      "generated_or_local_file_count": 173,
+      "estimated_code_loc": 6359,
+      "estimated_documentation_loc": 903,
       "declared_module_count": 1,
       "major_code_zone_count": 1,
       "test_surface_count": 1,
       "runtime_surface_count": 2,
-      "build_system_count": 1,
+      "build_system_count": 2,
       "language_count": 2,
-      "topology_score": 0
+      "topology_score": 1
     },
     "evidence": [
       {
         "signal": "scale_floor",
-        "observation": "Detected 41 source/test files and 6106 estimated code LoC (with 7 documentation files, 885 documentation LoC, and 170 generated/local files), giving a scale floor of `normal-repo`.",
+        "observation": "Detected 44 source/test files and 6359 estimated code LoC (with 7 documentation files, 903 documentation LoC, and 173 generated/local files), giving a scale floor of `normal-repo`.",
         "weight": "high"
       },
       {
         "signal": "build_structure",
-        "observation": "Detected build systems python and 1 declared modules.",
+        "observation": "Detected build systems hatch, python and 1 declared modules.",
         "weight": "high"
       },
       {
