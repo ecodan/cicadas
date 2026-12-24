@@ -51,7 +51,7 @@ this resolution instead of asking. `validate-skill` fails if a marker has no row
 | `approach-artifact-type` | Infer the artifact type from the code and requirements; record a low-confidence inference as an assumption. |
 | `tweak-intake` | Intent comes from the requirements source; gaps go to `decisions.md` as assumptions or, if blocking, `escalate --blocked`. |
 | `bug-repro` | Reproduction steps come from the source; if they cannot be written concretely, `escalate --blocked` with the question. |
-| `escalate-to-initiative` | If a tweak or bug needs a migration, new dependency or architecture change, run `headless scope --type initiative --reason ...`. |
+| `escalate-to-initiative` | If a tweak or bug needs a migration (including renaming a stored field or any compatibility handling for existing data, however small the code change), a new dependency or an architecture change, run `headless scope --type initiative --reason ...` before drafting. A small line count does not make it a tweak. |
 | `no-proceed-without-approval` | "Approval" is `headless decide` (auto) or `headless approve` (an approver role). Never kick off yourself. |
 
 ## Roles
