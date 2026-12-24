@@ -8,3 +8,5 @@
 {"timestamp":"2026-12-24T23:47:25.970764+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:tech-design.md","phase":"drafting"}}
 {"timestamp":"2026-12-24T23:48:44.092685+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:tech-design.md","ok":true}}
 {"timestamp":"2026-12-24T23:48:44.107426+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:approach.md","phase":"drafting"}}
+{"timestamp":"2026-12-24T23:49:18.178272+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:approach.md","ok":true}}
+{"timestamp":"2026-12-24T23:49:18.192433+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"draft:tasks.md","phase":"drafting"}}
