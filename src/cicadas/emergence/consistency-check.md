@@ -33,7 +33,7 @@ Run after the Builder approves `tasks.md`. This is the final gate before kickoff
    - If contradictions are found: produce a **numbered list of questions** (see format below).
    - If no contradictions are found: emit a brief "All clear" summary and defer to kickoff.
 
-4. **Present to Builder**: Surface the questions. Do NOT resolve them. Wait for the Builder to
+4. **Present to Builder**: Surface the questions. Do NOT resolve them. Wait for the Builder to [Builder gate: consistency-wait]
    answer each question before recommending any spec edits.
 
 5. **If edits are needed**: Guide the Builder in updating the affected spec(s). Then re-run the

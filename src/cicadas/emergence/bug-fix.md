@@ -22,7 +22,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
         - **Yes** (default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features`
         - **No**: `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-initiatives --no-pr-features`
 
-1.  **Understand the Bug**: Ask the Builder for the observed behavior and reproduction steps if not already clear.
+1.  **Understand the Bug**: Ask the Builder for the observed behavior and reproduction steps if not already clear. [Builder gate: bug-repro]
 2.  **Analyze**: Quickly scan the codebase to identify the likely cause. Do not perform a deep refactor or redesign.
 3.  **Draft Buglet**: Fill out the `buglet.md` template.
     - Keep descriptions punchy.
@@ -38,7 +38,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 - **Output**: `.cicadas/drafts/{name}/buglet.md`
 
 ## Escalation
-If you discover that the fix requires architectural changes, database migrations, or touches more than 2-3 modules, **inform the Builder** and suggest upgrading to a full `Clarify` (Initiative) path.
+If you discover that the fix requires architectural changes, database migrations, or touches more than 2-3 modules, **inform the Builder** and suggest upgrading to a full `Clarify` (Initiative) path. [Builder gate: escalate-to-initiative]
 
 ---
 _Copyright 2026 Cicadas Contributors_
