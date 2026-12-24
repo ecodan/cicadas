@@ -241,6 +241,13 @@
       "summary": "review policy, verdicts, facts, decide, escalate, acceptance hashes",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:35:28.150760+00:00",
+      "branch": "feat/headless-approval",
+      "summary": "kickoff approval gate, approve, resume, status line",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

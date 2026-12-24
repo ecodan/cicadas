@@ -40,6 +40,7 @@ TRANSITIONS: dict[tuple[str, str], str] = {
     ("needs_review", "approve"): "approved",
     ("needs_review", "resume_feedback"): "revising",
     ("blocked", "resume_answers"): "drafting",
+    ("blocked", "resume_feedback"): "revising",
     ("approved", "kicked_off"): "kicked_off",
     ("needs_review", "abandon"): "abandoned",
     ("blocked", "abandon"): "abandoned",
@@ -262,3 +263,15 @@ def approval_valid(name: str) -> ApprovalCheck:
     if approval.get("hash") != now_hash:
         return ApprovalCheck(False, "hash_mismatch", "specs changed since approval; approval covers a different spec-set hash")
     return ApprovalCheck(True)
+
+
+def mark_kicked_off(name: str) -> None:
+    """After kickoff moved the folder, record kicked_off on an approved headless run (no-op otherwise)."""
+    path: Path = run_file(name)
+    if not path.exists():
+        return
+    run: RunState = load(name)
+    if run.phase == "approved":
+        transition(run, "kicked_off")
+        run.data["outcome"] = "approved"
+        save(run)

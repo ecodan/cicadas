@@ -5,13 +5,19 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import re
+import shutil
+import sys
+from pathlib import Path
 from typing import Any
 
+import headless_config as hc
 import headless_driver as drv
 import review_policy as rp
 import run_state as rs
 import spec_hash
-from headless_common import EXIT_BLOCKED, EXIT_NEEDS_REVIEW, EXIT_OK, HeadlessError, rel, report
+from headless_common import EXIT_BLOCKED, EXIT_FAILED, EXIT_NEEDS_REVIEW, EXIT_OK, HeadlessError, rel, report
 from utils import emit, get_registry_dir, load_json
 
 
@@ -66,7 +72,8 @@ def kick(run: rs.RunState) -> None:
     import kickoff
 
     name: str = run.name
-    kickoff.kickoff(name, str(run.data.get("intent") or name))
+    with contextlib.redirect_stdout(sys.stderr):  # keep --json stdout to a single object
+        kickoff.kickoff(name, str(run.data.get("intent") or name))
     registry: dict[str, Any] = load_json(get_registry_dir() / "registry.json")
     if name not in registry.get("initiatives", {}):
         rs_run: rs.RunState = rs.load(name)
@@ -75,9 +82,8 @@ def kick(run: rs.RunState) -> None:
         rs.save(rs_run)
         raise HeadlessError("kickoff_failed", "kickoff did not register the initiative", "see kickoff output above")
     after: rs.RunState = rs.load(name)
-    rs.transition(after, "kicked_off")
-    after.data["outcome"] = "approved"
-    rs.save(after)
+    if after.phase != "kicked_off":
+        raise HeadlessError("kickoff_failed", f"run is in phase {after.phase} after kickoff", "see kickoff output above")
     rs.git_commit_step(after, "kicked_off", extra=[".cicadas/registry.json", f".cicadas/drafts/{name}"])
 
 
@@ -92,7 +98,7 @@ def cmd_escalate(args: argparse.Namespace) -> int:
             run.data["outcome"] = "abandoned"
             drv._persist(run, "abandoned")
             emit(name, "headless.abandoned", {"reason": args.reason})
-            return report(args, {"ok": True, "outcome": "abandoned"}, EXIT_OK, "[OK]   run abandoned")
+            return report(args, {"ok": True, "outcome": "abandoned"}, EXIT_FAILED, "[ERR]  run abandoned by decision")
         if run.phase not in ("drafting", "drafted", "revising"):
             raise HeadlessError("wrong_phase", f"cannot escalate from phase {run.phase}", f"cicadas headless verify {name}")
         if args.blocked:
@@ -114,3 +120,74 @@ def cmd_acceptance_hashes(args: argparse.Namespace) -> int:
     payload: dict[str, Any] = {"ok": True, "policy_hash": rp.policy_hash(policy), "skill_hash": rp.skill_hash(), "engine_hash": rp.engine_hash()}
     return report(args, payload, EXIT_OK, "\n".join(f"{k}: {v}" for k, v in payload.items() if k.endswith("hash")))
 
+
+
+def cmd_approve(args: argparse.Namespace) -> int:
+    name: str = args.name
+    approvers: list[str] = hc.resolve_approvers()
+    if approvers and (not args.by or args.by not in approvers):
+        raise HeadlessError("approver_not_allowed", f"approver not allowed: {args.by} (allowed: {', '.join(approvers)})", "pass --by with an allowed id")
+    with rs.locked(name):
+        run: rs.RunState = rs.load(name)
+        if run.phase != "needs_review":
+            raise HeadlessError("wrong_phase", f"nothing to approve in phase {run.phase}", f"cicadas headless verify {name}")
+        drv.check_frozen(run)
+        current: str = rs.current_hash(run)
+        run.data["approval"] = {"path": "human", "hash": current, "by": args.by, "at": rs.now()}
+        rs.transition(run, "approve", by=args.by or "")
+        drv._persist(run, "approved")
+        emit(name, "headless.approved", {"hash": current, "by": args.by or "", "path": "human"})
+        return report(args, {"ok": True, "approved_hash": current, "by": args.by}, EXIT_OK, f"[OK]   approved {current[:19]}…")
+
+
+def _next_round(folder: Path) -> int:
+    nums: list[int] = [int(m.group(1)) for d in (folder / "feedback").glob("round-*") if (m := re.match(r"round-(\d+)$", d.name)) and d.is_dir()] if (folder / "feedback").exists() else []
+    return max(nums, default=0)
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    name: str = args.name
+    with rs.locked(name):
+        run: rs.RunState = rs.load(name)
+        folder: Path = run.folder
+        rounds: list[dict[str, Any]] = run.data["feedback_rounds"]
+        if run.phase == "approved":
+            kick(run)
+            return report(args, {"ok": True, "mode": "kickoff", "phase": rs.load(name).phase}, EXIT_OK, "[OK]   kicked off")
+        if run.phase == "kicked_off":
+            return report(args, {"ok": True, "mode": "none", "phase": run.phase}, EXIT_OK, "[OK]   already kicked off")
+        if run.phase == "needs_review":
+            drv.check_frozen(run)
+            n: int = _next_round(folder)
+            if n <= len(rounds):
+                return report(args, {"ok": False, "mode": "feedback", "phase": run.phase, "next_step": None}, EXIT_NEEDS_REVIEW, "[REVIEW] no new feedback round found")
+            files: list[str] = sorted(rel(p) for p in (folder / "feedback" / f"round-{n}").glob("*.md"))
+            if not files:
+                return report(args, {"ok": False, "mode": "feedback", "phase": run.phase}, EXIT_NEEDS_REVIEW, "[REVIEW] feedback round is empty")
+            rounds.append({"n": n, "files": files, "at": rs.now()})
+            run.data["frozen_hash"] = None
+            rs.transition(run, "resume_feedback", round=n)
+            drv._persist(run, f"resume:feedback-{n}")
+            emit(name, "headless.resumed", {"mode": "feedback", "round": n})
+            return report(args, {"ok": True, "mode": "feedback", "phase": run.phase, "next_step": "revise", "files": files}, EXIT_OK, "[OK]   revising")
+        if run.phase == "blocked":
+            answers: Path = folder / "answers.md"
+            if not answers.exists() or not answers.read_text().strip():
+                return report(args, {"ok": False, "mode": "blocked", "phase": run.phase}, EXIT_BLOCKED, "[BLOCKED] write answers.md first")
+            n = len(rounds) + 1
+            dest: Path = folder / "feedback" / f"round-{n}"
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.copy(answers, dest / "answers.md")
+            rounds.append({"n": n, "files": [rel(dest / "answers.md")], "at": rs.now()})
+            step: str = str(run.data.get("blocked_step") or "intake")
+            if step in run.plan:
+                run.data["step"] = {"index": run.plan.index(step), "id": step, "attempts": 0}
+                if step == "intake":
+                    run.data["intake"] = None
+                rs.transition(run, "resume_answers", round=n)
+            else:
+                rs.transition(run, "resume_feedback", round=n)
+            drv._persist(run, f"resume:answers-{n}")
+            emit(name, "headless.resumed", {"mode": "blocked", "round": n})
+            return report(args, {"ok": True, "mode": "blocked", "phase": run.phase, "next_step": step if step in run.plan else "revise"}, EXIT_OK, "[OK]   resumed with answers")
+        raise HeadlessError("wrong_phase", f"nothing to resume in phase {run.phase}", f"cicadas headless next {name}")
