@@ -19,6 +19,8 @@ The Cicadas methodology is a sustainable spec-driven development approach where:
 
 > Throughout this document, `main` refers to the project's default branch (typically `main` or `master`, as configured).
 
+> **If the `cicadas` command is on your PATH** (installed with `pipx install cicadas` or `uv tool install cicadas`, then `cicadas install-skill`), run `cicadas <subcommand>` wherever this document shows `python {cicadas-dir}/scripts/cicadas.py <subcommand>`.
+
 Cicadas is the orchestrator — a set of portable CLI scripts and agent instructions that manages the Cicadas lifecycle: initiative kickoff, branch registration, conflict detection, spec reflection, signaling, synthesis, merging, and queries.
 
 ## Directory Structure

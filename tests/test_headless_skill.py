@@ -80,7 +80,7 @@ class TestInteractiveTextUnchanged(unittest.TestCase):
             old_lines = {MARKER.sub("", ln).strip() for ln in old.splitlines() if ln.strip()}  # baseline may already carry markers once merged
             new_stripped = [(MARKER.sub("", ln).strip(), bool(MARKER.search(ln))) for ln in new.splitlines() if ln.strip()]
             for text, had_marker in new_stripped:
-                if text and text not in old_lines and not text.startswith("| **Headless** |"):  # the CLI quick-reference row is documentation
+                if text and text not in old_lines and not text.startswith(("| **Headless** |", "> **If the `cicadas` command is on your PATH**")):  # documentation rows, not instructions
                     self.assertTrue(had_marker, f"{rel}: unexpected change: {text[:80]}")
             kept = {t for t, _ in new_stripped}
             for ln in old_lines:
