@@ -8,5 +8,20 @@
       "created_at": "2026-12-24T06:21:16.878863+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/headless-config": {
+      "intent": "Headless config presets, configure command, draft-folder events",
+      "modules": [
+        "src/cicadas/scripts/command_registry.py",
+        "src/cicadas/scripts/emit_event.py",
+        "src/cicadas/scripts/headless_config.py",
+        "src/cicadas/scripts/get_events.py",
+        "src/cicadas/scripts/create_lifecycle.py",
+        "src/cicadas/scripts/headless.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-24T06:21:42.228866+00:00",
+      "initiative": "headless-cicadas"
+    }
+  }
 }

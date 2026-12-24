@@ -220,6 +220,13 @@
       "summary": "Move canon synthesis and archive onto the initiative branch before the single PR (no post-merge commit); rewrite the canon-on-branches rule as 'Canon Only at Completion'; v1.1.1.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:22:52.883433+00:00",
+      "branch": "feat/headless-config",
+      "summary": "config presets, configure command, draft-folder events",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
