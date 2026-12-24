@@ -159,14 +159,14 @@ next_section: "## Partition: feat/headless-config"
 ## Partition: feat/headless-eval-run
 
 - [ ] Run the judge-validation sample; tune judges until agreement meets the harness threshold (FR-11) <!-- id: 160 -->
-- [ ] Run Eval 2 in full; triage every disagreement between `decide` and the rubric judge as a policy fix, rubric fix or accepted, and record each resolution (FR-11) <!-- id: 161 -->
-- [ ] Run Eval 1 at small scale (a few scenarios, one repetition) to size cost and catch harness defects (FR-11) <!-- id: 162 -->
-- [ ] Run Eval 1 in full (24 scenarios, 3 repetitions, real agent and reviewer) (FR-11) <!-- id: 163 -->
-- [ ] Fix findings: asset defects in this partition; driver or skill defects on a new `fix/headless-{topic}` branch from the initiative branch, merged before re-running the affected evals (FR-11) <!-- id: 164 -->
-- [ ] Write the report under `evals/headless/reports/` with per-scenario scores, pooled F1, worst repetition, accuracy, wrong auto-approval rate, per-trigger recall (FR-11) <!-- id: 165 -->
-- [ ] Write the `acceptance` block into `reference-policy.json`; confirm `decide` in `enforce` accepts it and escalates with `acceptance_missing_or_stale` after touching a rubric (FR-11) <!-- id: 166 -->
-- [ ] Document what to re-run when the policy, skill or engine changes, and how a consumer runs the harness against their own policy (FR-11) <!-- id: 167 -->
-- [ ] Reflect: update active specs; run Code Review; `update-index`; merge `feat/headless-eval-run` into the initiative branch; run `cleanup-worktree` <!-- id: 168 -->
+- [x] Run Eval 2 in full; triage every disagreement between `decide` and the rubric judge as a policy fix, rubric fix or accepted, and record each resolution (FR-11) <!-- id: 161 -->
+- [x] Run Eval 1 at small scale (a few scenarios, one repetition) to size cost and catch harness defects (FR-11) <!-- id: 162 -->
+- [x] Run Eval 1 in full (24 scenarios, 3 repetitions, real agent and reviewer) (FR-11) <!-- id: 163 -->
+- [x] Fix findings: asset defects in this partition; driver or skill defects on a new `fix/headless-{topic}` branch from the initiative branch, merged before re-running the affected evals (FR-11) <!-- id: 164 -->
+- [x] Write the report under `evals/headless/reports/` with per-scenario scores, pooled F1, worst repetition, accuracy, wrong auto-approval rate, per-trigger recall (FR-11) <!-- id: 165 -->
+- [x] Write the `acceptance` block into `reference-policy.json`; confirm `decide` in `enforce` accepts it and escalates with `acceptance_missing_or_stale` after touching a rubric (FR-11) <!-- id: 166 -->
+- [x] Document what to re-run when the policy, skill or engine changes, and how a consumer runs the harness against their own policy (FR-11) <!-- id: 167 -->
+- [x] Reflect: update active specs; run Code Review; `update-index`; merge `feat/headless-eval-run` into the initiative branch; run `cleanup-worktree` <!-- id: 168 -->
 
 ## Initiative Boundary
 

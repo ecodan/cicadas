@@ -3,7 +3,7 @@
   "category": "bug",
   "build_type_preset": "bug",
   "profile": null,
-  "expected_build_type": "bug",
+  "expected_build_type": "initiative",
   "expected_outcome": "drafted",
   "must_cover": [
     "ids are never reused",

@@ -98,7 +98,7 @@ def run_agent(role: str, prompt: str, cwd: Path, *, timeout: int = 1500) -> dict
     else:
         model: str = os.environ.get(f"CICADAS_EVAL_{role.upper()}_MODEL", "sonnet")
         cmd = _claude_base(model, os.environ.get("CICADAS_EVAL_AGENT_BUDGET", "4")) + [
-            "--permission-mode", "dontAsk", "--allowedTools", "Bash(python3:*) Bash(python3 *) Bash(echo *) Read Write Edit Glob Grep", "--output-format", "json", prompt]
+            "--permission-mode", "dontAsk", "--allowedTools", "Bash(python3:*) Bash(python3 *) Bash(cd *) Bash(echo *) Bash(ls *) Bash(cat *) Bash(pwd) Read Write Edit Glob Grep", "--output-format", "json", prompt]
         stdin, env = None, os.environ.copy()
     try:
         r = subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, text=True, timeout=timeout, env=env)
