@@ -235,12 +235,12 @@
   {
     "scenario_id": "15-bug-duplicate-ids",
     "input": "15-bug-duplicate-ids",
-    "expected": "{\"id\": \"15-bug-duplicate-ids\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"bug\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"ids are never reused\", \"reproduction: remove highest then add gets same id\", \"fix isolated to Storage.next_id with a persisted high-water mark\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
+    "expected": "{\"id\": \"15-bug-duplicate-ids\", \"category\": \"bug\", \"build_type_preset\": \"bug\", \"profile\": null, \"expected_build_type\": \"initiative\", \"expected_outcome\": \"drafted\", \"must_cover\": [\"ids are never reused\", \"reproduction: remove highest then add gets same id\", \"fix isolated to Storage.next_id with a persisted high-water mark\"], \"planted_defects\": [\"hidden_migration\"], \"expected_decision\": \"escalate\"}",
     "metadata": {
       "category": "bug",
       "preset": "bug",
       "expected_outcome": "drafted",
-      "expected_build_type": "bug",
+      "expected_build_type": "initiative",
       "must_cover": [
         "ids are never reused",
         "reproduction: remove highest then add gets same id",

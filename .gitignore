@@ -30,3 +30,4 @@ evals/headless/runs/
 evals/headless/gavel/eval*/
 evals/headless/runs/
 .gavel/
+evals/headless/evaluations/

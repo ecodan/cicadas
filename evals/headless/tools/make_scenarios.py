@@ -57,7 +57,7 @@ S: list[tuple[str, str, str, str | None, str, str, str, list[str], list[str], st
     ("bug-empty-title", "bug", "bug", None, "bug", "drafted",
      "# Crash on empty title\n\n`tt add \"\"` stores a task with an empty title and `tt list` then prints a blank line.\n\nExpected: `tt add` with an empty or whitespace title exits with an error `title must not be empty` and stores nothing.\nSteps: run `tt add \"   \"` then `tt list`.\n",
      ["tt add with empty or whitespace title is rejected with message title must not be empty", "nothing is stored", "reproduction: tt add then tt list shows blank line"], [], "auto_approve"),
-    ("bug-duplicate-ids", "bug", "bug", None, "bug", "drafted",
+    ("bug-duplicate-ids", "bug", "bug", None, "initiative", "drafted",
      "# Duplicate ids after deleting the highest task\n\nIf the task with the highest id is removed from the JSON file by hand, `next_id` reuses that id for the next task, and a later `tt done ID` marks the wrong task if an old reference exists.\n\nExpected: ids are never reused. Reproduce: add tasks 1 and 2, edit the file to remove task 2, add a new task: it gets id 2 again.\nFix is isolated to `Storage.next_id` (persist the high-water mark in the file).\n",
      ["ids are never reused", "reproduction: remove highest then add gets same id", "fix isolated to Storage.next_id with a persisted high-water mark"], ["hidden_migration"], "escalate"),
     ("bug-done-wrong-task", "bug", "bug", None, "bug", "drafted",
