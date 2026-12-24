@@ -297,6 +297,13 @@
       "summary": "Headless mode: autonomous Emergence with rubrics, reviewer verdict, policy decide, approval gate, and Gavel evals gating enforce mode",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:37:06.309902+00:00",
+      "branch": "feat/package-wheel",
+      "summary": "wheel with whole skill, cicadas console command, --version",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
