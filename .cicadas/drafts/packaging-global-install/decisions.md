@@ -1,3 +1,5 @@
+# Decisions
+
 - kind: assumption — The build backend is not specified in the source; it will be chosen in Tech Design (a standard PEP 517 backend such as hatchling or setuptools).
 - kind: assumption — The `--force` flag mentioned in the install-skill rules is part of the command even though it is absent from the listed synopsis, plus a `--project` flag for cursor and `--uninstall`.
 - kind: assumption — The new subcommand name is `install-skill`, registered via command_registry.py like other subcommands.

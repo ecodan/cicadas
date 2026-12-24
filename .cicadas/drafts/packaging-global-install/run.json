@@ -12,6 +12,11 @@
       "at": "2026-12-24T20:17:41Z",
       "event": "start",
       "phase": "drafting"
+    },
+    {
+      "at": "2026-12-24T20:21:15Z",
+      "event": "plan_done",
+      "phase": "drafted"
     }
   ],
   "initiative_profile": "technical",
@@ -23,7 +28,7 @@
   "max_check_attempts": 3,
   "name": "packaging-global-install",
   "outcome": null,
-  "phase": "drafting",
+  "phase": "drafted",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -41,10 +46,10 @@
     "references": [],
     "sha256": "sha256:0333b85425e5972a2eb593475c77ca762e283b1b1b471d330bc0ab4542b4b45f"
   },
-  "spec_set_hash": null,
+  "spec_set_hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
   "step": {
-    "attempts": 1,
-    "id": "consistency",
-    "index": 6
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
   }
 }
