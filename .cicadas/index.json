@@ -297,6 +297,34 @@
       "summary": "Headless mode: autonomous Emergence with rubrics, reviewer verdict, policy decide, approval gate, and Gavel evals gating enforce mode",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:37:06.309902+00:00",
+      "branch": "feat/package-wheel",
+      "summary": "wheel with whole skill, cicadas console command, --version",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:39:46.502884+00:00",
+      "branch": "feat/install-skill-command",
+      "summary": "cicadas install-skill command with decision table, link, update, force, uninstall, dry-run, json",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:42:12.531180+00:00",
+      "branch": "feat/docs-release",
+      "summary": "README quick start, PATH notes in SKILL.md and HEADLESS.md, v1.3.0 release notes and version, consistency test",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T21:14:17.587954+00:00",
+      "branch": "packaging-global-install",
+      "summary": "Global install: hatchling wheel, cicadas console command, install-skill for every agent, v1.3.0",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

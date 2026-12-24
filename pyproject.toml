@@ -1,10 +1,14 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
 
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
 [project]
 name = "cicadas"
-version = "1.2.0"
-description = "Add your description here"
+version = "1.3.0"
+description = "Cicadas: spec-driven development toolset and agent skill for human-AI teams"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6.0"]
@@ -15,6 +19,16 @@ tracing = [
     "opentelemetry-sdk>=1.20",
     "opentelemetry-exporter-otlp-proto-http>=1.20",
 ]
+
+[project.scripts]
+cicadas = "cicadas._cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cicadas"]
+exclude = ["**/__pycache__", "**/*.pyc"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/cicadas", "pyproject.toml", "README.md", "LICENSE"]
 
 [tool.ruff]
 line-length = 150

@@ -1,5 +1,14 @@
 # Release Notes
 
+## v1.3.0
+
+**Added: global install.** Cicadas is now a Python package with a `cicadas` console command.
+- `pipx install git+https://github.com/ecodan/cicadas` (or `uv tool install ...`) puts `cicadas` on PATH; `cicadas --version` prints the version. The wheel contains the whole skill (SKILL.md, emergence, templates, rubrics, headless runbook, scripts).
+- `cicadas install-skill --agent <list|all>` installs the bundled skill into each agent's user-level skills folder (claude-code, codex, antigravity, rovodev; cursor with `--project`). Idempotent; `--update`, `--force`, `--link`, `--dest`, `--dry-run`, `--json` and `--uninstall` are supported, and only installs Cicadas created (stamped) are ever replaced or removed without `--force`.
+- `SKILL.md` and `HEADLESS.md` note that `cicadas <subcommand>` can replace `python {cicadas-dir}/scripts/cicadas.py <subcommand>`. Existing instructions are unchanged.
+- README gains a first-project Quick Start. `install.sh` remains for project-local installs. No PyPI release yet.
+- Note: the skill text changed, so any `acceptance` record for headless auto-approval (`enforce` mode) must be re-earned by re-running the evals.
+
 ## v1.2.0
 
 **Added: headless mode (`cicadas headless`).** Agents can run the Emergence phase autonomously, with no human actors, and keep the file lineage and the rubric checks.

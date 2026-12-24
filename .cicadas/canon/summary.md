@@ -49,6 +49,10 @@ tests/test_templates.py: regression checks for the front matter contract and com
 
 `cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide` (escalate_all by default; enforce only with eval-earned acceptance bound to policy/skill/engine hashes), fail-closed kickoff approval gate. Exit codes 0/1/3/10/20. Evals in `evals/headless/`; runbook in `src/cicadas/headless/HEADLESS.md`.
 
+## Global install
+
+`pipx install git+https://github.com/ecodan/cicadas` gives a `cicadas` command; `cicadas install-skill --agent all` installs the skill into each agent's user-level folder (stamped copies, `--update`, `--uninstall`). `install.sh` remains for per-project installs.
+
 ## Conventions
 
 - Never manually edit `registry.json` — always use scripts.

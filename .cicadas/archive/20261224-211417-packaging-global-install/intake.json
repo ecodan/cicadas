@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:0333b85425e5972a2eb593475c77ca762e283b1b1b471d330bc0ab4542b4b45f",
+  "met": true,
+  "criteria": [
+    {"id": "requirements-intake.states-a-goal", "pass": true, "note": "Goal section: two commands once per machine so every supported agent can use Cicadas.", "severity": "blocking"},
+    {"id": "requirements-intake.has-acceptance-signal", "pass": true, "note": "Acceptance section lists observable results (cicadas --version prints 1.3.0, install-skill outputs, exit codes, tests).", "severity": "blocking"},
+    {"id": "requirements-intake.identifies-affected-area", "pass": true, "note": "Names pyproject.toml, cicadas.py, install-skill command, SKILL.md, HEADLESS.md, README, release-notes.md.", "severity": "blocking"},
+    {"id": "requirements-intake.no-contradiction", "pass": true, "note": "No conflicts; cursor --project exception is stated explicitly.", "severity": "blocking"}
+  ]
+}

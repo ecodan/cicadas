@@ -1,0 +1,101 @@
+{
+  "approval": {
+    "at": "2026-12-24T20:32:19Z",
+    "by": "dan",
+    "hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+    "path": "human"
+  },
+  "build_type": "initiative",
+  "commit": true,
+  "decision": {
+    "at": "2026-12-24T20:22:06Z",
+    "reasons": [
+      {
+        "code": "low_confidence",
+        "detail": "confidence 0.78 < 0.8"
+      },
+      {
+        "code": "new_dependency",
+        "detail": "introduces a new dependency"
+      },
+      {
+        "code": "too_many_assumptions",
+        "detail": "8 assumptions > 3"
+      },
+      {
+        "code": "policy_escalate_all",
+        "detail": "policy mode is escalate_all"
+      }
+    ],
+    "value": "escalate"
+  },
+  "escalated_once": true,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+  "history": [
+    {
+      "at": "2026-12-24T20:17:41Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-24T20:21:15Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-24T20:22:06Z",
+      "event": "escalate",
+      "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-24T20:32:19Z",
+      "by": "dan",
+      "event": "approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-24T20:32:19Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "Global install: one command, every coding agent",
+  "max_check_attempts": 3,
+  "name": "packaging-global-install",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": {
+    "confidence": 0.78,
+    "hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+    "verdict": "PASS_WITH_NOTES"
+  },
+  "run_id": "2026-12-24T20:17:41Z-acba",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:0333b85425e5972a2eb593475c77ca762e283b1b1b471d330bc0ab4542b4b45f"
+  },
+  "spec_set_hash": "sha256:c24c5029587fbe94044839cb3a4093b682554328c684690051448441d0b2bd46",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
+  }
+}
