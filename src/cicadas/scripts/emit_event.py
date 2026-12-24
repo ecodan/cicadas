@@ -50,7 +50,12 @@ def emit_event(initiative: str, event_type: str, data: dict) -> None:
     if not INITIATIVE_RE.match(initiative):
         raise ValueError(f"Invalid initiative name: {initiative!r}. Must match [a-z0-9][a-z0-9-]*")
 
-    events_path: Path = get_registry_dir() / "active" / initiative / "events.jsonl"
+    base: Path = get_registry_dir()
+    draft_dir: Path = base / "drafts" / initiative
+    if not (base / "active" / initiative).exists() and draft_dir.exists():
+        events_path: Path = draft_dir / "events.jsonl"  # pre-kickoff: kickoff moves the folder to active/
+    else:
+        events_path = base / "active" / initiative / "events.jsonl"
     events_path.parent.mkdir(parents=True, exist_ok=True)
 
     event: dict = {

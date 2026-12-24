@@ -13,6 +13,7 @@ After setting pr_boundaries, opens_pr is applied to the relevant steps:
 """
 
 import argparse
+import json
 from pathlib import Path
 
 from utils import get_project_root, load_json, save_json
@@ -43,6 +44,14 @@ def _apply_pr_to_steps(steps: list[dict], pr_boundaries: dict[str, bool]) -> lis
     return steps
 
 
+def _is_headless(root: Path, name: str, dest: str) -> bool:
+    cfg: Path = root / ".cicadas" / ("active" if dest == "active" else "drafts") / name / "emergence-config.json"
+    try:
+        return bool(json.loads(cfg.read_text()).get("headless"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 def create_lifecycle(
     initiative_name: str,
     dest: str = "drafts",
@@ -50,8 +59,13 @@ def create_lifecycle(
     pr_initiatives: bool = True,
     pr_features: bool = True,
     pr_tasks: bool = False,
+    force: bool = False,
 ) -> Path:
     root: Path = get_project_root()
+    existing: Path = root / ".cicadas" / ("active" if dest == "active" else "drafts") / initiative_name / "lifecycle.json"
+    if existing.exists() and not force and _is_headless(root, initiative_name, dest):
+        print(f"[ERR]  {existing} exists and headless is set; pass --force to rebuild it.")
+        raise SystemExit(1)
     cicadas: Path = root / ".cicadas"
     templates: Path = _templates_dir()
     default_path: Path = templates / "lifecycle-default.json"
@@ -122,6 +136,7 @@ if __name__ == "__main__":
     parser.add_argument("--pr-features", action="store_true", default=True, help="Open PR at feature→initiative (default: yes)")
     parser.add_argument("--no-pr-features", action="store_false", dest="pr_features", help="Do not open PR at feature→initiative")
     parser.add_argument("--pr-tasks", action="store_true", help="Open PR at task→feature (default: no)")
+    parser.add_argument("--force", action="store_true", help="Rebuild lifecycle.json even if it exists in a headless run")
     args = parser.parse_args()
 
     dest = "active" if args.active else "drafts"
@@ -132,4 +147,5 @@ if __name__ == "__main__":
         pr_initiatives=args.pr_initiatives,
         pr_features=args.pr_features,
         pr_tasks=args.pr_tasks,
+        force=args.force,
     )
