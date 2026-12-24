@@ -255,6 +255,13 @@
       "summary": "gate markers, HEADLESS.md, spec-review module, validate-skill rules",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T06:47:53.649452+00:00",
+      "branch": "feat/headless-eval-assets",
+      "summary": "eval assets: tasktracker fixture, 24 scenarios, 35 synthetic sets, Gavel evals, adapters, judges",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
