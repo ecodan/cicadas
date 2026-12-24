@@ -311,6 +311,13 @@
       "summary": "cicadas install-skill command with decision table, link, update, force, uninstall, dry-run, json",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-24T20:42:12.531180+00:00",
+      "branch": "feat/docs-release",
+      "summary": "README quick start, PATH notes in SKILL.md and HEADLESS.md, v1.3.0 release notes and version, consistency test",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

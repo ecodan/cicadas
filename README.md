@@ -1,5 +1,5 @@
 # Cicadas 
-**Version 1.2.0**
+**Version 1.3.0**
 
 **Sustainable, Spec-Driven Development (SDD) for human-AI teams.**
 
@@ -20,6 +20,24 @@ Cicadas reverses the traditional relationship between code and documentation. In
 ## Headless mode (agents can drive)
 
 Cicadas can also run with no human present: an agent drives Emergence through `cicadas headless` (rubric-checked documents, an independent reviewer, a policy decision, and a fail-closed approval gate before kickoff). The default waits for approval on every run. Interactive use is unchanged. See [Headless mode](#headless-mode) below and `src/cicadas/headless/HEADLESS.md`.
+
+## Quick Start (first project)
+
+Requires Python 3.11+ and `git`. Install once per machine, then once per project:
+
+```bash
+pipx install git+https://github.com/ecodan/cicadas     # or: uv tool install git+https://github.com/ecodan/cicadas
+cicadas install-skill --agent all                      # claude-code, codex, antigravity, rovodev (cursor: --agent cursor --project)
+
+cd my-project && git init                              # if it is not a repository yet
+cicadas init                                           # creates .cicadas/ and offers the tutorial
+```
+
+Then tell your agent: *"start an initiative called my-feature"*. To let an agent run Emergence with no human present, see [Headless mode](#headless-mode-agents-can-drive).
+
+Upgrade with `pipx upgrade cicadas && cicadas install-skill --agent all --update`; remove the skill with `cicadas install-skill --agent all --uninstall`. `--link` symlinks instead of copying (for working from a checkout), `--dry-run` shows what would change, and `--json` prints one JSON object.
+
+The per-project installer below (`install.sh`) remains available if you prefer a project-local copy of the skill.
 
 ## Getting Started
 
