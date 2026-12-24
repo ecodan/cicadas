@@ -18,3 +18,4 @@ Running log of how the headless flow actually behaved, for revisiting the design
 
 ## Implementation
 (appended below as the run proceeds)
+- Partition 1 (wheel): done in a linked worktree. Findings during the build: the reviewer's shim-collision note was right (`import cicadas` inside the package resolves to the package, so `_cli` loads the script by path under a private name); `hooks/` lives under `scripts/hooks`, not `cicadas/hooks`; the tests had to drop `PYTHONPATH` when running the installed command because the repo scripts dir put `cicadas.py` on the path as a module named `cicadas`. `branch.py` created a worktree automatically because the approach declared the partition parallel.
