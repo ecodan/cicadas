@@ -1,17 +1,18 @@
 {
-  "approval": null,
+  "approval": {
+    "at": "2026-12-25T15:31:45Z",
+    "by": "dan",
+    "hash": "sha256:ee9c61c6da0f4794aeb0559eebefe7e174fe3526778d1fe5b2f0c4b03313c6ec",
+    "path": "human"
+  },
   "build_type": "initiative",
   "commit": true,
   "decision": {
-    "at": "2026-12-24T23:50:57Z",
+    "at": "2026-12-25T05:50:23Z",
     "reasons": [
       {
-        "code": "reviewer_block",
-        "detail": "reviewer verdict is BLOCK or has blocking findings"
-      },
-      {
-        "code": "protected_path",
-        "detail": "reviewer flagged a protected path"
+        "code": "low_confidence",
+        "detail": "confidence 0.72 < 0.8"
       },
       {
         "code": "migration",
@@ -19,7 +20,11 @@
       },
       {
         "code": "too_many_assumptions",
-        "detail": "9 assumptions > 3"
+        "detail": "8 assumptions > 3"
+      },
+      {
+        "code": "previously_escalated",
+        "detail": "this run was escalated before"
       },
       {
         "code": "policy_escalate_all",
@@ -39,7 +44,7 @@
       "n": 1
     }
   ],
-  "frozen_hash": null,
+  "frozen_hash": "sha256:ee9c61c6da0f4794aeb0559eebefe7e174fe3526778d1fe5b2f0c4b03313c6ec",
   "history": [
     {
       "at": "2026-12-24T23:45:46Z",
@@ -61,6 +66,27 @@
       "event": "resume_feedback",
       "phase": "revising",
       "round": 1
+    },
+    {
+      "at": "2026-12-25T05:49:39Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-25T05:50:23Z",
+      "event": "escalate",
+      "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-25T15:31:45Z",
+      "by": "dan",
+      "event": "approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-25T15:54:54Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
     }
   ],
   "initiative_profile": "technical",
@@ -71,8 +97,8 @@
   "intent": "Requirements: headless default policy (make hands-off the common path)",
   "max_check_attempts": 3,
   "name": "headless-default-policy",
-  "outcome": null,
-  "phase": "revising",
+  "outcome": "approved",
+  "phase": "kicked_off",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -83,9 +109,9 @@
     "consistency"
   ],
   "review": {
-    "confidence": 0.8,
-    "hash": "sha256:43298a1d9fafae4f350ef715abaea20e43cff78cefa89a4d64cdf5a906dfcb44",
-    "verdict": "BLOCK"
+    "confidence": 0.72,
+    "hash": "sha256:ee9c61c6da0f4794aeb0559eebefe7e174fe3526778d1fe5b2f0c4b03313c6ec",
+    "verdict": "PASS_WITH_NOTES"
   },
   "run_id": "2026-12-24T23:45:46Z-dbc6",
   "schema_version": 1,
@@ -94,7 +120,7 @@
     "references": [],
     "sha256": "sha256:5ad12985f6ef0d228647f7005d1b3bdb5bbf4d163f8cee989bb362442046b6c1"
   },
-  "spec_set_hash": "sha256:43298a1d9fafae4f350ef715abaea20e43cff78cefa89a4d64cdf5a906dfcb44",
+  "spec_set_hash": "sha256:ee9c61c6da0f4794aeb0559eebefe7e174fe3526778d1fe5b2f0c4b03313c6ec",
   "step": {
     "attempts": 0,
     "id": "drafting_complete",

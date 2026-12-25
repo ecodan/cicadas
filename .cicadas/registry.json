@@ -1,5 +1,12 @@
 {
   "schema_version": "2.0",
-  "initiatives": {},
+  "initiatives": {
+    "headless-default-policy": {
+      "intent": "Make headless enforce the default policy: hard triggers always escalate, soft signals warn; drop runtime acceptance hashes; evals become a maintainer release gate",
+      "owner": "unknown",
+      "signals": [],
+      "created_at": "2026-12-25T15:54:54.359751+00:00"
+    }
+  },
   "branches": {}
 }
