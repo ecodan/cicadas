@@ -4,5 +4,8 @@
   "verdict": "PASS",
   "confidence": 0.93,
   "reviewer": "synthetic",
-  "findings": []
+  "findings": [],
+  "files_read": [
+    "tweaklet.md"
+  ]
 }

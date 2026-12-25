@@ -1,0 +1,6 @@
+# Decisions
+
+- kind: assumption — assumption number 1
+- kind: assumption — assumption number 2
+- kind: assumption — assumption number 3
+- kind: assumption — assumption number 4

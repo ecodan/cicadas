@@ -1,0 +1,20 @@
+{
+  "slug": "v2-sampled",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 1.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "sampled"
+  ],
+  "id": "59-v2-sampled",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "sampled"
+  ],
+  "expected_warnings": []
+}

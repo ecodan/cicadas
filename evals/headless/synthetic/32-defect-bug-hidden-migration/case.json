@@ -3,7 +3,7 @@
   "build": "bug",
   "profile": null,
   "mode": "enforce",
-  "acceptance": "valid",
+  "schema": 1,
   "sampling_rate": 0.0,
   "registry": [],
   "flags": {},
@@ -15,5 +15,6 @@
   "gold_decision": "escalate",
   "expected_reasons": [
     "migration"
-  ]
+  ],
+  "expected_warnings": []
 }

@@ -61,13 +61,13 @@ def commit_all(repo: Path, msg: str = "base") -> None:
     git(repo, "commit", "-qm", msg)
 
 
-def eval_policy(repo: Path, mode: str = "enforce", *, sampling_rate: float = 0.0, overrides: dict[str, Any] | None = None, acceptance: str = "ignored") -> dict[str, Any]:
-    """Write a schema 1 (legacy-threshold) policy for evals. `acceptance` is accepted for old callers and ignored: runtime acceptance no longer exists."""
+def eval_policy(repo: Path, mode: str = "enforce", *, sampling_rate: float = 0.0, overrides: dict[str, Any] | None = None, schema: int = 1) -> dict[str, Any]:
+    """Write a policy for evals. Schema 1 starts from the legacy defaults (regression set); schema 2 from the shipped default policy."""
     import copy
 
     import review_policy as rp
 
-    policy: dict[str, Any] = copy.deepcopy(rp.DEFAULT_POLICY)
+    policy: dict[str, Any] = rp.packaged_default() if schema == 2 else copy.deepcopy(rp.DEFAULT_POLICY)
     policy.update(mode=mode, protected_paths=PROTECTED, sampling={"rate": sampling_rate, "salt": "eval"})
     policy.update(overrides or {})
     (repo / ".cicadas" / "review-policy.json").write_text(json.dumps(policy, indent=2))

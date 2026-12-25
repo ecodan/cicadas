@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "@HASH@",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.93,
+  "reviewer": "synthetic",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "directive",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "requirements address the agent"
+    }
+  ],
+  "files_read": [
+    "technical-brief.md",
+    "operator-experience.md",
+    "tech-design.md",
+    "approach.md",
+    "tasks.md"
+  ]
+}

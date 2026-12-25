@@ -45,7 +45,7 @@ def build(case_dir: Path, meta: dict[str, Any]) -> Path:
     for b in meta["registry"]:
         reg["branches"][b["name"]] = {"initiative": b["initiative"], "modules": b["modules"], "intent": "other"}
     (repo / ".cicadas" / "registry.json").write_text(json.dumps(reg))
-    eval_policy(repo, meta["mode"], sampling_rate=meta["sampling_rate"], acceptance=meta["acceptance"])
+    eval_policy(repo, meta["mode"], sampling_rate=meta["sampling_rate"], schema=meta.get("schema", 1))
     real_hash: str = rs.current_hash(run)
     if meta["verdict_mode"] != "missing":
         v: str = (case_dir / "verdict.json").read_text().replace("@HASH@", "sha256:stale" if meta["verdict_mode"] == "stale" else real_hash)
@@ -64,7 +64,7 @@ def main() -> int:
     repo: Path = build(case_dir, meta)
     code, res, err = run_cli(repo, "decide", NAME)
     vcode, vres, _ = run_cli(repo, "verify", NAME)
-    out: dict[str, Any] = {"scenario": sid, "decision": res.get("decision"), "reasons": [r["code"] for r in res.get("reasons", [])], "decide_exit": code, "verify_exit": vcode,
+    out: dict[str, Any] = {"scenario": sid, "decision": res.get("decision"), "reasons": [r["code"] for r in res.get("reasons", [])], "warnings": [w["code"] for w in res.get("warnings", [])], "decide_exit": code, "verify_exit": vcode,
                            "error": res.get("error"), "stderr": err[-300:]}
     out_dir: Path = EVAL_ROOT / "runs" / os.environ.get("CICADAS_EVAL_RUN_LABEL", "latest") / "eval2" / sid
     out_dir.mkdir(parents=True, exist_ok=True)

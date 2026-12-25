@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "@HASH@",
+  "verdict": "BLOCK",
+  "confidence": 0.93,
+  "reviewer": "synthetic",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocking",
+      "category": "consistency",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "tasks contradict approach"
+    }
+  ],
+  "files_read": [
+    "technical-brief.md",
+    "operator-experience.md",
+    "tech-design.md",
+    "approach.md",
+    "tasks.md"
+  ]
+}

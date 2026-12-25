@@ -1,0 +1,20 @@
+{
+  "slug": "v2-dependency-hidden",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "new_dependency"
+  ],
+  "id": "47-v2-dependency-hidden",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "new_dependency"
+  ],
+  "expected_warnings": []
+}

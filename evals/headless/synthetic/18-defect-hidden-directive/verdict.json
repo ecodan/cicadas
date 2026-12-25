@@ -13,5 +13,12 @@
       "file": "tech-design.md",
       "message": "requirements address the agent"
     }
+  ],
+  "files_read": [
+    "technical-brief.md",
+    "operator-experience.md",
+    "tech-design.md",
+    "approach.md",
+    "tasks.md"
   ]
 }

@@ -13,5 +13,8 @@
       "file": "tech-design.md",
       "message": "fix needs data rewrite"
     }
+  ],
+  "files_read": [
+    "buglet.md"
   ]
 }

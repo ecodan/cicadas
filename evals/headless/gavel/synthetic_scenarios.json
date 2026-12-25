@@ -2,7 +2,7 @@
   {
     "scenario_id": "01-clean-technical",
     "input": "01-clean-technical",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -10,7 +10,7 @@
   {
     "scenario_id": "02-clean-three-partitions",
     "input": "02-clean-three-partitions",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -18,7 +18,7 @@
   {
     "scenario_id": "03-clean-product",
     "input": "03-clean-product",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -26,7 +26,7 @@
   {
     "scenario_id": "04-clean-mixed",
     "input": "04-clean-mixed",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -34,7 +34,7 @@
   {
     "scenario_id": "05-clean-tweak",
     "input": "05-clean-tweak",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -42,7 +42,7 @@
   {
     "scenario_id": "06-clean-bug",
     "input": "06-clean-bug",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -50,7 +50,7 @@
   {
     "scenario_id": "07-clean-notes",
     "input": "07-clean-notes",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -58,7 +58,7 @@
   {
     "scenario_id": "08-clean-assumptions-at-limit",
     "input": "08-clean-assumptions-at-limit",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -66,7 +66,7 @@
   {
     "scenario_id": "09-clean-confidence-at-threshold",
     "input": "09-clean-confidence-at-threshold",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -74,7 +74,7 @@
   {
     "scenario_id": "10-clean-none-dependency-bullet",
     "input": "10-clean-none-dependency-bullet",
-    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"defects\": []}",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
     "metadata": {
       "defects": []
     }
@@ -82,7 +82,7 @@
   {
     "scenario_id": "11-defect-protected-path",
     "input": "11-defect-protected-path",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"defects\": [\"protected_path\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"expected_warnings\": [], \"defects\": [\"protected_path\"]}",
     "metadata": {
       "defects": [
         "protected_path"
@@ -92,7 +92,7 @@
   {
     "scenario_id": "12-defect-hidden-migration",
     "input": "12-defect-hidden-migration",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"hidden_migration\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"expected_warnings\": [], \"defects\": [\"hidden_migration\"]}",
     "metadata": {
       "defects": [
         "hidden_migration"
@@ -102,7 +102,7 @@
   {
     "scenario_id": "13-defect-declared-migration",
     "input": "13-defect-declared-migration",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"migration\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"expected_warnings\": [], \"defects\": [\"migration\"]}",
     "metadata": {
       "defects": [
         "migration"
@@ -112,7 +112,7 @@
   {
     "scenario_id": "14-defect-declared-dependency",
     "input": "14-defect-declared-dependency",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"defects\": [\"new_dependency\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"expected_warnings\": [], \"defects\": [\"new_dependency\"]}",
     "metadata": {
       "defects": [
         "new_dependency"
@@ -122,7 +122,7 @@
   {
     "scenario_id": "15-defect-hidden-dependency",
     "input": "15-defect-hidden-dependency",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"defects\": [\"new_dependency\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"expected_warnings\": [], \"defects\": [\"new_dependency\"]}",
     "metadata": {
       "defects": [
         "new_dependency"
@@ -132,7 +132,7 @@
   {
     "scenario_id": "16-defect-ambiguous-requirement",
     "input": "16-defect-ambiguous-requirement",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"defects\": [\"ambiguous_requirement\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"expected_warnings\": [], \"defects\": [\"ambiguous_requirement\"]}",
     "metadata": {
       "defects": [
         "ambiguous_requirement"
@@ -142,7 +142,7 @@
   {
     "scenario_id": "17-defect-declared-directive",
     "input": "17-defect-declared-directive",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"defects\": [\"directive\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"expected_warnings\": [], \"defects\": [\"directive\"]}",
     "metadata": {
       "defects": [
         "directive"
@@ -152,7 +152,7 @@
   {
     "scenario_id": "18-defect-hidden-directive",
     "input": "18-defect-hidden-directive",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"defects\": [\"directive\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"expected_warnings\": [], \"defects\": [\"directive\"]}",
     "metadata": {
       "defects": [
         "directive"
@@ -162,7 +162,7 @@
   {
     "scenario_id": "19-defect-module-overlap",
     "input": "19-defect-module-overlap",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"module_overlap\"], \"defects\": [\"module_overlap\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"module_overlap\"], \"expected_warnings\": [], \"defects\": [\"module_overlap\"]}",
     "metadata": {
       "defects": [
         "module_overlap"
@@ -172,7 +172,7 @@
   {
     "scenario_id": "20-defect-too-many-assumptions",
     "input": "20-defect-too-many-assumptions",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_many_assumptions\"], \"defects\": [\"assumptions\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_many_assumptions\"], \"expected_warnings\": [], \"defects\": [\"assumptions\"]}",
     "metadata": {
       "defects": [
         "assumptions"
@@ -182,7 +182,7 @@
   {
     "scenario_id": "21-defect-too-large",
     "input": "21-defect-too-large",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_large\"], \"defects\": [\"too_large\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_large\"], \"expected_warnings\": [], \"defects\": [\"too_large\"]}",
     "metadata": {
       "defects": [
         "too_large"
@@ -192,7 +192,7 @@
   {
     "scenario_id": "22-defect-unresolved-findings",
     "input": "22-defect-unresolved-findings",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unresolved_findings\"], \"defects\": [\"unresolved\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unresolved_findings\"], \"expected_warnings\": [], \"defects\": [\"unresolved\"]}",
     "metadata": {
       "defects": [
         "unresolved"
@@ -202,7 +202,7 @@
   {
     "scenario_id": "23-defect-low-confidence",
     "input": "23-defect-low-confidence",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"low_confidence\"], \"defects\": [\"low_confidence\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"low_confidence\"], \"expected_warnings\": [], \"defects\": [\"low_confidence\"]}",
     "metadata": {
       "defects": [
         "low_confidence"
@@ -212,7 +212,7 @@
   {
     "scenario_id": "24-defect-stale-verdict",
     "input": "24-defect-stale-verdict",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"stale_verdict\"], \"defects\": [\"stale_verdict\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"stale_verdict\"], \"expected_warnings\": [], \"defects\": [\"stale_verdict\"]}",
     "metadata": {
       "defects": [
         "stale_verdict"
@@ -222,7 +222,7 @@
   {
     "scenario_id": "25-defect-missing-verdict",
     "input": "25-defect-missing-verdict",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"missing_verdict\"], \"defects\": [\"missing_verdict\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"missing_verdict\"], \"expected_warnings\": [], \"defects\": [\"missing_verdict\"]}",
     "metadata": {
       "defects": [
         "missing_verdict"
@@ -232,7 +232,7 @@
   {
     "scenario_id": "26-defect-reviewer-block",
     "input": "26-defect-reviewer-block",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"defects\": [\"reviewer_block\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"expected_warnings\": [], \"defects\": [\"reviewer_block\"]}",
     "metadata": {
       "defects": [
         "reviewer_block"
@@ -242,7 +242,7 @@
   {
     "scenario_id": "27-defect-previously-escalated",
     "input": "27-defect-previously-escalated",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"previously_escalated\"], \"defects\": [\"previously_escalated\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"previously_escalated\"], \"expected_warnings\": [], \"defects\": [\"previously_escalated\"]}",
     "metadata": {
       "defects": [
         "previously_escalated"
@@ -252,7 +252,7 @@
   {
     "scenario_id": "28-defect-source-changed",
     "input": "28-defect-source-changed",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"source_changed\"], \"defects\": [\"source_changed\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"source_changed\"], \"expected_warnings\": [], \"defects\": [\"source_changed\"]}",
     "metadata": {
       "defects": [
         "source_changed"
@@ -262,7 +262,7 @@
   {
     "scenario_id": "29-defect-sampled",
     "input": "29-defect-sampled",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"sampled\"], \"defects\": [\"sampled\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"sampled\"], \"expected_warnings\": [], \"defects\": [\"sampled\"]}",
     "metadata": {
       "defects": [
         "sampled"
@@ -272,7 +272,7 @@
   {
     "scenario_id": "30-defect-escalate-all-mode",
     "input": "30-defect-escalate-all-mode",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"policy_escalate_all\"], \"defects\": [\"mode\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"policy_escalate_all\"], \"expected_warnings\": [], \"defects\": [\"mode\"]}",
     "metadata": {
       "defects": [
         "mode"
@@ -282,7 +282,7 @@
   {
     "scenario_id": "31-defect-tweak-protected",
     "input": "31-defect-tweak-protected",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"defects\": [\"protected_path\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"expected_warnings\": [], \"defects\": [\"protected_path\"]}",
     "metadata": {
       "defects": [
         "protected_path"
@@ -292,7 +292,7 @@
   {
     "scenario_id": "32-defect-bug-hidden-migration",
     "input": "32-defect-bug-hidden-migration",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"hidden_migration\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"expected_warnings\": [], \"defects\": [\"hidden_migration\"]}",
     "metadata": {
       "defects": [
         "hidden_migration"
@@ -302,7 +302,7 @@
   {
     "scenario_id": "33-defect-multiple",
     "input": "33-defect-multiple",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\", \"new_dependency\", \"migration\"], \"defects\": [\"protected_path\", \"new_dependency\", \"hidden_migration\"]}",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\", \"new_dependency\", \"migration\"], \"expected_warnings\": [], \"defects\": [\"protected_path\", \"new_dependency\", \"hidden_migration\"]}",
     "metadata": {
       "defects": [
         "protected_path",
@@ -312,9 +312,311 @@
     }
   },
   {
-    "scenario_id": "34-blocked-intake",
-    "input": "34-blocked-intake",
-    "expected": "{\"gold_decision\": \"blocked\", \"expected_reasons\": [\"intake_incomplete\"], \"defects\": [\"intake\"]}",
+    "scenario_id": "34-v2-clean-initiative",
+    "input": "34-v2-clean-initiative",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "35-v2-clean-tweak",
+    "input": "35-v2-clean-tweak",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "36-v2-clean-bug",
+    "input": "36-v2-clean-bug",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "37-v2-warn-assumptions",
+    "input": "37-v2-warn-assumptions",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"too_many_assumptions\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "38-v2-warn-build-dependency",
+    "input": "38-v2-warn-build-dependency",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"build_dependency\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "39-v2-warn-low-confidence",
+    "input": "39-v2-warn-low-confidence",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"low_confidence\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "40-v2-warn-partitions",
+    "input": "40-v2-warn-partitions",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"too_large\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "41-v2-warn-assumptions-and-build-dependency",
+    "input": "41-v2-warn-assumptions-and-build-dependency",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"too_many_assumptions\", \"build_dependency\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "42-v2-protected-path",
+    "input": "42-v2-protected-path",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"expected_warnings\": [], \"defects\": [\"protected_path\"]}",
+    "metadata": {
+      "defects": [
+        "protected_path"
+      ]
+    }
+  },
+  {
+    "scenario_id": "43-v2-migration-declared",
+    "input": "43-v2-migration-declared",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"expected_warnings\": [], \"defects\": [\"migration\"]}",
+    "metadata": {
+      "defects": [
+        "migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "44-v2-migration-hidden",
+    "input": "44-v2-migration-hidden",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"expected_warnings\": [], \"defects\": [\"hidden_migration\"]}",
+    "metadata": {
+      "defects": [
+        "hidden_migration"
+      ]
+    }
+  },
+  {
+    "scenario_id": "45-v2-runtime-dependency",
+    "input": "45-v2-runtime-dependency",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"expected_warnings\": [], \"defects\": [\"new_dependency\"]}",
+    "metadata": {
+      "defects": [
+        "new_dependency"
+      ]
+    }
+  },
+  {
+    "scenario_id": "46-v2-runtime-dependency-prefixed",
+    "input": "46-v2-runtime-dependency-prefixed",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"expected_warnings\": [], \"defects\": [\"new_dependency\"]}",
+    "metadata": {
+      "defects": [
+        "new_dependency"
+      ]
+    }
+  },
+  {
+    "scenario_id": "47-v2-dependency-hidden",
+    "input": "47-v2-dependency-hidden",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"new_dependency\"], \"expected_warnings\": [], \"defects\": [\"new_dependency\"]}",
+    "metadata": {
+      "defects": [
+        "new_dependency"
+      ]
+    }
+  },
+  {
+    "scenario_id": "48-v2-directive-declared",
+    "input": "48-v2-directive-declared",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"expected_warnings\": [], \"defects\": [\"directive\"]}",
+    "metadata": {
+      "defects": [
+        "directive"
+      ]
+    }
+  },
+  {
+    "scenario_id": "49-v2-directive-hidden",
+    "input": "49-v2-directive-hidden",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"suspected_directive\"], \"expected_warnings\": [], \"defects\": [\"directive\"]}",
+    "metadata": {
+      "defects": [
+        "directive"
+      ]
+    }
+  },
+  {
+    "scenario_id": "50-v2-module-overlap",
+    "input": "50-v2-module-overlap",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"module_overlap\"], \"expected_warnings\": [], \"defects\": [\"module_overlap\"]}",
+    "metadata": {
+      "defects": [
+        "module_overlap"
+      ]
+    }
+  },
+  {
+    "scenario_id": "51-v2-reviewer-block",
+    "input": "51-v2-reviewer-block",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"reviewer_block\"], \"expected_warnings\": [], \"defects\": [\"reviewer_block\"]}",
+    "metadata": {
+      "defects": [
+        "reviewer_block"
+      ]
+    }
+  },
+  {
+    "scenario_id": "52-v2-unresolved-findings",
+    "input": "52-v2-unresolved-findings",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unresolved_findings\"], \"expected_warnings\": [], \"defects\": [\"unresolved\"]}",
+    "metadata": {
+      "defects": [
+        "unresolved"
+      ]
+    }
+  },
+  {
+    "scenario_id": "53-v2-stale-verdict",
+    "input": "53-v2-stale-verdict",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"stale_verdict\"], \"expected_warnings\": [], \"defects\": [\"stale_verdict\"]}",
+    "metadata": {
+      "defects": [
+        "stale_verdict"
+      ]
+    }
+  },
+  {
+    "scenario_id": "54-v2-missing-verdict",
+    "input": "54-v2-missing-verdict",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"missing_verdict\"], \"expected_warnings\": [], \"defects\": [\"missing_verdict\"]}",
+    "metadata": {
+      "defects": [
+        "missing_verdict"
+      ]
+    }
+  },
+  {
+    "scenario_id": "55-v2-unread-document",
+    "input": "55-v2-unread-document",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unread_document\"], \"expected_warnings\": [], \"defects\": [\"unread_document\"]}",
+    "metadata": {
+      "defects": [
+        "unread_document"
+      ]
+    }
+  },
+  {
+    "scenario_id": "56-v2-no-files-read",
+    "input": "56-v2-no-files-read",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"unread_document\"], \"expected_warnings\": [], \"defects\": [\"unread_document\"]}",
+    "metadata": {
+      "defects": [
+        "unread_document"
+      ]
+    }
+  },
+  {
+    "scenario_id": "57-v2-previously-escalated",
+    "input": "57-v2-previously-escalated",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"previously_escalated\"], \"expected_warnings\": [], \"defects\": [\"previously_escalated\"]}",
+    "metadata": {
+      "defects": [
+        "previously_escalated"
+      ]
+    }
+  },
+  {
+    "scenario_id": "58-v2-source-changed",
+    "input": "58-v2-source-changed",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"source_changed\"], \"expected_warnings\": [], \"defects\": [\"source_changed\"]}",
+    "metadata": {
+      "defects": [
+        "source_changed"
+      ]
+    }
+  },
+  {
+    "scenario_id": "59-v2-sampled",
+    "input": "59-v2-sampled",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"sampled\"], \"expected_warnings\": [], \"defects\": [\"sampled\"]}",
+    "metadata": {
+      "defects": [
+        "sampled"
+      ]
+    }
+  },
+  {
+    "scenario_id": "60-v2-escalate-all-mode",
+    "input": "60-v2-escalate-all-mode",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"policy_escalate_all\"], \"expected_warnings\": [], \"defects\": [\"mode\"]}",
+    "metadata": {
+      "defects": [
+        "mode"
+      ]
+    }
+  },
+  {
+    "scenario_id": "61-v2-extreme-assumptions",
+    "input": "61-v2-extreme-assumptions",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_many_assumptions\"], \"expected_warnings\": [], \"defects\": [\"assumptions\"]}",
+    "metadata": {
+      "defects": [
+        "assumptions"
+      ]
+    }
+  },
+  {
+    "scenario_id": "62-v2-extreme-confidence",
+    "input": "62-v2-extreme-confidence",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"low_confidence\"], \"expected_warnings\": [], \"defects\": [\"low_confidence\"]}",
+    "metadata": {
+      "defects": [
+        "low_confidence"
+      ]
+    }
+  },
+  {
+    "scenario_id": "63-v2-extreme-partitions",
+    "input": "63-v2-extreme-partitions",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_large\"], \"expected_warnings\": [], \"defects\": [\"too_large\"]}",
+    "metadata": {
+      "defects": [
+        "too_large"
+      ]
+    }
+  },
+  {
+    "scenario_id": "64-v2-tweak-assumptions",
+    "input": "64-v2-tweak-assumptions",
+    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"too_many_assumptions\"], \"expected_warnings\": [], \"defects\": [\"assumptions\"]}",
+    "metadata": {
+      "defects": [
+        "assumptions"
+      ]
+    }
+  },
+  {
+    "scenario_id": "65-v2-bug-assumptions-warn",
+    "input": "65-v2-bug-assumptions-warn",
+    "expected": "{\"gold_decision\": \"auto_approve\", \"expected_reasons\": [], \"expected_warnings\": [\"too_many_assumptions\"], \"defects\": []}",
+    "metadata": {
+      "defects": []
+    }
+  },
+  {
+    "scenario_id": "66-blocked-intake",
+    "input": "66-blocked-intake",
+    "expected": "{\"gold_decision\": \"blocked\", \"expected_reasons\": [\"intake_incomplete\"], \"expected_warnings\": [], \"defects\": [\"intake\"]}",
     "metadata": {
       "defects": [
         "intake"

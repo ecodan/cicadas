@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "profile": "default",
+  "mode": "enforce",
+  "soft_signals": {
+    "confidence": {
+      "initiative": {
+        "warn": 0.8,
+        "extreme": 0.5
+      },
+      "tweak": {
+        "warn": 0.8,
+        "extreme": 0.5
+      },
+      "bug": {
+        "warn": 0.8,
+        "extreme": 0.5
+      }
+    },
+    "assumptions": {
+      "initiative": {
+        "warn": 3,
+        "extreme": 15
+      },
+      "tweak": {
+        "warn": 1,
+        "extreme": 5
+      },
+      "bug": {
+        "warn": 1,
+        "extreme": 6
+      }
+    },
+    "build_dependencies": {
+      "initiative": {
+        "warn": 0,
+        "extreme": 10
+      },
+      "tweak": {
+        "warn": 0,
+        "extreme": 3
+      },
+      "bug": {
+        "warn": 0,
+        "extreme": 3
+      }
+    },
+    "partitions": {
+      "initiative": {
+        "warn": 5,
+        "extreme": 12
+      },
+      "tweak": {
+        "warn": 1,
+        "extreme": 2
+      },
+      "bug": {
+        "warn": 1,
+        "extreme": 2
+      }
+    },
+    "tasks": {
+      "initiative": {
+        "warn": 40,
+        "extreme": 120
+      },
+      "tweak": {
+        "warn": 5,
+        "extreme": 15
+      },
+      "bug": {
+        "warn": 8,
+        "extreme": 20
+      }
+    }
+  },
+  "protected_paths": [
+    "src/tasktracker/billing/**"
+  ],
+  "sampling": {
+    "rate": 0.05,
+    "salt": "headless-eval"
+  },
+  "approvers": []
+}
