@@ -12,6 +12,11 @@
       "at": "2026-12-24T23:46:26Z",
       "event": "start",
       "phase": "drafting"
+    },
+    {
+      "at": "2026-12-25T00:16:51Z",
+      "event": "plan_done",
+      "phase": "drafted"
     }
   ],
   "initiative_profile": "technical",
@@ -23,7 +28,7 @@
   "max_check_attempts": 3,
   "name": "multi-harness-support",
   "outcome": null,
-  "phase": "drafting",
+  "phase": "drafted",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -41,10 +46,10 @@
     "references": [],
     "sha256": "sha256:dabf3bbc426fc3e881f7dade757fbaf376a66ce20639ead6b01641d52f2244e8"
   },
-  "spec_set_hash": null,
+  "spec_set_hash": "sha256:af0ce69b39d3f1e6f508bd3a9f122446f3b4621805d5cd94b373fbdd1c787ac8",
   "step": {
     "attempts": 0,
-    "id": "consistency",
-    "index": 6
+    "id": "drafting_complete",
+    "index": 7
   }
 }

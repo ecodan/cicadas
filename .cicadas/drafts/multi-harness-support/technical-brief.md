@@ -124,14 +124,14 @@ The current targets are also suspect. The Cursor install writes `SKILL.md` verba
   - Every relative path the installed Cursor skill references exists after install.
   - With a Cicadas-created `cicadas.mdc` rule present, `--update` removes it and doctor reports it as legacy; a rule Cicadas did not create is left alone.
   - A Codex install lands at `~/.agents/skills/cicadas` and is deduplicated with the Gemini CLI and shared targets.
-  - Antigravity user and project installs land at the registry paths, and the legacy path is only written when explicitly selected.
-  - An existing install at an old path is reported by doctor as outdated, with the exact `--update` command to migrate.
+  - Antigravity user and project installs land at the registry paths, and the legacy path is never written by an install.
+  - An existing install at an old path is reported by doctor as `legacy`, with the exact command to install at the new path and then remove the old one.
 
 ### FR-5: Deduplicated installs
 
 - **Requirement:** Targets are grouped by resolved directory. A directory shared by several selected agents is written once, and the result lists all agents it serves.
 - **Acceptance criteria:**
-  - `--agent gemini-cli,opencode,agents-shared` with a temp HOME produces one install at `~/.agents/skills/cicadas` when those agents resolve there, and the JSON result lists all three agent names.
+  - `--agent codex,gemini-cli,agents-shared` with a temp HOME produces one install at `~/.agents/skills/cicadas`, and the JSON result lists all three agent names. OpenCode resolves to its own folder, so it is not part of this group.
   - `--agent all` never reports two installs at the same path.
   - Dry-run output shows the same grouping and writes nothing.
 
@@ -180,7 +180,7 @@ The current targets are also suspect. The Cursor install writes `SKILL.md` verba
 ## Observability and Testing Expectations
 
 - **Observability:** The per-target result gains the agents it serves, the scope, and the registry status; `--json` exposes all of it. Doctor prints one line per target with a reason. No new log files.
-- **Tests:** Unittest-style tests on real temp directories (temp HOME, temp project, stub executables on a temp PATH). Cover each supported target in both scopes, dedupe grouping, experimental skipping, detect, doctor states, Cursor output validity, uninstall ownership, backward-compatible stamps, and the registry-versus-README name check. Run `uv run pytest tests/test_install_skill.py` and then the full suite.
+- **Tests:** Unittest-style tests on real temp directories (temp HOME, temp project, stub executables on a temp PATH). Cover each supported target in both scopes, dedupe grouping, experimental skipping, detect, doctor states, Cursor output validity, uninstall ownership, backward-compatible stamps, and the registry-versus-README name check. Run the install-skill tests first, then the full suite, with `PYTHONPATH=src/cicadas/scripts:tests python3 -m unittest discover -s tests/` (pytest also works where installed).
 - **Manual verification:** On the maintainer's machine, install to at least Claude Code, Codex, and Gemini CLI, start each agent, and confirm the skill appears in its catalog. Antigravity and Cursor need the same check because their documentation is the least consistent.
 
 ## Open Questions
