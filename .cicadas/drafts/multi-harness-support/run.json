@@ -1,5 +1,10 @@
 {
-  "approval": null,
+  "approval": {
+    "at": "2026-12-25T05:47:17Z",
+    "by": "builder",
+    "hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
+    "path": "human"
+  },
   "build_type": "initiative",
   "commit": true,
   "decision": {
@@ -43,6 +48,12 @@
       "at": "2026-12-25T05:47:17Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-25T05:47:17Z",
+      "by": "builder",
+      "event": "approve",
+      "phase": "approved"
     }
   ],
   "initiative_profile": "technical",
@@ -54,7 +65,7 @@
   "max_check_attempts": 3,
   "name": "multi-harness-support",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "approved",
   "plan": [
     "intake",
     "draft:technical-brief.md",

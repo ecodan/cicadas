@@ -15,3 +15,4 @@
 {"timestamp":"2026-12-25T00:16:51.392602+00:00","type":"headless.checked","initiative":"multi-harness-support","branch":"master","data":{"step":"consistency","ok":true}}
 {"timestamp":"2026-12-25T00:16:51.414374+00:00","type":"headless.step","initiative":"multi-harness-support","branch":"master","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-25T05:47:17.177455+00:00","type":"headless.escalated","initiative":"multi-harness-support","branch":"master","data":{"reasons":["unresolved_findings","migration","missing_verdict","policy_escalate_all"]}}
+{"timestamp":"2026-12-25T05:47:17.332958+00:00","type":"headless.decided","initiative":"multi-harness-support","branch":"master","data":{"decision":"escalate","reasons":["unresolved_findings","migration","missing_verdict","policy_escalate_all"]}}
