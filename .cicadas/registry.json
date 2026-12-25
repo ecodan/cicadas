@@ -8,5 +8,20 @@
       "created_at": "2026-12-25T15:54:54.359751+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/policy-engine": {
+      "intent": "Policy engine: schema-selected default policy, hard triggers vs soft signals, files_read, dependency classes, remove runtime acceptance hashes",
+      "modules": [
+        "src/cicadas/emergence/spec-review.md",
+        "src/cicadas/templates/decisions.md",
+        "src/cicadas/scripts/run_state.py",
+        "src/cicadas/scripts/review_policy.py",
+        "src/cicadas/headless/default-policy.json"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-25T15:55:56.102467+00:00",
+      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-policy-engine",
+      "initiative": "headless-default-policy"
+    }
+  }
 }
