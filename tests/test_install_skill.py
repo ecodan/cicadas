@@ -618,6 +618,47 @@ class TestUninstallLegacy(InstallTest):
         self.assertIn("--agent is required", out["error"])
 
 
+class TestDocsMatchRegistry(unittest.TestCase):
+    def readme_rows(self) -> dict[str, str]:
+        """Agent name to status from the README's Supported agent harnesses table."""
+        text = (REPO / "README.md").read_text()
+        section = text.split("## Supported agent harnesses", 1)[1].split("\n## ", 1)[0]
+        rows: dict[str, str] = {}
+        for line in section.splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if line.startswith("| `") and len(cells) >= 4:
+                rows[cells[0].strip("`")] = cells[3]
+        return rows
+
+    def test_every_registry_entry_is_documented_with_its_status(self) -> None:
+        rows = self.readme_rows()
+        self.assertEqual(set(rows), set(hr.all_names()))
+        for h in hr.REGISTRY:
+            self.assertEqual(rows[h.name], h.status, h.name)
+
+    def test_supported_names_match_exactly(self) -> None:
+        supported = {n for n, s in self.readme_rows().items() if s == hr.SUPPORTED}
+        self.assertEqual(supported, set(hr.supported_names()))
+
+    def test_readme_paths_match_registry(self) -> None:
+        text = (REPO / "README.md").read_text()
+        for h in hr.REGISTRY:
+            if h.user_dir and h.user_base == "home":
+                self.assertIn(f"`~/{h.user_dir}/cicadas`", text, h.name)
+            if h.project_dir:
+                self.assertIn(f"`{h.project_dir}/cicadas`", text, h.name)
+
+    def test_release_notes_name_the_corrected_paths(self) -> None:
+        notes = (REPO / "release-notes.md").read_text().split("\n## v", 1)[0]
+        for needle in ("~/.agents/skills", ".cursor/skills/cicadas", "~/.gemini/config/skills", "--doctor", "--uninstall --legacy"):
+            self.assertIn(needle, notes)
+
+    def test_every_flag_is_documented_in_the_readme(self) -> None:
+        text = (REPO / "README.md").read_text()
+        for flag in ("--project", "--detect", "--doctor", "--strict", "--uninstall --legacy", "--agent detected", "--agent all"):
+            self.assertIn(flag, text)
+
+
 class TestSubprocess(InstallTest):
     def test_cli_json_and_idempotence(self) -> None:
         env = {**os.environ, "HOME": str(self.home)}

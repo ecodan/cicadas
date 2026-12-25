@@ -1,5 +1,15 @@
 # Release Notes
 
+## Unreleased
+
+**Added: multi-harness skill installation.** `cicadas install-skill` is now driven by a typed registry (`src/cicadas/scripts/harness_registry.py`) instead of four hard-coded agents.
+- New agents: `gemini-cli`, `opencode`, and the generic `agents-shared` target (`~/.agents/skills`, `.agents/skills`) for any harness that follows the Agent Skills convention. Experimental entries (cursor, rovodev, windsurf, goose, cline, roo-code, kiro, junie, copilot, amp) install when named but are skipped by `--agent all`; each supported entry cites its vendor documentation and verification date.
+- `--project` works for every agent that has a project folder, not just Cursor. `--agent all` writes each physical folder once and reports every agent it serves (`agents` in the JSON output, alongside `scope` and `status`; existing keys are unchanged).
+- New read-only modes: `--detect`, `--agent detected`, and `--doctor [--strict]` (exit 2 on a problem only with `--strict`). `--uninstall --legacy` removes Cicadas-created installs at old locations.
+- **Changed locations (migrate with `--doctor`):** Codex now installs to `~/.agents/skills` (its documented user folder; `~/.codex/skills` and `CODEX_HOME` no longer apply). Cursor installs as a native skill folder `.cursor/skills/cicadas` instead of a `.mdc` rule copy, and is experimental until its documentation host can be read in full. Antigravity installs to `~/.gemini/config/skills`, which its App, CLI and IDE all read; older installs at `~/.agents/skills` still work for the App and CLI. Nothing is moved automatically: `--doctor` lists old installs as `legacy` with the commands to install at the new path and remove the old one.
+- `cursor` without `--project` is now valid (user folder). `--dest` still requires exactly one `--agent`.
+- `install.sh` (project-local installer) is unchanged.
+
 ## v1.3.0
 
 **Added: global install.** Cicadas is now a Python package with a `cicadas` console command.
