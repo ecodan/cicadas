@@ -51,6 +51,10 @@ class TestReleaseBar(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertTrue(release_bar.check(report), label)
 
+    def test_non_gating_report_never_meets_the_bar(self) -> None:
+        self.assertTrue(release_bar.check({**copy.deepcopy(PASSING), "gating": False}))
+        self.assertEqual(release_bar.check({**copy.deepcopy(PASSING), "gating": True}), [])
+
     def test_f1_at_the_threshold_passes(self) -> None:
         self.assertEqual(release_bar.check(with_("eval1.f1", 0.8)), [])
 

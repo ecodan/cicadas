@@ -24,6 +24,8 @@ def check(report: dict[str, Any]) -> list[str]:
     fails: list[str] = []
     e1: dict[str, Any] = report.get("eval1") or {}
     e2: dict[str, Any] = report.get("eval2") or {}
+    if report.get("gating") is False:
+        fails.append("report is marked non-gating (not the maintainer's Claude run)")
     if not report.get("full_run"):
         fails.append("not a full real run (partial, dry or skipped eval)")
     if not e1 or not e2:
