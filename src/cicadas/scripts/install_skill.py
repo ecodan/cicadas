@@ -450,7 +450,11 @@ def uninstall_legacy(harnesses: list[hr.Harness], env: Mapping[str, str], cwd: P
             elif dry:
                 results.append(Result(h.name, str(path), "would-be-removed", "legacy", (h.name,), scope, h.status))
             else:
-                remove_path(path)
+                try:
+                    remove_path(path)
+                except OSError as e:
+                    results.append(Result(h.name, str(path), "failed", str(e), (h.name,), scope, h.status))
+                    continue
                 results.append(Result(h.name, str(path), "removed", "legacy", (h.name,), scope, h.status))
     return results
 
@@ -484,6 +488,20 @@ def check_modes(args: argparse.Namespace, agents: list[str]) -> None:
         raise UsageError("--strict only applies to --doctor")
     if args.legacy and not args.uninstall:
         raise UsageError("--legacy only applies to --uninstall")
+    if args.legacy:
+        ignored: list[str] = [
+            f
+            for f, on in (
+                ("--project", args.project),
+                ("--dest", args.dest),
+                ("--link", args.link),
+                ("--update", args.update),
+                ("--force", args.force),
+            )
+            if on
+        ]
+        if ignored:
+            raise UsageError(f"--uninstall --legacy does not use {', '.join(ignored)}")
     if not (args.detect or args.doctor) and not agents:
         raise UsageError("--agent is required (or use --detect / --doctor)")
 
@@ -524,7 +542,8 @@ def run(argv: list[str], env: Mapping[str, str] | None = None, cwd: Path | None 
             legacy_results = uninstall_legacy(harnesses, env_, cwd_, args.dry_run)
             if not legacy_results:
                 notes.append("no legacy locations found")
-            return 0, {"ok": True, "version": package_version(), "notes": notes, "results": [r.to_dict() for r in legacy_results]}
+            code: int = 1 if any(r.action == "failed" for r in legacy_results) else 0
+            return code, {"ok": code == 0, "version": package_version(), "notes": notes, "results": [r.to_dict() for r in legacy_results]}
         targets, notes = resolve_targets(agents, env_, args.dest, args.project, cwd_)
     except UsageError as e:
         return 1, {"ok": False, "error": str(e), "results": []}
