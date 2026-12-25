@@ -570,6 +570,26 @@ class TestUninstallLegacy(InstallTest):
         self.assertFalse(old.exists())
         self.assertFalse(rule.exists())
 
+    def test_unremovable_legacy_path_is_reported_not_raised(self) -> None:
+        old = self.old_codex()
+        parent = old.parent
+        parent.chmod(0o500)  # the install cannot be unlinked from a read-only parent
+        self.addCleanup(parent.chmod, 0o700)
+        code, out = self.run_cli("--uninstall", "--legacy", "--agent", "codex")
+        self.assertEqual(code, 1)
+        self.assertFalse(out["ok"])
+        self.assertEqual([r["action"] for r in out["results"]], ["failed"])
+        self.assertTrue(old.exists())
+
+    def test_legacy_rejects_flags_it_would_ignore(self) -> None:
+        for flag in ("--project", "--link", "--update", "--force"):
+            code, out = self.run_cli("--uninstall", "--legacy", "--agent", "codex", flag)
+            self.assertEqual(code, 1, flag)
+            self.assertIn(flag, out["error"])
+        code, out = self.run_cli("--uninstall", "--legacy", "--agent", "codex", "--dest", str(self.home / "x"))
+        self.assertEqual(code, 1)
+        self.assertIn("--dest", out["error"])
+
     def test_foreign_rule_is_skipped(self) -> None:
         rule = self.old_rule("---\ndescription: mine\n---\n")
         _, out = self.run_cli("--uninstall", "--legacy", "--agent", "cursor")
