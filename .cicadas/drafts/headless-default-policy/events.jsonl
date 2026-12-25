@@ -15,3 +15,4 @@
 {"timestamp":"2026-12-24T23:49:56.937733+00:00","type":"headless.checked","initiative":"headless-default-policy","branch":"master","data":{"step":"consistency","ok":true}}
 {"timestamp":"2026-12-24T23:49:56.952909+00:00","type":"headless.step","initiative":"headless-default-policy","branch":"master","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-24T23:50:57.825627+00:00","type":"headless.escalated","initiative":"headless-default-policy","branch":"master","data":{"reasons":["reviewer_block","protected_path","migration","too_many_assumptions","policy_escalate_all"]}}
+{"timestamp":"2026-12-24T23:50:58.040067+00:00","type":"headless.decided","initiative":"headless-default-policy","branch":"master","data":{"decision":"escalate","reasons":["reviewer_block","protected_path","migration","too_many_assumptions","policy_escalate_all"]}}

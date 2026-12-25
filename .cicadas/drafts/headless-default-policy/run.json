@@ -30,8 +30,16 @@
   },
   "escalated_once": true,
   "failure": null,
-  "feedback_rounds": [],
-  "frozen_hash": "sha256:43298a1d9fafae4f350ef715abaea20e43cff78cefa89a4d64cdf5a906dfcb44",
+  "feedback_rounds": [
+    {
+      "at": "2026-12-25T05:46:10Z",
+      "files": [
+        ".cicadas/drafts/headless-default-policy/feedback/round-1/approver.md"
+      ],
+      "n": 1
+    }
+  ],
+  "frozen_hash": null,
   "history": [
     {
       "at": "2026-12-24T23:45:46Z",
@@ -47,6 +55,12 @@
       "at": "2026-12-24T23:50:57Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-25T05:46:10Z",
+      "event": "resume_feedback",
+      "phase": "revising",
+      "round": 1
     }
   ],
   "initiative_profile": "technical",
@@ -58,7 +72,7 @@
   "max_check_attempts": 3,
   "name": "headless-default-policy",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "revising",
   "plan": [
     "intake",
     "draft:technical-brief.md",
