@@ -91,10 +91,10 @@ def packaged_default() -> dict[str, Any]:
     return json.loads(DEFAULT_POLICY_FILE.read_text())
 
 
-def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+def merge_policy(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
     for k, v in over.items():
         if isinstance(v, dict) and isinstance(base.get(k), dict):
-            _merge(base[k], v)
+            merge_policy(base[k], v)
         else:
             base[k] = v
     return base
@@ -115,7 +115,7 @@ def load_policy(path: Path | None = None) -> dict[str, Any]:
     if raw.get("schema_version", LEGACY_SCHEMA) not in (LEGACY_SCHEMA, CURRENT_SCHEMA):
         raise HeadlessError("policy_unreadable", f"{p.name}: unsupported schema_version {raw.get('schema_version')!r}", "use schema_version 1 or 2")
     base: dict[str, Any] = packaged_default() if raw.get("schema_version") == CURRENT_SCHEMA else copy.deepcopy(DEFAULT_POLICY)
-    policy: dict[str, Any] = _merge(base, raw)
+    policy: dict[str, Any] = merge_policy(base, raw)
     for key in IGNORED_POLICY_KEYS:  # retired runtime acceptance keys are accepted and ignored
         policy.pop(key, None)
     return policy
