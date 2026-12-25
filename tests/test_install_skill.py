@@ -10,7 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
+import harness_registry as hr
 import install_skill as sk
 
 REPO: Path = Path(__file__).resolve().parents[1]
@@ -40,15 +42,18 @@ class TestTargets(InstallTest):
     def test_default_destinations(self) -> None:
         code, out = self.run_cli("--agent", "claude-code,codex,antigravity,rovodev")
         self.assertEqual(code, 0)
-        for rel in (".claude/skills/cicadas", ".codex/skills/cicadas", ".agents/skills/cicadas", ".rovodev/skills/cicadas"):
+        # Corrected paths: Codex documents ~/.agents/skills, Antigravity documents ~/.gemini/config/skills.
+        for rel in (".claude/skills/cicadas", ".agents/skills/cicadas", ".gemini/config/skills/cicadas", ".rovodev/skills/cicadas"):
             d = self.home / rel
             for need in ("SKILL.md", "emergence", "rubrics", "headless", "templates", sk.STAMP_NAME):
                 self.assertTrue((d / need).exists(), f"{rel}/{need}")
 
-    def test_codex_home_override(self) -> None:
+    def test_codex_home_no_longer_moves_the_install(self) -> None:
+        # CODEX_HOME only mattered for the old ~/.codex/skills location, which Codex's docs do not list.
         self.env["CODEX_HOME"] = str(self.home / "elsewhere")
         self.run_cli("--agent", "codex")
-        self.assertTrue((self.home / "elsewhere" / "skills" / "cicadas" / "SKILL.md").exists())
+        self.assertTrue((self.home / ".agents" / "skills" / "cicadas" / "SKILL.md").exists())
+        self.assertFalse((self.home / "elsewhere").exists())
         self.assertFalse((self.home / ".codex").exists())
 
     def test_unknown_agent_exits_1_and_lists_supported(self) -> None:
@@ -62,12 +67,15 @@ class TestTargets(InstallTest):
         self.assertEqual(code, 1)
         self.assertFalse(self.claude.exists())
 
-    def test_cursor_needs_project(self) -> None:
-        self.assertEqual(self.run_cli("--agent", "cursor")[0], 1)
-        code, out = self.run_cli("--agent", "cursor", "--project")
-        self.assertEqual(code, 0)
-        rule = self.cwd / ".cursor" / "rules" / "cicadas.mdc"
-        self.assertEqual(rule.read_text(), (sk.SOURCE_DIR / "SKILL.md").read_text())
+    def test_cursor_installs_native_skill_dir_at_both_scopes(self) -> None:
+        # Cursor now installs a native skill folder (user or project) instead of a verbatim .mdc rule.
+        for argv, base in ((("--agent", "cursor"), self.home), (("--agent", "cursor", "--project"), self.cwd)):
+            code, out = self.run_cli(*argv)
+            self.assertEqual(code, 0)
+            d = base / ".cursor" / "skills" / "cicadas"
+            for need in ("SKILL.md", "scripts", "templates"):
+                self.assertTrue((d / need).exists(), f"{d}/{need}")
+        self.assertFalse((self.cwd / ".cursor" / "rules").exists())
 
     def test_all_skips_cursor_with_a_note(self) -> None:
         code, out = self.run_cli("--agent", "all")
@@ -148,14 +156,15 @@ class TestOtherModes(InstallTest):
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_uninstall_removes_only_owned(self) -> None:
-        self.run_cli("--agent", "claude-code,codex")
+        # The foreign directory sits at Codex's corrected path (~/.agents/skills); Antigravity now installs to ~/.gemini/config/skills.
+        self.run_cli("--agent", "claude-code,antigravity")
         foreign = self.home / ".agents" / "skills" / "cicadas"
         foreign.mkdir(parents=True)
         (foreign / "x").write_text("x")
         code, out = self.run_cli("--agent", "claude-code,codex,antigravity,rovodev", "--uninstall")
         self.assertEqual(code, 0)
         acts = self.actions(out)
-        self.assertEqual((acts["claude-code"], acts["codex"], acts["antigravity"], acts["rovodev"]), ("removed", "removed", "skipped", "absent"))
+        self.assertEqual((acts["claude-code"], acts["codex"], acts["antigravity"], acts["rovodev"]), ("removed", "skipped", "removed", "absent"))
         self.assertFalse(self.claude.exists())
         self.assertTrue((foreign / "x").exists())
 
@@ -176,11 +185,170 @@ class TestOtherModes(InstallTest):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+def expected_user_dir(h: hr.Harness, home: Path) -> Path:
+    base = home / ".config" if h.user_base == "xdg" else home
+    assert h.user_dir is not None
+    return base / h.user_dir / "cicadas"
+
+
+class TestRegistryDrivenInstall(InstallTest):
+    def test_every_agent_installs_at_its_user_path(self) -> None:
+        for h in hr.REGISTRY:
+            if h.user_dir is None:
+                continue
+            code, out = self.run_cli("--agent", h.name)
+            self.assertEqual(code, 0, h.name)
+            self.assertTrue((expected_user_dir(h, self.home) / "SKILL.md").exists(), h.name)
+            self.assertIn(h.name, out["results"][0]["agents"])
+
+    def test_every_agent_with_a_project_dir_installs_in_the_project(self) -> None:
+        for h in hr.REGISTRY:
+            if h.project_dir is None:
+                continue
+            code, out = self.run_cli("--agent", h.name, "--project")
+            self.assertEqual(code, 0, h.name)
+            self.assertTrue((self.cwd / h.project_dir / "cicadas" / "SKILL.md").exists(), h.name)
+            self.assertEqual(out["results"][0]["scope"], "project")
+
+    def test_project_flag_for_agent_without_project_dir_fails_before_writing(self) -> None:
+        code, out = self.run_cli("--agent", "claude-code,rovodev", "--project")
+        self.assertEqual(code, 1)
+        self.assertIn("rovodev has no project skills folder", out["error"])
+        self.assertEqual(list(self.cwd.iterdir()), [])
+
+    def test_project_install_adds_trust_note(self) -> None:
+        _, out = self.run_cli("--agent", "claude-code", "--project")
+        self.assertIn(sk.PROJECT_NOTE, out["notes"])
+
+    def test_xdg_config_home_moves_opencode(self) -> None:
+        self.env["XDG_CONFIG_HOME"] = str(self.home / "xdg")
+        self.run_cli("--agent", "opencode")
+        self.assertTrue((self.home / "xdg" / "opencode" / "skills" / "cicadas" / "SKILL.md").exists())
+        self.assertFalse((self.home / ".config").exists())
+
+    def test_aliases_are_accepted(self) -> None:
+        code, out = self.run_cli("--agent", "claude,gemini")
+        self.assertEqual(code, 0)
+        self.assertEqual([r["agent"] for r in out["results"]], ["claude-code", "gemini-cli"])
+
+    def test_unknown_error_lists_registry_names(self) -> None:
+        _, out = self.run_cli("--agent", "bogus")
+        for n in hr.all_names():
+            self.assertIn(n, out["error"])
+
+
+class TestGrouping(InstallTest):
+    def test_shared_directory_is_written_once_and_lists_every_agent(self) -> None:
+        code, out = self.run_cli("--agent", "codex,gemini-cli,agents-shared")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out["results"]), 1)
+        self.assertEqual(out["results"][0]["agents"], ["codex", "gemini-cli", "agents-shared"])
+        self.assertEqual(out["results"][0]["agent"], "codex")
+        self.assertTrue((self.home / ".agents" / "skills" / "cicadas" / "SKILL.md").exists())
+
+    def test_opencode_is_not_grouped_with_the_shared_folder(self) -> None:
+        _, out = self.run_cli("--agent", "opencode,agents-shared")
+        self.assertEqual(len(out["results"]), 2)
+
+    def test_all_installs_each_directory_once(self) -> None:
+        code, out = self.run_cli("--agent", "all")
+        self.assertEqual(code, 0)
+        paths = [r["path"] for r in out["results"]]
+        self.assertEqual(len(paths), len(set(paths)))
+        served = {a for r in out["results"] for a in r["agents"]}
+        self.assertEqual(served, set(hr.supported_names()))
+
+    def test_all_in_project_scope_skips_agents_without_project_dir_only_if_supported(self) -> None:
+        code, out = self.run_cli("--agent", "all", "--project")
+        self.assertEqual(code, 0)
+        self.assertEqual({a for r in out["results"] for a in r["agents"]}, set(hr.supported_names()))
+
+    def test_dry_run_groups_and_writes_nothing(self) -> None:
+        _, out = self.run_cli("--agent", "codex,agents-shared", "--dry-run")
+        self.assertEqual(len(out["results"]), 1)
+        self.assertEqual(out["results"][0]["action"], "would-be-installed")
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_second_agent_in_a_shared_dir_reports_unchanged(self) -> None:
+        self.run_cli("--agent", "codex")
+        _, out = self.run_cli("--agent", "codex,gemini-cli")
+        self.assertEqual(out["results"][0]["action"], "unchanged")
+        self.assertEqual(out["results"][0]["agents"], ["codex", "gemini-cli"])
+
+    def test_uninstall_one_shared_dir_removes_it_once(self) -> None:
+        self.run_cli("--agent", "codex")
+        _, out = self.run_cli("--agent", "codex,agents-shared", "--uninstall")
+        self.assertEqual([r["action"] for r in out["results"]], ["removed"])
+
+    def test_group_targets_merges_and_marks_experimental(self) -> None:
+        p = self.cwd / "a"
+        got = sk.group_targets([("x", p, "user", "supported"), ("y", self.cwd / "b", "user", "supported"), ("z", p, "user", "experimental")])
+        self.assertEqual([(t.agents, t.status) for t in got], [(("x", "z"), "experimental"), (("y",), "supported")])
+
+
+class TestExperimental(InstallTest):
+    def test_all_skips_experimental_with_a_note(self) -> None:
+        _, out = self.run_cli("--agent", "all")
+        self.assertTrue(any(n.startswith("skipped experimental") and "cursor" in n for n in out["notes"]))
+        for r in out["results"]:
+            self.assertEqual(r["status"], "supported")
+
+    def test_explicit_experimental_installs(self) -> None:
+        code, out = self.run_cli("--agent", "windsurf")
+        self.assertEqual(code, 0)
+        self.assertEqual(out["results"][0]["status"], "experimental")
+        self.assertTrue((self.home / ".codeium" / "windsurf" / "skills" / "cicadas" / "SKILL.md").exists())
+
+
+class TestCompatibility(InstallTest):
+    def test_json_keeps_old_keys_and_adds_new_ones(self) -> None:
+        _, out = self.run_cli("--agent", "claude-code")
+        self.assertTrue({"ok", "version", "notes", "results"} <= set(out))
+        self.assertTrue({"agent", "path", "action", "reason", "agents", "scope", "status"} <= set(out["results"][0]))
+
+    def test_old_stamp_without_optional_keys_is_still_owned(self) -> None:
+        self.claude.mkdir(parents=True)
+        (self.claude / "SKILL.md").write_text("old")
+        (self.claude / sk.STAMP_NAME).write_text(json.dumps({"version": "0.0.1"}))
+        self.assertEqual(self.actions(self.run_cli("--agent", "claude-code", "--update")[1])["claude-code"], "updated")
+        self.assertEqual(self.actions(self.run_cli("--agent", "claude-code", "--uninstall")[1])["claude-code"], "removed")
+
+    def test_tree_hash_is_computed_once_per_run(self) -> None:
+        with mock.patch.object(sk, "tree_hash", wraps=sk.tree_hash) as spy:
+            self.run_cli("--agent", "claude-code,antigravity,opencode")
+        self.assertEqual(spy.call_count, 1)
+
+    def test_target_agent_property_is_first_agent(self) -> None:
+        targets, _ = sk.resolve_targets(["codex", "gemini-cli"], self.env, None, False, self.cwd)
+        self.assertEqual((len(targets), targets[0].agent, targets[0].agents), (1, "codex", ("codex", "gemini-cli")))
+
+    def test_constants_still_exported(self) -> None:
+        for n in ("claude-code", "codex", "antigravity", "rovodev", "cursor"):
+            self.assertIn(n, sk.ALL_AGENTS)
+
+
+class TestLegacyRuleRecognition(InstallTest):
+    def test_old_installer_output_is_recognized(self) -> None:
+        rule = self.cwd / "cicadas.mdc"
+        rule.write_text((sk.SOURCE_DIR / "SKILL.md").read_text())
+        self.assertTrue(sk.is_cicadas_rule(rule))
+
+    def test_other_files_are_not(self) -> None:
+        rule = self.cwd / "other.mdc"
+        rule.write_text("---\ndescription: mine\nalwaysApply: true\n---\nbody\n")
+        self.assertFalse(sk.is_cicadas_rule(rule))
+        rule.write_text("no frontmatter name: cicadas")
+        self.assertFalse(sk.is_cicadas_rule(rule))
+        self.assertFalse(sk.is_cicadas_rule(self.cwd / "missing.mdc"))
+
+
 class TestSubprocess(InstallTest):
     def test_cli_json_and_idempotence(self) -> None:
         env = {**os.environ, "HOME": str(self.home)}
         for expected in ("installed", "unchanged"):
-            r = subprocess.run([sys.executable, str(CLI), "install-skill", "--agent", "claude-code,codex", "--json"], capture_output=True, text=True, env=env)
+            r = subprocess.run(
+                [sys.executable, str(CLI), "install-skill", "--agent", "claude-code,codex", "--json"], capture_output=True, text=True, env=env
+            )
             self.assertEqual(r.returncode, 0, r.stderr)
             out = json.loads(r.stdout)
             self.assertEqual({x["action"] for x in out["results"]}, {expected})
