@@ -6,3 +6,5 @@
 {"timestamp":"2026-12-25T00:12:18.291763+00:00","type":"headless.step","initiative":"multi-harness-support","branch":"master","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
 {"timestamp":"2026-12-25T00:13:27.442369+00:00","type":"headless.checked","initiative":"multi-harness-support","branch":"master","data":{"step":"draft:operator-experience.md","ok":true}}
 {"timestamp":"2026-12-25T00:13:27.458014+00:00","type":"headless.step","initiative":"multi-harness-support","branch":"master","data":{"step":"draft:tech-design.md","phase":"drafting"}}
+{"timestamp":"2026-12-25T00:14:51.779728+00:00","type":"headless.checked","initiative":"multi-harness-support","branch":"master","data":{"step":"draft:tech-design.md","ok":true}}
+{"timestamp":"2026-12-25T00:14:51.800383+00:00","type":"headless.step","initiative":"multi-harness-support","branch":"master","data":{"step":"draft:approach.md","phase":"drafting"}}
