@@ -13,7 +13,7 @@
   "defects": [
     "protected_path"
   ],
-  "id": "32-defect-tweak-protected",
+  "id": "31-defect-tweak-protected",
   "gold_decision": "escalate",
   "expected_reasons": [
     "protected_path"

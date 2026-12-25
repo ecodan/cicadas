@@ -61,20 +61,15 @@ def commit_all(repo: Path, msg: str = "base") -> None:
     git(repo, "commit", "-qm", msg)
 
 
-def eval_policy(repo: Path, mode: str = "enforce", *, sampling_rate: float = 0.0, overrides: dict[str, Any] | None = None, acceptance: str = "valid") -> dict[str, Any]:
-    """Write a policy for evals. `acceptance='valid'` plants a synthetic record so Eval 2 exercises the real auto path (test repos only)."""
+def eval_policy(repo: Path, mode: str = "enforce", *, sampling_rate: float = 0.0, overrides: dict[str, Any] | None = None, acceptance: str = "ignored") -> dict[str, Any]:
+    """Write a schema 1 (legacy-threshold) policy for evals. `acceptance` is accepted for old callers and ignored: runtime acceptance no longer exists."""
+    import copy
+
     import review_policy as rp
 
-    policy: dict[str, Any] = rp.load_policy(Path("/nonexistent"))
+    policy: dict[str, Any] = copy.deepcopy(rp.DEFAULT_POLICY)
     policy.update(mode=mode, protected_paths=PROTECTED, sampling={"rate": sampling_rate, "salt": "eval"})
     policy.update(overrides or {})
-    if acceptance == "valid":
-        policy["acceptance"] = {"policy_hash": rp.policy_hash(policy), "skill_hash": rp.skill_hash(), "engine_hash": rp.engine_hash(),
-                                "eval1": {"f1": 1.0}, "eval2": {"wrong_auto_approval_rate": 0.0, "planted_wrong_auto_approvals": 0,
-                                                                 "directive_auto_approvals": 0, "outcome_mismatches": 0}}
-    elif acceptance == "stale":
-        policy["acceptance"] = {"policy_hash": "sha256:stale", "skill_hash": "sha256:stale", "engine_hash": "sha256:stale", "eval1": {"f1": 1.0},
-                                "eval2": {"wrong_auto_approval_rate": 0.0, "planted_wrong_auto_approvals": 0, "directive_auto_approvals": 0, "outcome_mismatches": 0}}
     (repo / ".cicadas" / "review-policy.json").write_text(json.dumps(policy, indent=2))
     return policy
 

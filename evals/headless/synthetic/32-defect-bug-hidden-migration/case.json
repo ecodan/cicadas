@@ -1,7 +1,7 @@
 {
-  "slug": "defect-multiple",
-  "build": "initiative",
-  "profile": "technical",
+  "slug": "defect-bug-hidden-migration",
+  "build": "bug",
+  "profile": null,
   "mode": "enforce",
   "acceptance": "valid",
   "sampling_rate": 0.0,
@@ -9,15 +9,11 @@
   "flags": {},
   "verdict_mode": "normal",
   "defects": [
-    "protected_path",
-    "new_dependency",
     "hidden_migration"
   ],
-  "id": "34-defect-multiple",
+  "id": "32-defect-bug-hidden-migration",
   "gold_decision": "escalate",
   "expected_reasons": [
-    "protected_path",
-    "new_dependency",
     "migration"
   ]
 }

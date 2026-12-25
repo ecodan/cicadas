@@ -36,7 +36,6 @@ HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "resume": rev.cmd_resume,
     "approve": rev.cmd_approve,
     "verify": drv.cmd_verify,
-    "acceptance-hashes": rev.cmd_acceptance_hashes,
 }
 
 
@@ -73,7 +72,6 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("approve")
     p.add_argument("--by")
     add("verify")
-    add("acceptance-hashes", with_name=False)
     return parser
 
 

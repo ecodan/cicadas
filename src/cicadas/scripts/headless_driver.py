@@ -307,18 +307,20 @@ def _decision_failures(run: rs.RunState) -> list[rubric.Failure]:
     return fails
 
 
-def escalate_run(run: rs.RunState, reasons: list[dict[str, str]], extra: str = "") -> None:
+def escalate_run(run: rs.RunState, reasons: list[dict[str, str]], extra: str = "", warnings: list[dict[str, str]] | None = None) -> None:
     """Move the run to needs_review, write escalation.md and freeze the specs by hash."""
     rs.transition(run, "escalate")
     run.data["escalated_once"] = True
     run.data["frozen_hash"] = rs.current_hash(run)
     lines: list[str] = ["# Escalation", "", f"Run `{run.data['run_id']}` for `{run.name}` needs a decision.", "", f"Spec-set hash under review: `{run.data['frozen_hash']}`", "", "## Reasons", ""]
     lines += [f"- `{r['code']}`: {r['detail']}" for r in reasons]
+    if warnings:
+        lines += ["", "## Warnings (did not cause the escalation)", ""] + [f"- `{w['code']}`: {w['detail']}" for w in warnings]
     if extra:
         lines += ["", extra]
     lines += ["", "## Next", "", f"Approve with `headless approve {run.name}` or write feedback to `feedback/round-N/*.md` and run `headless resume {run.name}`.", ""]
     (run.folder / "escalation.md").write_text("\n".join(lines))
-    run.data["decision"] = {"value": "escalate", "reasons": reasons, "at": rs.now()}
+    run.data["decision"] = {"value": "escalate", "reasons": reasons, "warnings": warnings or [], "at": rs.now()}
 
 
 def cmd_check(args: argparse.Namespace) -> int:

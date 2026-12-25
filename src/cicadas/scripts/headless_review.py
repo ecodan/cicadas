@@ -1,6 +1,6 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Review-side commands: decide, escalate, acceptance-hashes (and, later, approve/resume)."""
+"""Review-side commands: decide, escalate, approve and resume."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _facts_and_decision(run: rs.RunState) -> tuple[rp.Decision, rp.Verdict | Non
     current: str = rs.current_hash(run)
     registry: dict[str, Any] = load_json(get_registry_dir() / "registry.json")
     src_changed: bool = spec_hash.file_hash(drv._source_path(run)) != run.data["source"]["sha256"]
-    facts: rp.Facts = rp.collect_facts(run.folder, run.build_type, drv.parse_decisions(run.folder / "decisions.md"), registry, policy, run.name, src_changed)
+    facts: rp.Facts = rp.collect_facts(run.folder, run.build_type, drv.parse_decisions(run.folder / "decisions.md"), registry, policy, run.name, src_changed, run.profile)
     return rp.decide(facts, verdict, policy, run.data, current), verdict, current, policy
 
 
@@ -41,7 +41,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
         if run.phase == "needs_review" and not args.evaluate_only:
             raise HeadlessError("wrong_phase", "run is already awaiting review", f"cicadas headless approve {name}")
         decision, verdict, current, _ = _facts_and_decision(run)
-        payload: dict[str, Any] = {"ok": True, "decision": decision.value, "reasons": [x.to_dict() for x in decision.reasons], "spec_set_hash": current}
+        payload: dict[str, Any] = {"ok": True, "decision": decision.value, "reasons": [x.to_dict() for x in decision.reasons],
+                                   "warnings": [x.to_dict() for x in decision.warnings], "spec_set_hash": current}
         code: int = {"auto_approve": EXIT_OK, "escalate": EXIT_NEEDS_REVIEW, "blocked": EXIT_BLOCKED}[decision.value]
         if args.evaluate_only:
             return report(args, payload, code, f"[DECIDE] {decision.value} (not recorded)")
@@ -50,16 +51,17 @@ def cmd_decide(args: argparse.Namespace) -> int:
         if decision.value == "blocked":
             rs.transition(run, "blocked", reason="intake_incomplete")
             run.data["blocked_step"] = "intake"
-            run.data["decision"] = {"value": "blocked", "reasons": payload["reasons"], "at": rs.now()}
+            run.data["decision"] = {"value": "blocked", "reasons": payload["reasons"], "warnings": [], "at": rs.now()}
         elif decision.value == "escalate":
-            drv.escalate_run(run, payload["reasons"])
+            drv.escalate_run(run, payload["reasons"], warnings=payload["warnings"])
             emit(name, "headless.escalated", {"reasons": [x["code"] for x in payload["reasons"]]})
         else:
-            run.data["decision"] = {"value": "auto_approve", "reasons": [], "at": rs.now()}
-            run.data["approval"] = {"path": "auto", "hash": current, "verdict_confidence": verdict.confidence if verdict else None, "reasons": [], "at": rs.now()}
+            run.data["decision"] = {"value": "auto_approve", "reasons": [], "warnings": payload["warnings"], "at": rs.now()}
+            run.data["approval"] = {"path": "auto", "hash": current, "verdict_confidence": verdict.confidence if verdict else None, "reasons": [],
+                                    "warnings": payload["warnings"], "at": rs.now()}
             rs.transition(run, "auto_approve")
         drv._persist(run, "decide")
-        emit(name, "headless.decided", {"decision": decision.value, "reasons": [x["code"] for x in payload["reasons"]]})
+        emit(name, "headless.decided", {"decision": decision.value, "reasons": [x["code"] for x in payload["reasons"]], "warnings": [x["code"] for x in payload["warnings"]]})
         if decision.value == "auto_approve":
             kick(run)
             payload["phase"] = rs.load(name).phase
@@ -113,13 +115,6 @@ def cmd_escalate(args: argparse.Namespace) -> int:
         drv._persist(run, "escalated")
         emit(name, "headless.escalated", {"reason": args.reason})
         return report(args, {"ok": True, "outcome": "needs_review", "path": rel(run.folder / "escalation.md")}, EXIT_NEEDS_REVIEW, "[REVIEW] escalated")
-
-
-def cmd_acceptance_hashes(args: argparse.Namespace) -> int:
-    policy: dict[str, Any] = rp.load_policy()
-    payload: dict[str, Any] = {"ok": True, "policy_hash": rp.policy_hash(policy), "skill_hash": rp.skill_hash(), "engine_hash": rp.engine_hash()}
-    return report(args, payload, EXIT_OK, "\n".join(f"{k}: {v}" for k, v in payload.items() if k.endswith("hash")))
-
 
 
 def cmd_approve(args: argparse.Namespace) -> int:

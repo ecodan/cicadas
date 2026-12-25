@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import review_policy as rp
 from headless_support import FakeAgent, intake, run_cli, write_verdict
 from test_headless_approval import ApprovalTest
 
@@ -135,11 +134,3 @@ class TestEvalFixtures(ApprovalTest):
                 self.assertTrue(lab["must_cover"], lab["id"])
         cats = {lab["build_type_preset"] for lab in labels}
         self.assertTrue({"initiative", "tweak", "bug", "auto"} <= cats)
-
-    def test_reference_policy_acceptance_valid_if_present(self) -> None:
-        ref = EVAL_ROOT / "reference-policy.json"
-        if not ref.exists():
-            self.skipTest("no acceptance recorded yet")
-        policy = json.loads(ref.read_text())
-        ok, why = rp.acceptance_valid(policy)
-        self.assertTrue(ok, why)
