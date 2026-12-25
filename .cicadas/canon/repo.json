@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
   "scan_version": 1,
-  "generated_at": "2026-12-24T21:14:17.099588+00:00",
+  "generated_at": "2026-12-25T22:24:48.398299+00:00",
   "repo_mode": "normal-repo",
   "scan": {
     "tree_path": "repo-tree.jsonl",
     "context_path": "repo-context.md",
-    "repo_file_count": 233,
-    "meaningful_file_count": 59,
-    "estimated_loc": 7320,
-    "source_file_count": 44,
+    "repo_file_count": 66,
+    "meaningful_file_count": 60,
+    "estimated_loc": 7887,
+    "source_file_count": 45,
     "code_file_count": 1,
-    "test_file_count": 43,
+    "test_file_count": 44,
     "documentation_file_count": 7,
-    "generated_or_local_file_count": 173,
+    "generated_or_local_file_count": 5,
     "config_file_count": 4,
     "unknown_file_count": 4,
-    "estimated_code_loc": 6359,
-    "estimated_documentation_loc": 903,
-    "top_level_entries": 7,
+    "estimated_code_loc": 6888,
+    "estimated_documentation_loc": 941,
+    "top_level_entries": 4,
     "dominant_languages": [
       "python",
       "shell"
@@ -26,7 +26,7 @@
     "dominant_repository_languages": [
       "python",
       "markdown",
-      "xml"
+      "shell"
     ],
     "build_systems": [
       "hatch",
@@ -60,15 +60,15 @@
     "topology_class": "normal-repo",
     "confidence": "medium",
     "heuristic_scores": {
-      "meaningful_file_count": 59,
-      "estimated_loc": 7320,
-      "source_file_count": 44,
+      "meaningful_file_count": 60,
+      "estimated_loc": 7887,
+      "source_file_count": 45,
       "code_file_count": 1,
-      "test_file_count": 43,
+      "test_file_count": 44,
       "documentation_file_count": 7,
-      "generated_or_local_file_count": 173,
-      "estimated_code_loc": 6359,
-      "estimated_documentation_loc": 903,
+      "generated_or_local_file_count": 5,
+      "estimated_code_loc": 6888,
+      "estimated_documentation_loc": 941,
       "declared_module_count": 1,
       "major_code_zone_count": 1,
       "test_surface_count": 1,
@@ -80,7 +80,7 @@
     "evidence": [
       {
         "signal": "scale_floor",
-        "observation": "Detected 44 source/test files and 6359 estimated code LoC (with 7 documentation files, 903 documentation LoC, and 173 generated/local files), giving a scale floor of `normal-repo`.",
+        "observation": "Detected 45 source/test files and 6888 estimated code LoC (with 7 documentation files, 941 documentation LoC, and 5 generated/local files), giving a scale floor of `normal-repo`.",
         "weight": "high"
       },
       {
@@ -95,7 +95,7 @@
       }
     ],
     "ambiguous_with": [],
-    "decision_note": "Auto-classified from build-first structural scan of cicadas."
+    "decision_note": "Auto-classified from build-first structural scan of wt-final."
   },
   "canon_plan": {
     "strategy": "flat",

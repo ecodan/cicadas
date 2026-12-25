@@ -28,6 +28,7 @@ scripts/check.py: detect module overlap conflicts across active branches
 scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list
 scripts/open_pr.py: open PR via gh/glab/Bitbucket/fallback; blocks on BLOCK verdict
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
+scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal
 scripts/signal.py: broadcast breaking change to peer branches
 scripts/update_index.py: append completed-work entry to index.json
 scripts/archive.py: deregister and expire active specs on initiative completion
@@ -51,7 +52,7 @@ tests/test_templates.py: regression checks for the front matter contract and com
 
 ## Global install
 
-`pipx install git+https://github.com/ecodan/cicadas` gives a `cicadas` command; `cicadas install-skill --agent all` installs the skill into each agent's user-level folder (stamped copies, `--update`, `--uninstall`). `install.sh` remains for per-project installs.
+`pipx install git+https://github.com/ecodan/cicadas` gives a `cicadas` command; `cicadas install-skill --agent all` installs the skill into each vendor-confirmed harness's user-level folder (stamped copies, `--update`, `--uninstall`); `--agent NAME` also reaches experimental harnesses, `--project` installs into the repo, `--detect`/`--doctor` are read-only. All agent names and paths live in `scripts/harness_registry.py` (supported = vendor docs read; else experimental). `install.sh` remains for per-project installs and keeps its own agent list.
 
 ## Conventions
 
