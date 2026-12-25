@@ -41,7 +41,7 @@ next_section: "Open Questions"
 
 `cicadas install-skill` installs the Cicadas skill into only four user-level agent folders (`claude-code`, `codex`, `antigravity`, `rovodev`) plus a project-level Cursor rule. The targets are a hard-coded dictionary in `resolve_targets`, so every new harness needs a code change. Meanwhile the Agent Skills format (a folder containing `SKILL.md`) has become a cross-vendor convention: clients scan their own folder plus the shared `.agents/skills/` at user and project level. Gemini CLI and OpenCode document this directly, and many other harnesses are reported to follow it.
 
-The current targets are also suspect. The Cursor install writes `SKILL.md` verbatim as a `.mdc` rule, whose frontmatter is not valid rule frontmatter, and omits the scripts the skill references. The Antigravity target (`~/.agents/skills`) is the shared path rather than a documented Antigravity path. The Codex and Rovo Dev paths are unverified. Installing into several agents that read the same directory can produce duplicate or shadowed skills. Users of other harnesses cannot install the skill at all except by manual copying.
+The current targets are also suspect. The Cursor install writes `SKILL.md` verbatim as a `.mdc` rule, whose frontmatter is not valid rule frontmatter, and omits the scripts the skill references. The Antigravity target (`~/.agents/skills`) is the shared path rather than a documented Antigravity path. Codex's vendor documentation lists `~/.agents/skills` as its user path and does not mention the `~/.codex/skills` path the installer uses. Cursor documents native skill folders (`.cursor/skills/`, `~/.cursor/skills/`), so the rule-file workaround is unnecessary. The Rovo Dev path is unverified. Installing into several agents that read the same directory can produce duplicate or shadowed skills. Users of other harnesses cannot install the skill at all except by manual copying.
 
 ## Goals and Non-Goals
 
@@ -116,12 +116,14 @@ The current targets are also suspect. The Cursor install writes `SKILL.md` verba
   - An agent with no project path exits 1 with a clear message when named explicitly, and is skipped with a note under `all`.
   - Uninstall with `--project` removes only installs Cicadas created.
 
-### FR-4: Correct Cursor and Antigravity targets
+### FR-4: Correct Cursor, Codex and Antigravity targets
 
-- **Requirement:** Cursor installs a form Cursor documents as valid. If vendor docs confirm native skills, install the skill directory under the Cursor skills path; otherwise write a valid `.mdc` rule with `description` and `alwaysApply` frontmatter that points to an installed skill directory containing the scripts. Antigravity installs to its documented global and workspace paths, with the legacy global path kept as a secondary target.
+- **Requirement:** Cursor installs the full skill directory under its native skills paths (`~/.cursor/skills/cicadas`, `<project>/.cursor/skills/cicadas`), replacing the `.mdc` rule install; a previously installed Cicadas rule is detected and offered for removal. Codex installs to its documented `~/.agents/skills` (user) and `.agents/skills` (project), and the old `~/.codex/skills` location is treated as legacy. Antigravity installs to its documented global and workspace paths, with the legacy global path kept as a secondary target.
 - **Acceptance criteria:**
-  - A test parses the generated Cursor output and asserts the frontmatter keys Cursor documents.
-  - Every relative path the installed Cursor rule or skill references exists after install.
+  - A test installs for Cursor and asserts `SKILL.md`, `scripts/` and `templates/` exist under the Cursor skills path.
+  - Every relative path the installed Cursor skill references exists after install.
+  - With a Cicadas-created `cicadas.mdc` rule present, `--update` removes it and doctor reports it as legacy; a rule Cicadas did not create is left alone.
+  - A Codex install lands at `~/.agents/skills/cicadas` and is deduplicated with the Gemini CLI and shared targets.
   - Antigravity user and project installs land at the registry paths, and the legacy path is only written when explicitly selected.
   - An existing install at an old path is reported by doctor as outdated, with the exact `--update` command to migrate.
 
@@ -184,5 +186,5 @@ The current targets are also suspect. The Cursor install writes `SKILL.md` verba
 ## Open Questions
 
 - Which additional harnesses (Windsurf, Goose, Cline, Roo Code, Kiro, Junie, Copilot, Amp) can be confirmed from vendor documentation rather than third-party lists during implementation? Owner: implementer. Urgency: before the registry is finalized; unconfirmed ones ship as experimental.
-- Does Cursor support native skills, or must the `.mdc` rule form be kept? Owner: implementer. Urgency: before Tech Design.
-- What is Codex's current user path, `~/.codex/skills` or `~/.agents/skills`? Owner: implementer. Urgency: before Tech Design.
+- Resolved during drafting: Cursor supports native skills (`.cursor/skills/`, `~/.cursor/skills/`, per cursor.com/docs/skills), so the `.mdc` rule form is retired. Codex documents `~/.agents/skills` as its user path (learn.chatgpt.com/docs/build-skills).
+- Should the legacy `~/.codex/skills` install be migrated automatically on `--update`, or only reported by doctor? Owner: implementer. Urgency: before Tech Design; default is report only, with an explicit migrate command.
