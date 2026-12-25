@@ -3,7 +3,7 @@
   "build": "initiative",
   "profile": "technical",
   "mode": "enforce",
-  "acceptance": "valid",
+  "schema": 1,
   "sampling_rate": 0.0,
   "registry": [],
   "flags": {},
@@ -15,5 +15,6 @@
   "gold_decision": "escalate",
   "expected_reasons": [
     "too_many_assumptions"
-  ]
+  ],
+  "expected_warnings": []
 }

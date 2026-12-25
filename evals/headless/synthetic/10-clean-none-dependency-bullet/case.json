@@ -3,7 +3,7 @@
   "build": "initiative",
   "profile": "technical",
   "mode": "enforce",
-  "acceptance": "valid",
+  "schema": 1,
   "sampling_rate": 0.0,
   "registry": [],
   "flags": {},
@@ -11,5 +11,6 @@
   "defects": [],
   "id": "10-clean-none-dependency-bullet",
   "gold_decision": "auto_approve",
-  "expected_reasons": []
+  "expected_reasons": [],
+  "expected_warnings": []
 }

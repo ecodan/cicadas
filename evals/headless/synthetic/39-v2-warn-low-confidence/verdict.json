@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "@HASH@",
+  "verdict": "PASS",
+  "confidence": 0.7,
+  "reviewer": "synthetic",
+  "findings": [],
+  "files_read": [
+    "technical-brief.md",
+    "operator-experience.md",
+    "tech-design.md",
+    "approach.md",
+    "tasks.md"
+  ]
+}

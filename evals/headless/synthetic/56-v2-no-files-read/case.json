@@ -1,0 +1,20 @@
+{
+  "slug": "v2-no-files-read",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "unread_document"
+  ],
+  "id": "56-v2-no-files-read",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "unread_document"
+  ],
+  "expected_warnings": []
+}

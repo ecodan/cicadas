@@ -1,0 +1,20 @@
+{
+  "slug": "v2-stale-verdict",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "stale",
+  "defects": [
+    "stale_verdict"
+  ],
+  "id": "53-v2-stale-verdict",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "stale_verdict"
+  ],
+  "expected_warnings": []
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "v2-warn-assumptions-and-build-dependency",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "41-v2-warn-assumptions-and-build-dependency",
+  "gold_decision": "auto_approve",
+  "expected_reasons": [],
+  "expected_warnings": [
+    "too_many_assumptions",
+    "build_dependency"
+  ]
+}

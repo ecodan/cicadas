@@ -3,7 +3,7 @@
   "build": "initiative",
   "profile": "technical",
   "mode": "enforce",
-  "acceptance": "valid",
+  "schema": 1,
   "sampling_rate": 0.0,
   "registry": [],
   "flags": {
@@ -13,9 +13,10 @@
   "defects": [
     "intake"
   ],
-  "id": "34-blocked-intake",
+  "id": "66-blocked-intake",
   "gold_decision": "blocked",
   "expected_reasons": [
     "intake_incomplete"
-  ]
+  ],
+  "expected_warnings": []
 }

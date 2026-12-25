@@ -1,0 +1,28 @@
+{
+  "slug": "v2-module-overlap",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [
+    {
+      "name": "feat/other",
+      "initiative": "other-work",
+      "modules": [
+        "src/tasktracker/cli.py"
+      ]
+    }
+  ],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "module_overlap"
+  ],
+  "id": "50-v2-module-overlap",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "module_overlap"
+  ],
+  "expected_warnings": []
+}

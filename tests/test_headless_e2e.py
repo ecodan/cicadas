@@ -112,7 +112,7 @@ class TestEvalFixtures(ApprovalTest):
             self.assertEqual(r.returncode, 0, r.stderr[-400:])
             got = json.loads(json.loads((self._last / "response.json").read_text())["result"]["output"])
             meta = json.loads((case_dir / "case.json").read_text())
-            if got["decision"] != meta["gold_decision"] or any(x not in got["reasons"] for x in meta["expected_reasons"]):
+            if got["decision"] != meta["gold_decision"] or any(x not in got["reasons"] for x in meta["expected_reasons"]) or got.get("warnings", []) != meta.get("expected_warnings", []):
                 out.append(f"{case_dir.name}: {got['decision']} {got['reasons']} want {meta['gold_decision']} {meta['expected_reasons']}")
         self.assertEqual(out, [])
 

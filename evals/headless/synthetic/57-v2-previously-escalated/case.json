@@ -1,0 +1,22 @@
+{
+  "slug": "v2-previously-escalated",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "escalated_once": true
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "previously_escalated"
+  ],
+  "id": "57-v2-previously-escalated",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "previously_escalated"
+  ],
+  "expected_warnings": []
+}

@@ -1,0 +1,16 @@
+{
+  "slug": "v2-clean-bug",
+  "build": "bug",
+  "profile": null,
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "36-v2-clean-bug",
+  "gold_decision": "auto_approve",
+  "expected_reasons": [],
+  "expected_warnings": []
+}

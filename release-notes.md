@@ -1,5 +1,16 @@
 # Release Notes
 
+## Unreleased
+
+**Changed: headless mode now auto-approves clean runs by default.** The default policy is `enforce` (schema 2), shipped in the package, so `headless decide` needs no setup and no eval-earned acceptance record.
+- **Hard triggers always escalate (exit 10):** protected path, migration, new runtime dependency, suspected directive, module overlap, reviewer `BLOCK`, unresolved consistency findings, a stale or missing verdict, a required document the reviewer did not read (`unread_document`, from the new optional `files_read` in `spec-review.json`), a changed source, a previously escalated run, and random sampling (5%).
+- **Soft signals warn:** reviewer confidence, assumptions, build-time dependencies, partitions and tasks are recorded as warnings (`verify --json`, `escalation.md`, the `status` Headless line) and escalate only past a per-build-type extreme limit (a tweak is far stricter than an initiative). Dependencies in `decisions.md` may start with `build-time:` or `runtime:`; no prefix means runtime.
+- **New:** `cicadas headless policy show [--build-type T] | init --profile default|escalate_all [--force] | set KEY VALUE`.
+- **Removed:** the runtime acceptance mechanism (`acceptance` block, `acceptance_thresholds`, policy/skill/engine hashes, `headless acceptance-hashes`). Policy files that still contain those keys load and ignore them. The spec-set hash that binds a verdict and approval to the reviewed documents is unchanged.
+- **Compatibility:** a schema 1 policy file keeps its legacy thresholds and its own `mode` (default `escalate_all`). Behavior change: a schema 1 `enforce` file with a missing or stale acceptance block used to escalate with `acceptance_missing_or_stale`; it now auto-approves a clean run.
+- The shipped default has **no protected paths**; set `protected_paths` for sensitive areas.
+- **Evals are a maintainer release gate** (`evals/headless/release_bar.py`: 0 wrong, planted and directive auto-approvals, 0 outcome mismatches, Eval 1 F1 >= 0.8). Results for this change are in `evals/headless/reports/full8.md`: Eval 2 passes on 66 cases; Eval 1 F1 is 0.84 but the bar is **not met** because scenario `19-auto-overdue-count` ends blocked, which it also does on the pre-change code. See the report before releasing.
+
 ## v1.3.0
 
 **Added: global install.** Cicadas is now a Python package with a `cicadas` console command.

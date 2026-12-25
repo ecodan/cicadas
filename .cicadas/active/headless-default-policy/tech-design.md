@@ -388,3 +388,9 @@ class TestDefaultPolicy(CicadasTest):
 - `verify --json` now includes `reasons` (with `kind`) and `warnings` in every outcome. There is no `status --json`; the `cicadas status` Headless line appends `, N warnings` instead.
 - Tests are in `tests/test_headless_policy_cli.py` (separate from the engine tests in `tests/test_headless_policy.py`).
 
+## Implementation Notes (partition feat/evals-docs)
+
+- `evals/headless/release_bar.py` reads a report JSON (`reports/<label>.json`, written by `run_evals.py`) and exits 1 unless the bar is met. `--write-acceptance` and the acceptance record are gone from `run_evals.py`.
+- Eval 2 grew from 35 to 66 cases: the schema 1 regression cases (minus the removed acceptance case) plus 32 schema 2 cases (`v2-*`) covering every hard code, warn-only soft signals and extreme breaches. Eval 1 runs under the schema 2 default policy. The threshold values in `default-policy.json` were kept as provisional; `reports/thresholds.md` records the evidence.
+- Result of the release run (`reports/full8.md`): Eval 2 passes; Eval 1 F1 0.84 with one outcome mismatch (`19-auto-overdue-count`, blocked, also blocked on the pre-change code). The release bar is not met until that scenario or its gold label is resolved.
+

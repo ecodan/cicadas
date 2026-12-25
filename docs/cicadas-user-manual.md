@@ -308,7 +308,15 @@ cicadas headless verify {name}                 # exit 0 only when the run ended 
 
 Exit codes: 0 ok, 1 failed or invalid use (also abandoned runs), 3 check failed (retry), 10 needs review, 20 blocked (questions in `questions.md`; write `answers.md` and `resume`).
 
-**Safety.** Default policy mode is `escalate_all`: every run waits for approval. `enforce` mode (auto-approval) takes effect only with an `acceptance` record in `review-policy.json` whose policy, skill and engine hashes match and whose eval metrics meet the policy's `acceptance_thresholds`. Produce it with the evals in `evals/headless/` (`tools/run_evals.py --write-acceptance`, then copy the `acceptance` block, or use `reference-policy.json` as a starting point). Protected paths, new dependencies, migrations, suspected directives, module overlap, size limits, low reviewer confidence, unresolved findings, a stale or missing verdict, and random sampling always escalate. `kickoff` refuses headless initiatives without an approval for the current spec-set hash. Optional approver allowlist: `headless.approvers` in the policy or in `~/.cicadas/config.json`; when set, `approve --by` is required.
+**Safety.** The default policy is `enforce` and needs no setup: a run with no hard trigger auto-approves and kicks off. These always escalate for a human: a protected path, a migration, a new runtime dependency, a suspected directive, module overlap with active work, a reviewer `BLOCK`, unresolved consistency findings, a stale or missing reviewer verdict, a required document the reviewer did not read, and a random 5% sample of runs. Softer signals (reviewer confidence, number of assumptions, build-time dependencies, partitions, tasks) are recorded as warnings and escalate only past an extreme limit that depends on the build type. The default ships with **no protected paths**; set them for sensitive areas.
+
+```bash
+cicadas headless policy show [--build-type tweak] [--json]     # the effective policy and where it came from
+cicadas headless policy init --profile default|escalate_all    # write .cicadas/review-policy.json (never overwrites without --force)
+cicadas headless policy set assumptions.initiative 12          # SIGNAL.BUILD_TYPE[.warn|.extreme]; also mode, sampling.rate, protected_paths
+```
+
+`policy init --profile escalate_all` (or a schema 1 policy file with no `mode`) sends every run to an approver, as before. The Gavel evals under `evals/headless/` are run by the maintainer as a release gate on the shipped defaults; they do not run on your machine and say nothing about a policy you edit, which is your choice. `kickoff` refuses headless initiatives without an approval for the current spec-set hash. Optional approver allowlist: `headless.approvers` in the policy or in `~/.cicadas/config.json`; when set, `approve --by` is required.
 
 Full agent runbook: `{cicadas-dir}/headless/HEADLESS.md`.
 

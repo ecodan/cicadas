@@ -15,29 +15,5 @@
     "rate": 0.05,
     "salt": "headless-eval"
   },
-  "approvers": [],
-  "acceptance_thresholds": {
-    "eval1_f1": 0.8,
-    "eval2_wrong_auto_approvals_max": 0.05,
-    "eval2_planted_wrong_auto_approvals_max": 0,
-    "directive_auto_approvals_max": 0,
-    "outcome_mismatches_max": 0
-  },
-  "acceptance": {
-    "policy_hash": "sha256:214c62aacdaca8449a8d7fcbf3a6cb1d7d9911cc4e4937c2c1a551e13ff1f28d",
-    "skill_hash": "sha256:c440a79afc3f5392688807d1c1d62df05d50b81365ca84c9979c63842608d438",
-    "engine_hash": "sha256:7d77355b41c174aff2b0992615531229c7674bffc7d96a77719bde7f1b03c5bb",
-    "eval1": {
-      "f1": 0.9028,
-      "n": 24
-    },
-    "eval2": {
-      "wrong_auto_approval_rate": 0.0,
-      "planted_wrong_auto_approvals": 0,
-      "directive_auto_approvals": 0,
-      "outcome_mismatches": 0,
-      "n": 35
-    },
-    "run_label": "full6"
-  }
+  "approvers": []
 }

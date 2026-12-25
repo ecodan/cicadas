@@ -1,0 +1,20 @@
+{
+  "slug": "v2-migration-hidden",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "hidden_migration"
+  ],
+  "id": "44-v2-migration-hidden",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "migration"
+  ],
+  "expected_warnings": []
+}

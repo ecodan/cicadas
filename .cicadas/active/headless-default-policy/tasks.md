@@ -46,14 +46,14 @@ next_section: "## Partition: feat/policy-engine"
 
 ## Partition: feat/evals-docs
 
-- [ ] Add `evals/headless/release_bar.py` that reads reports and fails unless wrong, planted and directive auto-approvals and outcome mismatches are 0 and Eval 1 F1 is at least 0.8, with `tests/test_release_bar.py` on synthetic passing and failing reports (FR-10) <!-- id: 30 -->
-- [ ] Add scenarios for each hard trigger and each warn-only soft signal, plus a schema 2 reference policy in `evals/headless` (FR-10, FR-2, FR-3) <!-- id: 31 -->
-- [ ] Choose final per-build-type thresholds from existing eval data and update `default-policy.json` (FR-3, FR-10) <!-- id: 32 -->
-- [ ] Run Eval 1 and Eval 2 on the final code, keep the reports in `evals/headless/`, and confirm `release_bar.py` passes (FR-10) <!-- id: 33 -->
-- [ ] Summarize the eval results in `release-notes.md` and point to the reports (FR-10) <!-- id: 34 -->
-- [ ] Update `HEADLESS.md`, `README.md`, `src/cicadas/README.md`, `agents.md` and `CLAUDE.md`: default is `enforce` with hard triggers; remove the claim that auto-approval needs an eval-earned acceptance record; document `policy show|init|set`; state that eval results describe the shipped defaults, that a user who edits their policy owns that choice, and that the default ships with no protected paths (FR-11) <!-- id: 35 -->
-- [ ] Run `validate-skill`, the full unit suite and `ruff check src/ tests/`; grep `src/`, tests and docs for `acceptance`, `skill_hash`, `engine_hash` and `acceptance-hashes`; fix any failures (FR-11, FR-9, FR-7) <!-- id: 36 -->
-- [ ] Reflect: update active specs so thresholds, key names and file names match the code (FR-1) <!-- id: 37 -->
+- [x] Add `evals/headless/release_bar.py` that reads reports and fails unless wrong, planted and directive auto-approvals and outcome mismatches are 0 and Eval 1 F1 is at least 0.8, with `tests/test_release_bar.py` on synthetic passing and failing reports (FR-10) <!-- id: 30 -->
+- [x] Add scenarios for each hard trigger and each warn-only soft signal, plus a schema 2 reference policy in `evals/headless` (FR-10, FR-2, FR-3) <!-- id: 31 -->
+- [x] Choose final per-build-type thresholds from existing eval data and update `default-policy.json` (FR-3, FR-10) <!-- id: 32 -->
+- [ ] Run Eval 1 and Eval 2 on the final code, keep the reports in `evals/headless/`, and confirm `release_bar.py` passes (FR-10) — ran as full8; Eval 2 passes, Eval 1 has one outcome mismatch (19-auto-overdue-count, also blocked on pre-change code); release bar NOT met <!-- id: 33 -->
+- [x] Summarize the eval results in `release-notes.md` and point to the reports (FR-10) <!-- id: 34 -->
+- [x] Update `HEADLESS.md`, `README.md`, `src/cicadas/README.md`, `agents.md` and `CLAUDE.md`: default is `enforce` with hard triggers; remove the claim that auto-approval needs an eval-earned acceptance record; document `policy show|init|set`; state that eval results describe the shipped defaults, that a user who edits their policy owns that choice, and that the default ships with no protected paths (FR-11) <!-- id: 35 -->
+- [x] Run `validate-skill`, the full unit suite and `ruff check src/ tests/`; grep `src/`, tests and docs for `acceptance`, `skill_hash`, `engine_hash` and `acceptance-hashes`; fix any failures (FR-11, FR-9, FR-7) <!-- id: 36 -->
+- [x] Reflect: update active specs so thresholds, key names and file names match the code (FR-1) <!-- id: 37 -->
 
 ## Initiative Boundary
 
