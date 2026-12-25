@@ -91,7 +91,7 @@ next_section: "Accessibility and Readability"
 ### Flow 5: Migrate off a corrected location
 
 1. After upgrading, doctor reports `legacy: ~/.codex/skills/cicadas (created by Cicadas 1.3.2; Codex now reads ~/.agents/skills)` and `legacy: .cursor/rules/cicadas.mdc`.
-2. The operator runs the printed command, for example `cicadas install-skill --agent codex --update`, then `cicadas install-skill --agent codex,cursor --uninstall --legacy`.
+2. The operator runs the printed command, for example `cicadas install-skill --agent codex,cursor`, then `cicadas install-skill --agent codex,cursor --uninstall --legacy`.
 3. Doctor reports `current` for the new paths and nothing legacy.
 
 **Alternate path:** The legacy path holds something Cicadas did not create: it is listed as `foreign` and never modified.

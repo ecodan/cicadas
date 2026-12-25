@@ -336,13 +336,13 @@ class InstallSkillTest(CicadasTest):
 
 1. **Registry and its tests** *(blocking)* — `harness_registry.py` with entries, status and sources, and `test_harness_registry.py` (unique names and aliases, supported entries have source and date, no two supported entries share a name with another's alias).
 2. **Path verification pass** *(blocking for supported status)* — Check each entry against its vendor page and record the URL and date; downgrade to experimental anything that cannot be confirmed. Claude Code, Codex, Gemini CLI, OpenCode, Cursor and Antigravity first.
-3. **Resolution and grouping** *(depends on 1)* — Rewrite `resolve_targets` around the registry; add `group_targets`; project scope for all agents; `all` and `detected` selection.
+3. **Resolution and grouping** *(depends on 1)* — Rewrite `resolve_targets` around the registry; add `group_targets`; project scope for all agents; `all` selection (the `detected` selector arrives with step 5).
 4. **Install, update and uninstall on grouped targets** *(depends on 3)* — Reuse `install_dir`; hash once; Cursor skill directory; legacy rule recognition.
-5. **Detect and doctor** *(depends on 3, parallel with 4)* — Read-only modes, shadow detection, legacy findings, `--strict`.
+5. **Detect and doctor** *(depends on 4)* — Read-only modes, the `detected` selector, shadow detection, legacy findings, `--strict`.
 6. **Tests per target and mode** *(parallel with 3 to 5)* — Per-agent user and project installs, dedupe, experimental skipping, detect with stub executables, doctor states, legacy removal ownership, backward-compatible stamps and JSON keys.
 7. **Docs and release notes** *(depends on 2 to 5)* — Supported-harness table checked against the registry by a test; migration notes for Codex, Cursor and Antigravity.
 
-**Parallel work opportunities:** Steps 4 and 5 touch different functions and can proceed in parallel after step 3; the vendor verification in step 2 can run alongside step 1.
+**Parallel work opportunities:** The vendor verification in step 2 can run alongside step 1, and tests (step 6) can be written alongside each step. Steps 3 to 5 all edit `install_skill.py`, so the approach serializes them as separate partitions.
 
 **Known implementation risks:**
 - Antigravity documents more than one global path across product versions; confirm against the current official page before marking it supported, and keep the other as legacy or secondary.

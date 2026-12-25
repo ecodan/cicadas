@@ -2,11 +2,32 @@
   "approval": null,
   "build_type": "initiative",
   "commit": true,
-  "decision": null,
-  "escalated_once": false,
+  "decision": {
+    "at": "2026-12-25T05:47:17Z",
+    "reasons": [
+      {
+        "code": "unresolved_findings",
+        "detail": "4 unresolved consistency findings"
+      },
+      {
+        "code": "migration",
+        "detail": "requires a migration"
+      },
+      {
+        "code": "missing_verdict",
+        "detail": "no spec-review.json"
+      },
+      {
+        "code": "policy_escalate_all",
+        "detail": "policy mode is escalate_all"
+      }
+    ],
+    "value": "escalate"
+  },
+  "escalated_once": true,
   "failure": null,
   "feedback_rounds": [],
-  "frozen_hash": null,
+  "frozen_hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
   "history": [
     {
       "at": "2026-12-24T23:46:26Z",
@@ -17,6 +38,11 @@
       "at": "2026-12-25T00:16:51Z",
       "event": "plan_done",
       "phase": "drafted"
+    },
+    {
+      "at": "2026-12-25T05:47:17Z",
+      "event": "escalate",
+      "phase": "needs_review"
     }
   ],
   "initiative_profile": "technical",
@@ -28,7 +54,7 @@
   "max_check_attempts": 3,
   "name": "multi-harness-support",
   "outcome": null,
-  "phase": "drafted",
+  "phase": "needs_review",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -46,7 +72,7 @@
     "references": [],
     "sha256": "sha256:dabf3bbc426fc3e881f7dade757fbaf376a66ce20639ead6b01641d52f2244e8"
   },
-  "spec_set_hash": "sha256:af0ce69b39d3f1e6f508bd3a9f122446f3b4621805d5cd94b373fbdd1c787ac8",
+  "spec_set_hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
   "step": {
     "attempts": 0,
     "id": "drafting_complete",

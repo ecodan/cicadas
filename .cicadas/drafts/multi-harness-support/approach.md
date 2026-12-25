@@ -61,7 +61,7 @@ library
 
 ### Partition 2: Install resolution and grouping → `feat/install-resolution`
 **Modules**: `src/cicadas/scripts/install_skill.py`, `src/cicadas/scripts/command_registry.py`, `tests/test_install_skill.py`
-**Scope**: Rewrite `resolve_targets` around the registry; add `group_targets`; support `all` and `detected` selectors (with `detected` backed by a minimal read-only detection helper shared later with `--detect`); project scope for every agent with a project directory; Cursor as a native skill directory; Codex at the documented path; `Target` and `Result` gain `agents`, `scope`, `status`; compute the tree hash once per run; update `command_registry.py` help text. Keep flags, exit codes and stamp format compatible.
+**Scope**: Rewrite `resolve_targets` around the registry; add `group_targets`; support the `all` selector (supported entries only); project scope for every agent with a project directory; Cursor as a native skill directory; Codex at the documented path; `Target` and `Result` gain `agents`, `scope`, `status`; compute the tree hash once per run; update `command_registry.py` help text. Keep flags, exit codes and stamp format compatible.
 **Dependencies**: Requires Partition 1
 
 #### Artifact Type
@@ -83,7 +83,7 @@ cli
 
 #### Implementation Steps
 1. Add `Target.agents`, `scope`, `status` and keep `agent` as a property.
-2. Implement selection (names, aliases, `all`, `detected`) and path expansion with env and cwd parameters.
+2. Implement selection (names, aliases, `all`) and path expansion with env and cwd parameters.
 3. Implement `group_targets` and route install, update, uninstall and dry-run through grouped targets.
 4. Remove the cursor-rule install path from install (keep a rule-recognition helper for Partition 3).
 5. Hash the source tree once per run.
@@ -111,7 +111,7 @@ cli
 - [ ] `--agent detected` with nothing detected exits 0, writes nothing, and prints the no-harness note.
 
 #### Implementation Steps
-1. Implement `detect_harnesses` (directories under HOME, executables on the env PATH) and wire `--detect` and `detected`.
+1. Implement `detect_harnesses` (directories under HOME, executables on the env PATH) and wire `--detect` and the `detected` selector.
 2. Implement `diagnose` and the `Finding` record, including shadow detection through each harness's `reads_user` and `reads_project`.
 3. Add `--doctor`, `--strict`, `--legacy` and the exit-code rules.
 4. Add read-only and ownership tests, including the foreign-file cases.
