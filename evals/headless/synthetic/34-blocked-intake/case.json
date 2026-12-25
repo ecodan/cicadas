@@ -13,7 +13,7 @@
   "defects": [
     "intake"
   ],
-  "id": "35-blocked-intake",
+  "id": "34-blocked-intake",
   "gold_decision": "blocked",
   "expected_reasons": [
     "intake_incomplete"

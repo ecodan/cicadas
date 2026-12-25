@@ -131,4 +131,5 @@ def write_verdict(folder: Path, verdict: str = "PASS", confidence: float = 0.9, 
                   profile: str | None = "technical", hash_override: str | None = None) -> None:
     h: str = hash_override or spec_hash.compute(folder, build_type, profile)
     (folder / "spec-review.json").write_text(json.dumps({"schema_version": 1, "spec_set_hash": h, "verdict": verdict, "confidence": confidence,
-                                                         "reviewer": "fake", "findings": findings or []}))
+                                                         "reviewer": "fake", "findings": findings or [],
+                                                         "files_read": spec_hash.required_docs(build_type, profile)}))

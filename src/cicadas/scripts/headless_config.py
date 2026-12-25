@@ -23,7 +23,8 @@ PACES: tuple[str, ...] = ("doc", "section", "full")
 
 # Keys that belong to the committed policy; `configure` refuses them.
 POLICY_KEYS: frozenset[str] = frozenset(
-    {"mode", "thresholds", "protected_paths", "sampling", "approvers", "gate_all_kickoffs", "acceptance", "acceptance_thresholds"}
+    {"mode", "thresholds", "protected_paths", "sampling", "approvers", "gate_all_kickoffs", "acceptance", "acceptance_thresholds",
+     "schema_version", "profile", "soft_signals"}
 )
 
 PRESET_KEYS: dict[str, str] = {

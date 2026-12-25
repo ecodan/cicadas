@@ -1,8 +1,0 @@
-{
-  "schema_version": 1,
-  "spec_set_hash": "@HASH@",
-  "verdict": "PASS",
-  "confidence": 0.93,
-  "reviewer": "synthetic",
-  "findings": []
-}

@@ -79,7 +79,6 @@ CASES: list[dict[str, Any]] = [
     case("defect-previously-escalated", "escalate", reasons=("previously_escalated",), defects=("previously_escalated",), flags={"escalated_once": True}),
     case("defect-source-changed", "escalate", reasons=("source_changed",), defects=("source_changed",), flags={"source_changed": True}),
     case("defect-sampled", "escalate", reasons=("sampled",), defects=("sampled",), sampling_rate=1.0),
-    case("defect-acceptance-stale", "escalate", reasons=("acceptance_missing_or_stale",), defects=("acceptance",), acceptance="stale"),
     case("defect-escalate-all-mode", "escalate", reasons=("policy_escalate_all",), defects=("mode",), mode="escalate_all"),
     case("defect-tweak-protected", "escalate", reasons=("protected_path",), defects=("protected_path",), build="tweak", profile=None, flags={"tweak_text": "Change `src/tasktracker/billing/invoice.py` rounding."}),
     case("defect-bug-hidden-migration", "escalate", reasons=("migration",), defects=("hidden_migration",), build="bug", profile=None, verdict="PASS_WITH_NOTES", findings=[finding("migration", "advisory", "fix needs data rewrite")]),

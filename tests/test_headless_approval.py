@@ -5,11 +5,9 @@ import io
 import json
 import os
 from contextlib import redirect_stdout
-from pathlib import Path
 from typing import Any
 
 import kickoff
-import review_policy as rp
 import run_state as rs
 from headless_support import FakeAgent, run_cli, write_verdict
 from test_headless_driver import DriverTest
@@ -23,17 +21,19 @@ class ApprovalTest(DriverTest):
 
     def escalate(self) -> None:
         self.drafted()
+        self.write_escalate_all_policy()
         self.assertEqual(run_cli("decide", self.name)[0], 10)
 
     def registry(self) -> dict[str, Any]:
         return json.loads((self.cicadas_dir / "registry.json").read_text())
 
     def write_enforce_policy(self) -> None:
-        p = rp.load_policy(Path("/nonexistent"))
-        p.update(mode="enforce", sampling={"rate": 0, "salt": "s"})
-        p["acceptance"] = {"policy_hash": rp.policy_hash(p), "skill_hash": rp.skill_hash(), "engine_hash": rp.engine_hash(),
-                           "eval1": {"f1": 0.9}, "eval2": {"wrong_auto_approval_rate": 0, "planted_wrong_auto_approvals": 0, "directive_auto_approvals": 0, "outcome_mismatches": 0}}
-        (self.cicadas_dir / "review-policy.json").write_text(json.dumps(p))
+        """A schema 2 project policy: the packaged default with sampling off, so a clean run auto-approves."""
+        (self.cicadas_dir / "review-policy.json").write_text(json.dumps({"schema_version": 2, "sampling": {"rate": 0, "salt": "s"}}))
+
+    def write_escalate_all_policy(self) -> None:
+        """A schema 1 project policy in escalate_all mode: every run waits for a human."""
+        (self.cicadas_dir / "review-policy.json").write_text(json.dumps({"schema_version": 1, "mode": "escalate_all"}))
 
 
 class TestKickoffGate(ApprovalTest):
@@ -187,7 +187,7 @@ class TestApproveResume(ApprovalTest):
 
 
 class TestAutoPath(ApprovalTest):
-    def test_enforce_with_acceptance_auto_approves_and_kicks_off(self) -> None:
+    def test_enforce_default_auto_approves_and_kicks_off(self) -> None:
         self.drafted()
         self.write_enforce_policy()
         code, res = run_cli("decide", self.name)
@@ -195,12 +195,11 @@ class TestAutoPath(ApprovalTest):
         self.assertEqual(self.run_json()["approval"]["path"], "auto")
         self.assertEqual(run_cli("verify", self.name)[0], 0)
 
-    def test_enforce_stale_acceptance_after_skill_change(self) -> None:
+    def test_stale_acceptance_keys_are_ignored(self) -> None:
+        """Policy files written before runtime acceptance was removed still load and behave like files without the keys."""
         self.drafted()
-        self.write_enforce_policy()
-        pol = json.loads((self.cicadas_dir / "review-policy.json").read_text())
-        pol["acceptance"]["skill_hash"] = "sha256:old"
-        (self.cicadas_dir / "review-policy.json").write_text(json.dumps(pol))
+        (self.cicadas_dir / "review-policy.json").write_text(json.dumps({
+            "schema_version": 2, "sampling": {"rate": 0, "salt": "s"}, "acceptance_thresholds": {"eval1_f1": 0.99},
+            "acceptance": {"policy_hash": "sha256:old", "skill_hash": "sha256:old", "engine_hash": "sha256:old"}}))
         code, res = run_cli("decide", self.name)
-        self.assertEqual(code, 10)
-        self.assertIn("acceptance_missing_or_stale", [r["code"] for r in res["reasons"]])
+        self.assertEqual((code, res["decision"]), (0, "auto_approve"))

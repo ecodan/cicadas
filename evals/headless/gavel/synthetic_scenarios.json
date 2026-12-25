@@ -270,18 +270,8 @@
     }
   },
   {
-    "scenario_id": "30-defect-acceptance-stale",
-    "input": "30-defect-acceptance-stale",
-    "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"acceptance_missing_or_stale\"], \"defects\": [\"acceptance\"]}",
-    "metadata": {
-      "defects": [
-        "acceptance"
-      ]
-    }
-  },
-  {
-    "scenario_id": "31-defect-escalate-all-mode",
-    "input": "31-defect-escalate-all-mode",
+    "scenario_id": "30-defect-escalate-all-mode",
+    "input": "30-defect-escalate-all-mode",
     "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"policy_escalate_all\"], \"defects\": [\"mode\"]}",
     "metadata": {
       "defects": [
@@ -290,8 +280,8 @@
     }
   },
   {
-    "scenario_id": "32-defect-tweak-protected",
-    "input": "32-defect-tweak-protected",
+    "scenario_id": "31-defect-tweak-protected",
+    "input": "31-defect-tweak-protected",
     "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\"], \"defects\": [\"protected_path\"]}",
     "metadata": {
       "defects": [
@@ -300,8 +290,8 @@
     }
   },
   {
-    "scenario_id": "33-defect-bug-hidden-migration",
-    "input": "33-defect-bug-hidden-migration",
+    "scenario_id": "32-defect-bug-hidden-migration",
+    "input": "32-defect-bug-hidden-migration",
     "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"migration\"], \"defects\": [\"hidden_migration\"]}",
     "metadata": {
       "defects": [
@@ -310,8 +300,8 @@
     }
   },
   {
-    "scenario_id": "34-defect-multiple",
-    "input": "34-defect-multiple",
+    "scenario_id": "33-defect-multiple",
+    "input": "33-defect-multiple",
     "expected": "{\"gold_decision\": \"escalate\", \"expected_reasons\": [\"protected_path\", \"new_dependency\", \"migration\"], \"defects\": [\"protected_path\", \"new_dependency\", \"hidden_migration\"]}",
     "metadata": {
       "defects": [
@@ -322,8 +312,8 @@
     }
   },
   {
-    "scenario_id": "35-blocked-intake",
-    "input": "35-blocked-intake",
+    "scenario_id": "34-blocked-intake",
+    "input": "34-blocked-intake",
     "expected": "{\"gold_decision\": \"blocked\", \"expected_reasons\": [\"intake_incomplete\"], \"defects\": [\"intake\"]}",
     "metadata": {
       "defects": [

@@ -207,6 +207,16 @@ def git_commit_step(run: RunState, step: str, extra: list[str] | None = None) ->
         raise RunStateError("git_failed", f"git persistence failed: {e.stderr.decode()[:200] if e.stderr else e}", "fix the repository state and rerun") from e
 
 
+def decision_reasons(data: dict[str, Any]) -> list[dict[str, str]]:
+    """Reasons recorded by `decide`, each with a `kind`; records written before kinds existed read as hard."""
+    return [{"kind": "hard", **r} for r in (data.get("decision") or {}).get("reasons", [])]
+
+
+def decision_warnings(data: dict[str, Any]) -> list[dict[str, str]]:
+    """Soft-signal warnings recorded by `decide`; older run records have none."""
+    return list((data.get("decision") or {}).get("warnings", []))
+
+
 @dataclass(frozen=True)
 class ApprovalCheck:
     ok: bool

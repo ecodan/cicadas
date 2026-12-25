@@ -227,7 +227,7 @@ Run record additions: `warnings` (list of reason objects with `kind: soft`) and 
 |-------|--------|-------------------|
 | Policy file | New schema 2; schema 1 loads over legacy defaults unchanged; `acceptance` and `acceptance_thresholds` keys ignored in any schema | No |
 | Reviewer verdict `spec-review.json` | Optional `files_read` list | No |
-| `Facts` | Add `runtime_dependencies`, `build_dependencies`, `build_type`, `profile` | No |
+| `Facts` | Add `runtime_dependencies`, `build_dependencies`, `build_type`, `doc_profile` (renamed from `profile` so it is not confused with the policy file's `profile`; `new_dependencies` stays as every new dependency) | No |
 | `Decision` | Add `warnings` list; `Reason` gains `kind` | No |
 | `decisions.md` dependency lines | Optional `build-time:` / `runtime:` prefix | No |
 
@@ -279,7 +279,7 @@ def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_da
            spec_set_hash: str) -> Decision: ...
 ```
 
-`decide` drops its former `acceptance` parameter. It reads `facts.build_type` and `facts.profile` to select thresholds and required documents.
+`decide` drops its former `acceptance` parameter. It reads `facts.build_type` and `facts.doc_profile` to select thresholds and required documents.
 
 ### Backward Compatibility
 
@@ -370,3 +370,12 @@ class TestDefaultPolicy(CicadasTest):
 **Known implementation risks:**
 - Threshold values chosen without enough data: derive from existing eval runs first, then confirm in the re-run against the zero bar.
 - Late behavior-bearing changes after the final eval run: treat any such change as requiring a re-run before release; this is a maintainer process rule, not a runtime check.
+
+## Implementation Notes (partition feat/policy-engine)
+
+- `load_policy` is schema-selected (`packaged_default()`, `is_current_schema()`); `acceptance` and `acceptance_thresholds` keys are popped on load.
+- `decide` has a schema 2 soft-signal path (`_decide_soft`, `_thresholds`) and the legacy hard-threshold path for schema 1. `unread_document` is produced by `_unread`; a schema 1 verdict with no `files_read` is still accepted.
+- Dependency classes come from `classify_dependency`; `collect_facts` takes `doc_profile`.
+- `run_state.decision_reasons` and `decision_warnings` read the persisted decision; absent `kind` reads as hard and absent `warnings` as empty. `escalation.md` gains a Warnings section.
+- The `acceptance-hashes` subcommand was removed here, not in the CLI partition, because its functions were deleted. The eval tooling (`eval_policy`) now writes a schema 1 policy and ignores `acceptance`; the `defect-acceptance-stale` synthetic case was dropped. The evals partition finishes the rest.
+- The default `soft_signals` numbers are the provisional values in `default-policy.json` (tweak and bug lower than initiative); task 32 finalizes them.
