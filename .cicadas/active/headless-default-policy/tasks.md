@@ -38,11 +38,11 @@ next_section: "## Partition: feat/policy-engine"
 
 ## Partition: feat/policy-cli
 
-- [ ] Create `headless_policy.py` with `show [--build-type T]` returning profile, source, mode, soft signals, `protected_paths` and sampling with `--json`, printing the no-protected-paths notice in text output when the list is empty, and no acceptance fields (FR-6) <!-- id: 11 -->
-- [ ] Implement `init --profile default|escalate_all` with refusal to overwrite without `--force` and an atomic write (FR-6) <!-- id: 12 -->
-- [ ] Implement `set KEY VALUE` for `mode`, `sampling.rate` and `SIGNAL.BUILD_TYPE[.warn|.extreme]` with validation, unchanged file on error, and no acceptance reporting (FR-6, FR-8) <!-- id: 13 -->
-- [ ] Dispatch `policy` from `headless.py`, remove the `acceptance-hashes` subcommand, and show `warnings` and `reasons` in `status` and `verify` output (FR-3, FR-6, FR-7) <!-- id: 14 -->
-- [ ] Add `tests/test_headless_policy.py` on real temp projects covering success, `show --build-type`, the notice, exit 1 cases, byte-identical files after failures, and `acceptance-hashes` rejected (FR-6, FR-7) <!-- id: 15 -->
+- [x] Create `headless_policy.py` with `show [--build-type T]` returning profile, source, mode, soft signals, `protected_paths` and sampling with `--json`, printing the no-protected-paths notice in text output when the list is empty, and no acceptance fields (FR-6) <!-- id: 11 -->
+- [x] Implement `init --profile default|escalate_all` with refusal to overwrite without `--force` and an atomic write (FR-6) <!-- id: 12 -->
+- [x] Implement `set KEY VALUE` for `mode`, `sampling.rate` and `SIGNAL.BUILD_TYPE[.warn|.extreme]` with validation, unchanged file on error, and no acceptance reporting (FR-6, FR-8) <!-- id: 13 -->
+- [x] Dispatch `policy` from `headless.py`, remove the `acceptance-hashes` subcommand, and show `warnings` and `reasons` in `status` and `verify` output (FR-3, FR-6, FR-7) <!-- id: 14 -->
+- [x] Add `tests/test_headless_policy.py` on real temp projects covering success, `show --build-type`, the notice, exit 1 cases, byte-identical files after failures, and `acceptance-hashes` rejected (FR-6, FR-7) <!-- id: 15 -->
 
 ## Partition: feat/evals-docs
 

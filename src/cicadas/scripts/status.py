@@ -31,7 +31,9 @@ def _headless_line(cicadas_dir: Path, initiative: str) -> str | None:
         if path.exists():
             try:
                 data: dict = json.loads(path.read_text())
-                return f"Headless: {data.get('phase', '?')} ({data.get('outcome') or 'in progress'})"
+                line: str = f"Headless: {data.get('phase', '?')} ({data.get('outcome') or 'in progress'})"
+                n_warn: int = len((data.get("decision") or {}).get("warnings") or [])
+                return line + (f", {n_warn} warning{'s' if n_warn != 1 else ''}" if n_warn else "")
             except (OSError, ValueError):
                 return "Headless: unreadable run.json"
     return None

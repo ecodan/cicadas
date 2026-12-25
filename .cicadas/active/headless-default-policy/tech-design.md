@@ -379,3 +379,12 @@ class TestDefaultPolicy(CicadasTest):
 - `run_state.decision_reasons` and `decision_warnings` read the persisted decision; absent `kind` reads as hard and absent `warnings` as empty. `escalation.md` gains a Warnings section.
 - The `acceptance-hashes` subcommand was removed here, not in the CLI partition, because its functions were deleted. The eval tooling (`eval_policy`) now writes a schema 1 policy and ignores `acceptance`; the `defect-acceptance-stale` synthetic case was dropped. The evals partition finishes the rest.
 - The default `soft_signals` numbers are the provisional values in `default-policy.json` (tweak and bug lower than initiative); task 32 finalizes them.
+
+## Implementation Notes (partition feat/policy-cli)
+
+- `headless_policy.py` holds `show`, `init` and `set`; `headless.py` dispatches `policy` with a nested subparser. Writes are atomic (temp file then `os.replace`) and `set` validates the whole result before writing.
+- `set` also accepts `protected_paths` (comma-separated globs, empty clears it), because the default ships with none and the `show` notice points there. It refuses a schema 1 file (`policy_schema_1`) and checks that `warn` and `extreme` stay ordered (`invalid_value`).
+- `init --profile escalate_all` writes the full default document with `mode: escalate_all`, so it stays a schema 2 file that `set` can edit.
+- `verify --json` now includes `reasons` (with `kind`) and `warnings` in every outcome. There is no `status --json`; the `cicadas status` Headless line appends `, N warnings` instead.
+- Tests are in `tests/test_headless_policy_cli.py` (separate from the engine tests in `tests/test_headless_policy.py`).
+
