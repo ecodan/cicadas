@@ -2,3 +2,5 @@
 {"timestamp":"2026-12-26T19:07:40.723029+00:00","type":"headless.started","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"run_id":"2026-12-26T19:07:40Z-3001","build_type":"initiative"}}
 {"timestamp":"2026-12-26T19:09:54.369172+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"intake","ok":true}}
 {"timestamp":"2026-12-26T19:09:54.377800+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:technical-brief.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T19:09:54.827226+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:technical-brief.md","ok":true}}
+{"timestamp":"2026-12-26T19:09:54.837958+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
