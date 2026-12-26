@@ -2,7 +2,7 @@
   "pr_boundaries": {
     "specs": false,
     "initiatives": true,
-    "features": true,
+    "features": false,
     "tasks": false
   },
   "steps": [

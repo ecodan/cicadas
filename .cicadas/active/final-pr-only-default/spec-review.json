@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:3d024e2bc72ecf0a33343856a4d32cebeca39fd17df60539e998ce4e16f7fde0",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.92,
+  "reviewer": "claude-opus-5-6",
+  "files_read": [
+    ".cicadas/drafts/final-pr-only-default/requirements.md",
+    ".cicadas/drafts/final-pr-only-default/tweaklet.md",
+    ".cicadas/drafts/final-pr-only-default/decisions.md",
+    ".cicadas/drafts/final-pr-only-default/lifecycle.json",
+    ".cicadas/drafts/final-pr-only-default/emergence-config.json",
+    "src/cicadas/emergence/spec-review.md",
+    "src/cicadas/rubrics/tweaklet.md",
+    "src/cicadas/rubrics/decisions.md",
+    "src/cicadas/scripts/create_lifecycle.py",
+    "src/cicadas/templates/lifecycle-default.json",
+    "src/cicadas/templates/lifecycle-schema.md",
+    "src/cicadas/templates/tasks.md",
+    "src/cicadas/emergence/start-flow.md",
+    "src/cicadas/emergence/clarify.md",
+    "src/cicadas/emergence/approach.md",
+    "src/cicadas/emergence/tasks.md",
+    "src/cicadas/emergence/tweak.md",
+    "src/cicadas/scripts/tutorial.py",
+    "src/cicadas/scripts/status.py",
+    "src/cicadas/SKILL.md",
+    "tests/test_create_lifecycle.py",
+    "tests/test_cli.py",
+    "tests/test_templates.py",
+    "tests/test_tutorial.py",
+    "release-notes.md"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tweaklet.covers-source",
+      "file": "tweaklet.md",
+      "message": "The planned tests do not cover the no-flag command line. The defaults test calls create_lifecycle() directly, but argparse has its own default=True for --pr-features and always passes it explicitly, so missing that one edit would leave `create-lifecycle NAME` writing features: true with both planned tests passing. The source's done-when names that command. Add a no-flag CLI assertion (features false, no opens_pr on complete_feature); the _run_cli helper in tests/test_cli.py already runs the command, since create_lifecycle.py has no importable main()."
+    },
+    {
+      "id": "F2",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tweaklet.covers-source",
+      "file": "tweaklet.md",
+      "message": "src/cicadas/scripts/tutorial.py is not named. Its MOCK_OPEN_PR shows `Opening PR: feat/partition-1 -> initiative/my-project` in the step whose text says the agent opens a PR from the initiative branch to main. This contradicts the step's own text and shows the old feature-PR flow. The catch-all search in task 12 covers `skill and docs` text and may miss a script string; name it, or record it as out of scope."
+    },
+    {
+      "id": "F3",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "tweaklet.covers-source",
+      "file": "tweaklet.md",
+      "message": "The approach.md bullet labels option 2 the default but does not say to remove the existing default label from option 3, which appears twice: the prompt line `(default, team workflow)` and the command line `Option 3 (full, default)`. The clarify.md bullet does say this for [F]. Without it two options could both read as default."
+    }
+  ]
+}

@@ -18,8 +18,11 @@ class TestCreateLifecycle(CicadasTest):
         self.assertEqual(data["initiative"], "my-init")
         self.assertFalse(data["pr_boundaries"]["specs"])
         self.assertTrue(data["pr_boundaries"]["initiatives"])
-        self.assertTrue(data["pr_boundaries"]["features"])
+        self.assertFalse(data["pr_boundaries"]["features"])
         self.assertFalse(data["pr_boundaries"]["tasks"])
+        steps = {s["id"]: s for s in data["steps"]}
+        self.assertNotIn("opens_pr", steps["complete_feature"])
+        self.assertTrue(steps["complete_initiative"]["opens_pr"])
         self.assertIsInstance(data["steps"], list)
         self.assertGreater(len(data["steps"]), 0)
 
