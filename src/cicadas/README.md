@@ -58,7 +58,7 @@ When starting an initiative, tweak, or bug, the agent runs the **standard start 
 The skill now defines explicit `Branch Reset`, `Phase Reset`, and `Partition Reset` rules. These rules tell the agent to prefer approved file-backed state over prior conversation, reload front matter and indexed sections first, and opportunistically clear or compact conversational context when the host supports it.
 
 ### 2. Kickoff
-Promote drafts to `active`, register the initiative, and create the `initiative/{name}` branch without switching the main worktree. By default Cicadas now continues in the current workspace; create a linked worktree only when `.cicadas/config.json` enables initiative worktrees or when kickoff is run with `--worktree`.
+Promote drafts to `active`, register the initiative, and create the `initiative/{name}` branch without switching the main worktree. By default Cicadas now continues in the current workspace; create a linked worktree only when `.cicadas/config.json` enables initiative worktrees or when kickoff is run with `--worktree`. Headless runs are the exception: with commits enabled they always work in their own worktree. `status` shows each worktree's owner, state and age.
 
 ### 3. Execution (The Inner Loop)
 - **Start Feature**: Create a registered feature branch for a partition.

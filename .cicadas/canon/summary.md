@@ -35,6 +35,8 @@ scripts/archive.py: deregister and expire active specs on initiative completion
 scripts/abort.py: context-aware rollback for any branch type
 scripts/history.py: generate HTML timeline from archive + index; includes token summaries
 scripts/tokens.py: append-only token usage log API (init_log, append_entry, load_log)
+scripts/worktrees.py: worktree owner records in the shared git directory; default_ref and has_landed, used by status, cleanup-worktree and branch
+scripts/headless_workspace.py: creates the headless run's worktree and copies older runs into it
 scripts/utils.py: shared utilities (root detection, git helpers, JSON I/O, worktree ops, emit() non-fatal event emitter, ANSI color constants, hints_enabled(), print_hint() 66-char box, print_tutorial_banner(), print_tutorial_checkmark())
 scripts/tutorial.py: interactive 7-step tutorial; invoked by `cicadas tutorial` or `init.py --tutorial`; each step prints banner + concept + agent prompt + explanatory text + checkmark + pause; completion screen shows Quick Reference cheatsheet
 scripts/emit_event.py: append typed event to events.jsonl with fcntl.flock; CLI: --initiative, --type, --data
@@ -49,6 +51,8 @@ tests/test_templates.py: regression checks for the front matter contract and com
 ## Headless mode
 
 `cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide`, fail-closed kickoff approval gate. The shipped default policy is `enforce` (`src/cicadas/headless/default-policy.json`, schema 2): hard triggers always escalate (protected path, migration, runtime dependency, suspected directive, module overlap, reviewer block, unresolved findings, stale or missing verdict, unread document, 5% sampling); soft signals (assumptions, confidence, build dependencies, partitions, tasks) warn and escalate only past an extreme limit. Tune it with `cicadas headless policy show|init|set`; a schema 1 policy file keeps the old `escalate_all` behavior. No acceptance record or hash check runs at runtime. Exit codes 0/1/3/10/20. Advisory maintainer evals in `evals/headless/` (any harness or model); runbook in `src/cicadas/headless/HEADLESS.md`.
+
+A commit-enabled run works in its own linked worktree on `initiative/{name}`, leaving the caller's checkout unchanged; module overlap is checked across every worktree.
 
 ## Global install
 
