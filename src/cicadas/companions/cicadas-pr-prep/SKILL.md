@@ -58,7 +58,7 @@ If the project can write an LCOV or Cobertura report, make one on the current co
   "risks": [{"where": "client.py:40", "why": "retries a non-idempotent call", "breaks": "a file is stored twice"}],
   "items": {
     "ac-1": {"status": "pass", "evidence": "test_upload.py::test_retry covers it"},
-    "reflect": {"status": "pass", "evidence": "tech-design.md lists the new option"},
+    "reflect": {"status": "pass", "evidence": "tech-design.md A1 records the new option"},
     "docs": {"status": "n/a", "evidence": "no user-visible change"},
     "qa": {"status": "not-run", "evidence": "no QA pass was done"}
   }
@@ -67,7 +67,7 @@ If the project can write an LCOV or Cobertura report, make one on the current co
 
 - `status` is `pass`, `fail`, `not-run` or `n/a`. Say where you looked. A guess is `not-run`.
 - `ac-N`: one acceptance criterion each. Do not judge them as a group.
-- `reflect`: the specs describe the code as it is now.
+- `reflect`: a change to what was asked for, or to a design decision, is recorded as an amendment (`cicadas amend NAME --check` passes), and no spec misleads a partition that is not built yet. Specs do not have to match the finished code.
 - `docs`: documentation and release notes match the change.
 - `qa`: the result of a QA pass someone did. Do not invent one.
 - `gates`: only `n/a`, only for a project that has no checks at all.
@@ -89,6 +89,8 @@ Write `.pr-prep/{branch}/description.md`. The repository's own template wins. Lo
 | large | anything bigger | add **Out of scope** and **How to try it** (commands that work); offer the reviewer page |
 
 A change to dependencies, CI, migrations, authentication or secrets is treated one size up. `verdict --size` overrides the choice.
+
+For an initiative, add the output of `cicadas report NAME --changes` at every size: how many requirements were met, how independent the check was, and each difference from the request. Do not shorten or reword it.
 
 Use plain sentences. No praise, no retelling of the diff. Say what is not done. Check that quoted text holds no secrets.
 

@@ -971,6 +971,38 @@ class TestSizeAndSavedResults(PrepTest):
         self.assertIn("No gate was observed", blockers)
         self.assertIn("older than the code", notes)
 
+    def final_check(self, *records: dict) -> tuple[str, str]:
+        """Blockers and notes on an initiative branch whose checks.jsonl holds these requirement reviews."""
+        head: str = self.git("rev-parse", "HEAD")
+        lines = [json.dumps({"commit": head, "type": "review", "kind": "requirements", **r}) for r in records]
+        self.commit_file(".cicadas/active/alpha/checks.jsonl", "\n".join(lines) + "\n")
+        out = self.prep("check")
+        return self.levels(out, "block"), self.levels(out, "note")
+
+    def test_unmet_requirement_blocks_an_initiative(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.start_initiative()
+        self.assertIn("No final check against the original request", self.levels(self.prep("check"), "note"))
+        met = {"id": "FR-1", "result": "met", "evidence": "a test"}
+        unmet = {"id": "FR-2", "result": "not met", "evidence": "no filter"}
+        listed = {"verdict": "block", "by": "separate", "requirements": [met, unmet]}
+        for later in ([], [{"type": "skip", "reason": "no time"}], [{"verdict": "pass", "by": "separate", "met": 2, "of": 2}]):
+            with self.subTest(later=later):
+                blockers, notes = self.final_check(listed, *later)
+                self.assertIn("Requirement not met: FR-2 (no filter)", blockers)
+                self.assertNotIn("FR-1", blockers)
+                self.assertNotIn("same agent", notes)
+        blockers, notes = self.final_check(listed, {"verdict": "pass", "by": "self", "requirements": [met]})
+        self.assertNotIn("Requirement not met", blockers)
+        self.assertIn("final check was done by the same agent that built it", notes)
+        self.commit_file("late.py", "y = 1\n")
+        self.assertIn("final check is older than the code", self.levels(self.prep("check"), "note"))
+
+    def test_feature_branch_is_not_asked_for_a_final_check(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.reviewed_feature()
+        self.assertNotIn("final check", self.levels(self.prep("check"), "note"))
+
     def verdict_on_main(self) -> tuple[str, str, str]:
         out = self.prep("verdict", "--base", "main")
         return out["result"], "\n".join(out["blockers"]), "\n".join(out["notes"])

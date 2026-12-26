@@ -7,7 +7,7 @@ Cicadas is a sustainable **spec-driven development** methodology designed for hi
 1.  **Disposable Active Specs**: PRDs, Tech Designs, and Task lists are "active" only during development. Once code is merged, they expire.
 2.  **Code is Truth**: Documentation is reverse-engineered (synthesized) from the code, not maintained manually in parallel.
 3.  **Partitioned Work**: Complex initiatives are sliced into independent, registered feature branches to minimize conflicts.
-4.  **Continuous Reflection**: "Reflect" operations keep specs in sync with code reality during the inner loop of development.
+4.  **Specs Travel One Way**: Specs steer work that is not built yet and are never rewritten to match finished code. A change to what was asked for is recorded as an amendment next to the original wording.
 
 ---
 
@@ -64,11 +64,14 @@ Promote drafts to `active`, register the initiative, and create the `initiative/
 ### 3. Execution (The Inner Loop)
 - **Start Feature**: Create a registered feature branch for a partition.
 - **Implement Task**: Work on ephemeral task branches.
-- **Reflect**: Periodically update active specs to match code changes, including refreshing front matter metadata so the compact context entrypoints stay authoritative.
-- **Code Review** (optional): After Reflect, run *"Code review"* to evaluate the diff against specs, security, correctness, and quality. Writes `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python {cicadas-dir}/scripts/cicadas.py open-pr ...` reads the verdict and blocks on `BLOCK`. Check verdict anytime via `python {cicadas-dir}/scripts/cicadas.py review ...`.
+- **Reflect**: When a partition finishes or changes course, correct only what unfinished partitions rely on.
+- **Amend**: Kickoff saves the approved wording in `original/`. Record a change to it with `cicadas amend`; `amend {name} --check` finds a spec that was reworded silently.
+- **Code Review** (optional): Run *"Code review"* to evaluate the diff against specs, security, correctness, and quality. Writes `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python {cicadas-dir}/scripts/cicadas.py open-pr ...` reads the verdict and blocks on `BLOCK`. Check verdict anytime via `python {cicadas-dir}/scripts/cicadas.py review ...`.
 - **Signal**: Broadcast breaking changes to other active branches.
 
 ### 4. Completion & Synthesis
+First a reviewer, ideally a different model with a fresh context, compares the code with the original request (`emergence/final-check.md`). The build report and the PR list every difference.
+
 Canon synthesis and archive happen on the initiative branch before the PR, so one PR to `main` carries code, canon, and archive and no follow-up commit is needed. Feature and initiative worktrees are then removed with `cleanup-worktree` (dry-run by default; only merged, pushed, clean worktrees, and `git branch -d` never `-D`); `archive --type initiative` does this for its features and `status` flags stale worktrees. Before the PR, the agent updates Canon from the code and active specs (including `canon/summary.md` — a 300–500 token agent-optimized snapshot used for context injection at branch start), then archives the specs on the branch. `normal-repo` keeps the broad synthesis flow; `large-repo` and `mega-repo` use targeted reconcile over touched slices plus selective orientation refresh.
 
 ## Verification
@@ -109,6 +112,8 @@ Focused regression tests also cover initialization rerun preservation, safe synt
 | **Abort** | "Abort" |
 | **Project History** | "Project history" or "Generate history" |
 | **Record a check** | `cicadas record tests\|qa\|review\|skip\|pr {name}` |
+| **Amend a spec** | `cicadas amend {name} --doc D ...`, `cicadas amend {name} --check` |
+| **Changes from the request** | `cicadas report {name} --changes` |
 | **Build Report** | "Build report {name}" (`cicadas report {name}`) |
 | **Create Skill** | "Create skill {name}" or "Build a skill for X" |
 | **Edit Skill** | "Edit skill {name}" |

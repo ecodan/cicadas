@@ -240,12 +240,12 @@ def main(args: argparse.Namespace | None = None) -> int:  # noqa: ARG001
         title="Implement a partition",
         concept=[
             "Your agent implements one partition (feature branch) at a time.",
-            "It creates task branches, writes code, runs Reflect to keep specs",
-            "current, and marks tasks complete as it goes.",
+            "It creates task branches, writes code, marks tasks complete as it",
+            "goes, and passes changes of course on to later partitions.",
         ],
         agent_prompt="Implement partition 1",
         mock_output=MOCK_BUILD,
-        checkmark_msg="Partition tasks implemented and specs updated",
+        checkmark_msg="Partition tasks implemented",
     )
 
     # ── Step 5a: Code review ───────────────────────────────────────────────

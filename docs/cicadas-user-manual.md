@@ -100,8 +100,10 @@ Cicadas uses a two-layer branching hierarchy to manage concurrent work and ensur
 | **Drafts** | Staging area for new requirements before work starts (`.cicadas/drafts/`). |
 | **Active Specs** | The living requirements driving current work (`.cicadas/active/`). |
 | **Approach** | The strategy doc where you define the **Initiative** and its **Partitions**. |
-| **Reflect** | Keeping active specs in sync with code *during* development. |
-| **Code Review** | Optional agent operation run after Reflect, before opening a PR or merging. Evaluates the diff against active specs, security patterns, correctness bugs, and code quality. Writes a structured `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python src/cicadas/scripts/cicadas.py open-pr ...` reads this verdict and blocks on `BLOCK`. |
+| **Reflect** | Passing a change of course on to partitions that are not built yet. Specs are never rewritten to match finished code. |
+| **Amendment** | A recorded change to an approved spec: the original wording stays, and an entry says what changed, why, and who approved it (`cicadas amend`). |
+| **Final Check** | Before the PR, a reviewer (ideally a different model with a fresh context) compares the code with your original request. The report and the PR list every difference. |
+| **Code Review** | Optional agent operation run before opening a PR or merging. Evaluates the diff against active specs, security patterns, correctness bugs, and code quality. Writes a structured `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python src/cicadas/scripts/cicadas.py open-pr ...` reads this verdict and blocks on `BLOCK`. |
 | **Signal** | Broadcasting breaking changes to other peer branches. |
 | **Synthesis** | Updating Canon on the initiative branch at the end of an initiative, before the PR. Full for normal repos; targeted reconcile for large/mega repos. |
 | **Lifecycle** | Per-initiative `lifecycle.json` (in drafts/active) defines PR boundaries (specs, initiatives, features, tasks) and an ordered step list. Created during Approach (for example, `python src/cicadas/scripts/cicadas.py create-lifecycle {name}`). |
@@ -138,7 +140,7 @@ To keep long-running agent work from bloating context, the five core initiative 
 - `depends_on`: upstream specs or artifacts this document relies on
 - `index`: stable section labels pointing to the detailed headings inside the file
 
-This lets the agent restart from approved file state instead of dragging full drafting conversations forward. Clarify refreshes this front matter as sections are approved, and Reflect refreshes it again when implementation changes the plan.
+This lets the agent restart from approved file state instead of dragging full drafting conversations forward. Clarify refreshes this front matter as sections are approved, and Reflect corrects it when a change of course affects unfinished partitions.
 
 ## Reset Boundaries
 
@@ -247,7 +249,7 @@ Hints are automatically suppressed when stdout is not a TTY (e.g., piped output,
     - **Start Feature**: *"Implement partition [partition-name]."* (Forks from Initiative Branch).
       - Parallel `feat/` partitions still create linked worktrees by default.
       - Lightweight `fix/`, `tweak/`, and `skill/` branches now stay in the current workspace unless config or `--worktree` opts into a worktree.
-    - **Reflect**: The Agent keeps specs current as you build, including refreshing spec front matter so compact context stays accurate.
+    - **Reflect**: When a partition finishes or changes course, the Agent corrects what the remaining partitions rely on. If the work departs from what you approved, it records an amendment.
     - **Code Review** (optional): *"Code review"* — the Agent evaluates the diff against specs, security, correctness, and code quality and writes `review.md` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict.
     - **Complete Feature**: *"Code review and complete partition"* — merges back to the Initiative Branch.
 8.  **Complete Initiative**: *"Complete the initiative."*

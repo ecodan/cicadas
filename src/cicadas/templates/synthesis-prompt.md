@@ -3,7 +3,7 @@ You are an expert technical writer and software architect. Your task is to updat
 
 **Inputs:**
 1.  **Codebase on the initiative branch**: The source code of the project with all feature branches merged (the code that will land on `main`).
-2.  **Active Specs**: Documentation from the `active/` directory for this initiative (PRDs, specs, tasks) describing the recently completed work.
+2.  **Active Specs**: Documentation from the `active/` directory for this initiative (PRDs, specs, tasks) that the work started from. They are not updated to match the code. A block between `<!-- amended: An -->` tags was changed by the matching entry in the Amendments section; the latest entry applies.
 3.  **Existing Canon**: The current state of the documentation in `canon/`.
 4.  **Change Ledger**: The history of changes in `index.json`.
 5.  **Repo Metadata**: `canon/repo.json`, `canon/repo-tree.jsonl`, and `canon/repo-context.md` when present.
@@ -52,6 +52,8 @@ When `Reconcile Scope.mode == "targeted"`:
 ### Step 4: Extract Key Decisions
 
 From the active specs, identify and embed **Key Decisions** into the relevant canon files. These are architectural choices, trade-offs, and design rationale that should be preserved even after the specs expire.
+
+**The code wins.** Before you record a decision, confirm that the code follows it. Leave out a decision the code contradicts, and use the latest amendment instead of the text it replaces.
 
 **Guidelines:**
 -   **Never Hallucinate**: If you do not have sufficient evidence to populate a section, **do not guess or infer**. Leave this placeholder exactly: `> ⚠️ Insufficient context to complete this section. Please review and fill in manually.`
