@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from collect import builds, git, json_lines, pull_requests, read, record_files, transcripts_for
+from collect import builds, git, pull_requests, read, record_files, transcripts_for
 
 SHINGLE: int = 8
 FIELDS: tuple[str, ...] = ("title", "problem", "evidence", "change", "saving")
@@ -18,9 +18,11 @@ KINDS: tuple[str, ...] = ("tokens", "checks", "technique")
 STOPWORDS: frozenset[str] = frozenset({"that", "this", "with", "from", "into", "when", "should", "make", "more"})
 URL: re.Pattern[str] = re.compile(r"https?://\S+")
 EMAIL: re.Pattern[str] = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-ABSOLUTE: re.Pattern[str] = re.compile(r"(?<![\w.])(?:~|[A-Za-z]:)?[/\\](?:[\w.-]+[/\\])+[\w.-]*")
+ABSOLUTE: re.Pattern[str] = re.compile(r"(?<![\w.])(?:~/[\w.-]+(?:/[\w.-]+)*|(?:[A-Za-z]:)?[/\\](?:[\w.-]+[/\\])+[\w.-]*)")
 RELATIVE: re.Pattern[str] = re.compile(r"(?<![\w./-])\.?[\w-]+(?:/[\w.-]+)+")
-IDENTIFIER: re.Pattern[str] = re.compile(r"\b(?:[A-Za-z0-9]+_\w+|[a-z]+[A-Z]\w*|[A-Za-z_]\w+\.[A-Za-z_]\w+)\b")
+IDENTIFIER: re.Pattern[str] = re.compile(r"\b(?:[A-Za-z0-9]+_\w+|[a-z]+[A-Z]\w*|[A-Z][a-z0-9]+[A-Z]\w*|[A-Za-z_]\w+\.[A-Za-z_]\w+)\b|\b\w+\(\)")
+TICKET: re.Pattern[str] = re.compile(r"\b[A-Z]{2,}-\d+\b")
+OWN_PARTS: tuple[str, ...] = ("src/cicadas", "tools/tuner", "docs", "README.md")
 
 
 class Refused(ValueError):
@@ -39,9 +41,16 @@ def inside_git(path: Path) -> bool:
     return git(probe, "rev-parse", "--is-inside-work-tree") is not None
 
 
+def in_a_project(path: Path) -> bool:
+    """Inside a git work tree, or below a folder that holds Cicadas records."""
+    resolved: Path = path.resolve()
+    home: Path = Path.home().resolve()
+    return inside_git(resolved) or any((p / ".cicadas").is_dir() for p in (resolved, *resolved.parents) if p != home)
+
+
 def own_text(checkout: Path) -> str:
-    """Cicadas's own shipped text: words and identifiers found here are not private."""
-    tracked: list[str] = (git(checkout, "ls-files", "-z", "src/cicadas") or "").split("\0")
+    """Cicadas's own public text: words and identifiers found here are not private."""
+    tracked: list[str] = (git(checkout, "ls-files", "-z", *OWN_PARTS) or "").split("\0")
     return "\n".join(read(checkout / name, []) for name in tracked if name.endswith((".md", ".py", ".json")))
 
 
@@ -54,26 +63,42 @@ def vocabulary(checkout: Path) -> set[str]:
     return out
 
 
+def words_of(text: str) -> set[str]:
+    """Lower-cased words, with camelCase split and a plural s dropped, so near forms match."""
+    spread: str = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text) + " " + text
+    found: set[str] = set(re.findall(r"[a-z][a-z0-9]{2,}", spread.lower()))
+    return {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in found}
+
+
+def is_checkout(project: Path, checkout: Path) -> bool:
+    home: Path | None = main_checkout(checkout)
+    return home is not None and main_checkout(project) == home
+
+
+def identity_of(project: Path, level: int) -> set[str]:
+    """Folder, git identity and remote parts; history authors too from level 2."""
+    out: set[str] = {project.name}
+    out |= {v.strip() for k in ("user.name", "user.email") if (v := git(project, "config", k))}
+    for url in re.findall(r"^\S+\s+(\S+)", git(project, "remote", "-v") or "", flags=re.M):
+        out |= {part for part in re.split(r"[/:@]", re.sub(r"\.git$", "", url)) if part not in ("", "https", "http", "ssh", "git")}
+    if level >= 2:
+        out |= set((git(project, "log", "--all", "--format=%an%n%ae") or "").splitlines())
+    return out
+
+
 def private_names(projects: list[Path], level: int, checkout: Path) -> set[str]:
     identity: set[str] = set()
     work: set[str] = set()
-    home: Path | None = main_checkout(checkout)
     for project in projects:
-        if home is None or main_checkout(project) != home:
-            identity.add(project.name)
-            identity |= {v.strip() for k in ("user.name", "user.email") if (v := git(project, "config", k))}
-            for url in (
-                re.findall(r"url\s*=\s*(\S+)", git(project, "config", "--local", "--list") or "") + (git(project, "remote", "-v") or "").split()
-            ):
-                identity |= set(re.sub(r"\.git$", "", url).split(":")[-1].split("/")[-2:]) if "/" in url else set()
-        if level >= 2:
-            identity |= set((git(project, "log", "--all", "--format=%an%n%ae") or "").splitlines())
+        if not is_checkout(project, checkout):
+            identity |= identity_of(project, level)
         work |= {b["name"] for b in builds(project)}
         registry: str = read(project / ".cicadas" / "registry.json", []) if (project / ".cicadas" / "registry.json").exists() else "{}"
         data: dict = json.loads(registry or "{}")
         work |= set(data.get("initiatives", {}))
         work |= {part for branch in data.get("branches", {}) for part in (branch, branch.split("/", 1)[-1])}
-    return {n for n in identity if len(n) > 2} | {n for n in work - vocabulary(checkout) if len(n) > 2}
+    public: set[str] = {"github.com", "gitlab.com", "bitbucket.org", "origin", "upstream"}
+    return {n for n in identity - public if len(n) > 2} | {n for n in work - vocabulary(checkout) if len(n) > 2}
 
 
 def shingles(text: str) -> set[str]:
@@ -81,23 +106,25 @@ def shingles(text: str) -> set[str]:
     return {" ".join(tokens[i : i + SHINGLE]) for i in range(len(tokens) - SHINGLE + 1)}
 
 
-def corpus(projects: list[Path], level: int, transcripts: Path | None) -> set[str]:
-    """Every eight-word run in the material the reviewing agent could have read at this level."""
+def material(projects: list[Path], level: int, transcripts: Path | None) -> list[str]:
+    """Every text the reviewing agent could have read at this level; refuses if part of it cannot be read."""
     not_read: list[str] = []
-    out: set[str] = set()
+    out: list[str] = []
     for project in projects:
-        for path in record_files(project):
-            out |= shingles(read(path, not_read))
-        if level >= 2:
-            out |= shingles(git(project, "log", "--all", "--format=%B") or "")
-            for pull in pull_requests(project, []) or []:
-                out |= shingles(
-                    "\n".join([str(pull.get("body", ""))] + [str(c.get("body", "")) for c in pull.get("comments", []) + pull.get("reviews", [])])
-                )
+        out += [read(path, not_read) for path in record_files(project)]
+        out += [str(path.relative_to(project)) for path in record_files(project)]
+        if level >= 2 and git(project, "rev-parse", "--git-dir") is not None:
+            out.append(git(project, "log", "--all", "--format=%B") or "")
+            if git(project, "remote"):
+                pulls: list[dict] | None = pull_requests(project, not_read)
+                for pull in pulls or []:
+                    replies: list[dict] = pull.get("comments", []) + pull.get("reviews", [])
+                    out += [str(pull.get("body", ""))] + [str(c.get("body", "")) for c in replies]
     if level == 3 and transcripts:
-        for _, text in transcripts_for(projects, transcripts, not_read):
-            for line in json_lines(text):
-                out |= shingles("\n".join(_strings(line)))
+        matched: list[tuple[Path, str]] = list(transcripts_for(projects, transcripts, not_read))
+        if not matched:
+            raise Refused("no transcript mentions these projects, so their text cannot be checked; use a lower level")
+        out += [s for _, text in matched for s in _transcript_strings(text)]
     if not_read:
         raise Refused("cannot check against records that cannot be read: " + "; ".join(not_read))
     return out
@@ -110,9 +137,25 @@ def _strings(value: object) -> list[str]:
     return [s for item in items for s in _strings(item)]
 
 
+def _transcript_strings(text: str) -> list[str]:
+    """Strings of a transcript in any layout; the raw text of whatever is not JSON."""
+    try:
+        return _strings(json.loads(text))
+    except json.JSONDecodeError:
+        pass
+    out: list[str] = []
+    for line in text.splitlines():
+        try:
+            out += _strings(json.loads(line))
+        except json.JSONDecodeError:
+            out.append(line)
+    return out
+
+
 def text_problems(text: str, names: set[str], own: str, checkout: Path) -> list[str]:
     found: list[str] = [f"private name '{n}'" for n in sorted(names) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I)]
     found += [f"email address '{m}'" for m in EMAIL.findall(text)]
+    found += [f"ticket number '{m}'" for m in TICKET.findall(text)]
     if "`" in text or "~~~" in text:
         found.append("inline code or a code fence")
     bare: str = EMAIL.sub(" ", URL.sub(" ", text))
@@ -135,9 +178,36 @@ def _context(facts: dict[str, Any]) -> tuple[list[Path], int, Path | None]:
     return projects, int(facts.get("level", 1)), transcripts
 
 
-def query_problems(query: str, facts: dict[str, Any], checkout: Path) -> list[str]:
-    projects, level, _ = _context(facts)
-    return text_problems(query, private_names(projects, level, checkout), own_text(checkout), checkout)
+class Gate:
+    """Everything that decides whether a piece of text may leave, built from the facts file."""
+
+    def __init__(self, facts: dict[str, Any], checkout: Path, allow: list[str]) -> None:
+        projects, level, transcripts = _context(facts)
+        self.checkout: Path = checkout
+        self.own: str = own_text(checkout)
+        own_words: set[str] = words_of(self.own)
+        allowed: set[str] = words_of(" ".join(allow))
+        self.names: set[str] = {n for n in private_names(projects, level, checkout) if not words_of(n) <= allowed}
+        texts: list[str] = material(projects, level, transcripts)
+        self.copied: set[str] = shingles("\n".join(texts)) - shingles(self.own)
+        outside: list[Path] = [p for p in projects if not is_checkout(p, checkout)]
+        theirs: list[str] = material(outside, level, transcripts) if outside else []
+        theirs += [value for project in outside for value in identity_of(project, level)]
+        self.words: set[str] = words_of("\n".join(theirs)) - own_words - allowed
+
+    def problems(self, text: str) -> list[str]:
+        found: list[str] = text_problems(text, self.names, self.own, self.checkout)
+        private: list[str] = sorted(words_of(text) & self.words)
+        if private:
+            found.append(f"words from the project that Cicadas never uses: {', '.join(private)}")
+        copied: set[str] = shingles(text) & self.copied
+        if copied:
+            found.append(f"copied from project records: '{sorted(copied)[0]}'")
+        return found
+
+
+def query_problems(query: str, facts: dict[str, Any], checkout: Path, allow: list[str] | None = None) -> list[str]:
+    return Gate(facts, checkout, allow or []).problems(query)
 
 
 def title_words(title: str) -> set[str]:
@@ -170,27 +240,22 @@ def _validated(data: object) -> tuple[list[str], list[dict]]:
     return [str(q) for q in data["queries"]], data["findings"]
 
 
-def submit(facts_file: Path, findings_file: Path, report_file: Path, checkout: Path) -> Path:
+def submit(facts_file: Path, findings_file: Path, report_file: Path, checkout: Path, allow: list[str] | None = None) -> Path:
     """Check the report and findings, then write one file to the inbox. Returns its path."""
     home: Path | None = main_checkout(checkout)
     for path in (facts_file, findings_file, report_file):
-        if inside_git(path):
-            raise Refused(f"{path} is inside a git work tree; keep drafts and facts outside")
+        if in_a_project(path):
+            raise Refused(f"{path} is inside a git work tree or a project; keep drafts and facts outside")
     facts: dict = json.loads(facts_file.read_text(encoding="utf-8"))
-    projects, level, transcripts = _context(facts)
+    projects, level, _ = _context(facts)
     queries, findings = _validated(json.loads(findings_file.read_text(encoding="utf-8")))
     report: str = report_file.read_text(encoding="utf-8")
-    names: set[str] = private_names(projects, level, checkout)
-    own: str = own_text(checkout)
-    private: set[str] = corpus(projects, level, transcripts) - shingles(own)
+    gate: Gate = Gate(facts, checkout, allow or [])
     parts: list[tuple[str, str]] = [("report", report)] + [(f"query {i}", q) for i, q in enumerate(queries, 1)]
     parts += [(f"finding {i} {k}", str(v)) for i, f in enumerate(findings, 1) for k, v in f.items()]
     problems: list[str] = []
     for where, text in parts:
-        problems += [f"{where}: {p}" for p in text_problems(text, names, own, checkout)]
-        copied: set[str] = shingles(text) & private
-        if copied:
-            problems.append(f"{where}: copied from project records: '{sorted(copied)[0]}'")
+        problems += [f"{where}: {p}" for p in gate.problems(text)]
     if problems:
         raise Refused("nothing written.\n  " + "\n  ".join(problems))
     known: list[str] = known_titles(home) if home else []

@@ -31,6 +31,15 @@ def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
+COMMON: str = (
+    "Trim shorten shorter the tech technical design template. Sections repeat the brief. Repeated text in one build. Point at the brief instead. "
+    "About a fifth of the words. Text repeats between documents. "
+    "Spec driven development agent workflows tools error. Seen asked mail under see for it call "
+    "again step must keep every original row when a is twice. The tasks file and are fine. "
+    "Problem statement risks none worth naming overview.\n"
+)
+
+
 class TunerCase(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp: Path = Path(tempfile.mkdtemp()).resolve()
@@ -49,6 +58,7 @@ class TunerCase(unittest.TestCase):
         # A stand-in maintainer checkout, with a linked worktree.
         self.checkout: Path = self.tmp / "cicadas"
         write(self.checkout / "src" / "cicadas" / "SKILL.md", "Run open_pr.py after the archive. The tasks file lists each step.\n")
+        write(self.checkout / "docs" / "words.md", COMMON)
         git(self.checkout, "init", "-q")
         git(self.checkout, "config", "user.name", "m")
         git(self.checkout, "config", "user.email", "m@example.org")
@@ -143,6 +153,49 @@ class TestInbox(TunerCase):
                 self.submit(self.finding(evidence=bad))
         self.assertFalse((self.checkout / ".cicadas" / "inbox").exists())
 
+    def test_parts_and_near_forms_of_private_words_are_refused(self) -> None:
+        build: Path = self.project / ".cicadas" / "archive" / "20260101-000000-ledger-replay"
+        write(build / "prd.md", "Globex pays through InvoiceReconciler and reconcile() in dunning jobs.\n")
+        git(self.project, "remote", "add", "origin", "git@gitlab.initech-corp.com:initech/billing/core.git")
+        for bad in (
+            "Globex rules apply.",
+            "The Zeppelin service.",
+            "Quill asked.",
+            "Marrowby asked.",
+            "The ledger replay build.",
+            "Initech asked.",
+            "InvoiceReconciler is slow.",
+            "The reconcile() call.",
+            "A QuotaError happens.",
+            "Ticket PAY-4417.",
+            "Under ~/secretwork now.",
+            "See https://initech.example/wiki/Globex-limits now.",
+        ):
+            with self.subTest(bad):
+                with self.assertRaises(inbox.Refused):
+                    self.submit(self.finding(evidence=bad))
+                self.assertTrue(inbox.query_problems(bad, self.facts(), self.checkout), bad)
+
+    def test_a_word_the_maintainer_approved_passes(self) -> None:
+        facts: dict = self.facts()
+        self.assertTrue(inbox.query_problems("zeppelin design", facts, self.checkout))
+        self.assertEqual(inbox.query_problems("ledger design", facts, self.checkout, ["ledger", "ledger-replay"]), [])
+
+    def test_transcripts_in_any_layout_are_checked(self) -> None:
+        folder: Path = self.tmp / "transcripts"
+        write(folder / "a.json", json.dumps([{"cwd": str(self.project), "text": "Vortexium quota"}], indent=2))
+        self.assertTrue(inbox.query_problems("vortexium", self.facts(3, folder), self.checkout))
+        write(folder / "a.json", "{}")
+        with self.assertRaisesRegex(inbox.Refused, "no transcript"):
+            inbox.query_problems("design", self.facts(3, folder), self.checkout)
+
+    def test_a_project_without_git_is_never_written_into(self) -> None:
+        shutil.rmtree(self.project / ".git")
+        self.out = self.project / ".cicadas" / "scratch"
+        self.assertTrue(inbox.in_a_project(self.out))
+        with self.assertRaises(ValueError):
+            trial.prepare(self.project / "work", REPO)
+
     def test_cicadas_own_words_and_names_are_allowed(self) -> None:
         self.submit(self.finding(evidence="The tasks file and open_pr.py are fine."))
 
@@ -182,6 +235,8 @@ class TestTrial(TunerCase):
         work: Path = self.prepared()
         with self.assertRaisesRegex(ValueError, "identical"):
             trial.plan(work, ["04-tech-sqlite"], 3, REPO)
+        with self.assertRaisesRegex(ValueError, "two runs"):
+            trial.plan(work, ["04-tech-sqlite"], 1, REPO)
         self.lean(work, "SKILL.md")
         with self.assertRaisesRegex(ValueError, "SKILL.md"):
             trial.plan(work, ["04-tech-sqlite"], 3, REPO)
@@ -195,27 +250,28 @@ class TestTrial(TunerCase):
             trial.run(work, ["04-tech-sqlite"], 2, 4, REPO)
         draft.assert_not_called()
 
-    def test_end_to_end_with_the_fake_agent_and_judge(self) -> None:
+    def test_end_to_end_with_the_fake_agent_and_a_judge_command(self) -> None:
         tools: Path = REPO / "evals" / "headless" / "tools"
         work: Path = self.prepared()
         self.lean(work, "templates/tech-design.md")
-        env: dict = {
-            "CICADAS_EVAL_AGENT_CMD": f"{sys.executable} {tools / 'fake_agent.py'}",
-            "CICADAS_EVAL_JUDGE_CMD": f"{sys.executable} {tools / 'fake_judge.py'}",
-        }
-        judged: list = []
-
-        def judge(prompt: str) -> dict:
-            judged.append(prompt)
-            return {"covered": [True] * 4, "contradictions": []}
-
-        with mock.patch.dict(os.environ, env), mock.patch.object(trial, "judge", judge):
-            result: str = trial.run(work, ["04-tech-sqlite"], 1, 4, REPO).read_text()
+        seen: Path = self.tmp / "prompts"
+        judge: Path = self.tmp / "judge.py"
+        reply: str = json.dumps({"covered": [True] * 4, "contradictions": []})
+        write(judge, f"import sys\nopen({str(seen)!r}, 'a').write(sys.stdin.read() + chr(0))\nprint({reply!r})\n")
+        env: dict = {"CICADAS_EVAL_AGENT_CMD": f"{sys.executable} {tools / 'fake_agent.py'}", "CICADAS_EVAL_JUDGE_CMD": f"{sys.executable} {judge}"}
+        with mock.patch.dict(os.environ, env):
+            result: str = trial.run(work, ["04-tech-sqlite"], 2, 8, REPO).read_text()
+        self.assertIn("04-tech-sqlite: same results", result)
         self.assertIn("min / median / max", result)
         self.assertIn("documents, not", result)
-        self.assertEqual(len(judged), 2)
-        self.assertFalse(any("lean" in p.lower() or str(work) in p for p in judged))
+        prompts: list[str] = seen.read_text().split("\0")[:-1]
+        self.assertEqual(len(prompts), 4)
+        self.assertFalse(any("lean" in p.lower() or str(work) in p for p in prompts))
         self.assertEqual(git(REPO, "status", "--porcelain", "--", "src", "evals"), "")
+        # A rerun whose agent cannot start must not reuse the results above.
+        with mock.patch.dict(os.environ, {**env, "CICADAS_EVAL_AGENT_CMD": "/no/such/agent"}):
+            again: str = trial.run(work, ["04-tech-sqlite"], 2, 8, REPO).read_text()
+        self.assertIn("inconclusive: a current run failed", again)
 
     def test_a_bad_judge_reply_is_retried_then_inconclusive(self) -> None:
         good: dict = {"covered": [True], "contradictions": []}

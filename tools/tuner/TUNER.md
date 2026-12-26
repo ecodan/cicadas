@@ -38,7 +38,7 @@ Order findings by importance. Write about Cicadas only: no project, company or p
 
     python3 tools/tuner/tune.py submit --facts OUT/facts.json --findings OUT/findings.json --report OUT/report.md
 
-`submit` refuses unsafe text; reword and rerun. It cannot recognise the names of people or companies that appear nowhere in git identity, remotes or record names, so check those yourself. The file lands in `.cicadas/inbox/` of the main checkout, ignored by git. The maintainer promotes findings by hand.
+`submit` and `check-query` refuse unsafe text, including any word found in the project's material that Cicadas never uses. Reword and rerun. Only if the maintainer has seen a refused word and says it is harmless, pass it with `--allow WORD`. It cannot recognise the names of people or companies that appear nowhere in git identity, remotes or record names, so check those yourself. The file lands in `.cicadas/inbox/` of the main checkout, ignored by git. The maintainer promotes findings by hand.
 
 ## Trials (only when the maintainer asks)
 

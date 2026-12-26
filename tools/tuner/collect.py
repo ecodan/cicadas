@@ -15,6 +15,7 @@ from typing import Any
 
 PRODUCT_ORDER: tuple[str, ...] = ("prd.md", "technical-brief.md", "ux.md", "operator-experience.md", "tech-design.md", "approach.md", "tasks.md")
 SPEC_DOCS: tuple[str, ...] = PRODUCT_ORDER + ("tweaklet.md", "buglet.md")
+OTHER_DOCS: tuple[str, ...] = ("requirements.md", "decisions.md", "consistency-findings.md", "review.md")
 TEXT_SUFFIXES: frozenset[str] = frozenset({".md", ".json", ".jsonl", ".txt", ".yaml", ".yml", ".toml"})
 ENOUGH: int = 5
 REPEAT_WORDS: int = 12
@@ -101,6 +102,16 @@ def repeated_in(docs: dict[str, str]) -> list[dict[str, Any]]:
     return out
 
 
+def spellings(project: Path) -> set[str]:
+    """The ways a transcript may write a project's path."""
+    full: str = str(project)
+    out: set[str] = {full, full.removeprefix("/private")}
+    home: str = str(Path.home())
+    if full.startswith(home + "/"):
+        out.add("~" + full[len(home) :])
+    return out
+
+
 def transcripts_for(projects: list[Path], folder: Path, not_read: list[str]) -> Iterator[tuple[Path, str]]:
     """Transcript files that mention one of the projects; others are left alone."""
     if not folder.is_dir():
@@ -108,7 +119,7 @@ def transcripts_for(projects: list[Path], folder: Path, not_read: list[str]) -> 
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.suffix in (".jsonl", ".json"):
             text: str = read(path, not_read)
-            if any(str(project) in text for project in projects):
+            if any(spelling in text for project in projects for spelling in spellings(project)):
                 yield path, text
 
 
@@ -202,9 +213,12 @@ def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
         for event in json_lines(read(folder / "events.jsonl", not_read)):
             data: dict = event.get("data") if isinstance(event.get("data"), dict) else {}
             if event.get("type") == "headless.checked":
-                checks.add(f"headless.check:{data.get('step')}", data.get("ok") is False)
+                step: str = str(data.get("step"))
+                document: Path = folder / step.removeprefix("draft:")
+                cost: int = words(read(document, not_read)) if document.is_file() else 0
+                checks.add(f"headless.check:{step}", data.get("ok") is False, cost)
             elif event.get("type") == "spec.amended":
-                checks.add("amendment", True)
+                checks.add("amendment", True, words(json.dumps(data)))
     if (folder / "spec-review.json").exists():
         text: str = read(folder / "spec-review.json", not_read)
         review: dict = as_dict(text)
@@ -254,6 +268,9 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
             docs: dict[str, str] = {n: read(folder / n, not_read) for n in SPEC_DOCS if (folder / n).exists()}
             for name, text in docs.items():
                 sizes.setdefault(name, []).append(words(text))
+            for name in OTHER_DOCS:
+                if (folder / name).exists():
+                    sizes.setdefault(name, []).append(words(read(folder / name, not_read)))
             repeated += [{"build": build["name"], **r} for r in repeated_in(docs)]
             order: list[str] = list(docs)
             for index, name in enumerate(order):

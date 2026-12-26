@@ -101,7 +101,11 @@ Type hints, imports at the top, `[OK]`/`[ERR]` lines, `unittest` on real tempora
 "Cicadas's own text" means git-tracked files under `src/cicadas/`.
 - **Names:** project folder, git identity, remote, build and branch names are refused. The only exemption is a name that is itself a Cicadas command or document name, and project folder, identity and remote names are exempt only when the project is the Cicadas checkout. History authors are refused at level 2 and up.
 - **Identifiers** (snake, camel, dotted) and relative paths must exist in Cicadas's own text or checkout. Absolute paths, emails, inline code and fences are always refused.
+<!-- amended: A3 -->
 - **Copied text:** eight consecutive words from the corpus for the level (1: records; 2: plus commit messages and pull request comments; 3: plus transcripts), unless also in Cicadas's own text.
+<!-- /amended: A3 -->
+> Amended: see [A3](#a3)
+
 - **Stale or edited facts:** only the project paths, transcripts folder and level are taken from facts; `submit` re-reads everything else. A missing folder, or a record it cannot read, refuses the file.
 <!-- amended: A2 -->
 - `check-query` applies the same name, path and email refusals. It cannot control the search tool, so the runbook requires it first. Git identity and remotes are read only to refuse them.
@@ -139,6 +143,19 @@ Records are read once; transcripts are streamed line by line.
 - Date and stage: 2026-12-26, on feat/tuner at 928680d
 - Now: - `check-query` applies the same name, path, email, identifier and inline code refusals. It cannot control the search tool, so the runbook requires it first. Git identity and remotes are read only to refuse them.
 - Why: A project identifier could reach a search engine before submit caught it (review finding T2).
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: none
+
+<a id="a3"></a>
+### A3
+- Changes: Private word rule
+- Date and stage: 2026-12-26, on initiative/tuning-skill at 9b88dd0
+- Now:
+  - **Copied text:** eight consecutive words from the corpus for the level (1: records; 2: plus commit messages and pull request comments; 3: plus transcripts), unless also in Cicadas's own text.
+  - **Private words:** words (camelCase split, plural dropped) from another project's records, history, transcripts, identity and remotes that Cicadas's own public text never uses are refused. `--allow WORD` passes one the maintainer has seen.
+- Why: A list of whole names cannot catch partial names, code names or words inside links.
 - By: builder agent (claude-sonnet-5-6)
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: tightens

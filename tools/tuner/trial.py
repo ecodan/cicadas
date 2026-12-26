@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from inbox import inside_git
+from inbox import in_a_project
 
 TOOL_REPO: Path = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(TOOL_REPO / "src" / "cicadas" / "scripts"), str(TOOL_REPO / "evals" / "headless" / "tools")]
@@ -31,8 +31,8 @@ INSTRUCTIONS: str = "src/cicadas/"
 
 
 def prepare(work: Path, checkout: Path) -> None:
-    if inside_git(work):
-        raise ValueError(f"{work} is inside a git work tree; use a folder outside")
+    if in_a_project(work):
+        raise ValueError(f"{work} is inside a git work tree or a project; use a folder outside")
     if any((work / arm).exists() for arm in ARMS):
         raise ValueError(f"{work} already holds a trial; use a new folder")
     for arm in ARMS:
@@ -41,15 +41,18 @@ def prepare(work: Path, checkout: Path) -> None:
 
 
 def changed_files(work: Path) -> list[str]:
-    files: set[str] = {
-        str(p.relative_to(work / arm))
-        for arm in ARMS
-        for p in (work / arm).rglob("*")
-        if p.is_file() and "__pycache__" not in p.parts and "runs" not in p.parts
-    }
-    return sorted(
-        f for f in files if not all((work / a / f).is_file() for a in ARMS) or not filecmp.cmp(work / "current" / f, work / "lean" / f, shallow=False)
-    )
+    files: set[str] = set()
+    for arm in ARMS:
+        for path in (work / arm).rglob("*"):
+            relative: Path = path.relative_to(work / arm)
+            if path.is_file() and not {"__pycache__", "runs"} & set(relative.parts):
+                files.add(str(relative))
+
+    def same(name: str) -> bool:
+        current, lean = (work / arm / name for arm in ARMS)
+        return current.is_file() and lean.is_file() and filecmp.cmp(current, lean, shallow=False)
+
+    return sorted(f for f in files if not same(f))
 
 
 def labels_of(scenario: str, checkout: Path) -> dict[str, Any]:
@@ -77,8 +80,8 @@ def read_set(labels: dict[str, Any]) -> set[str]:
 
 
 def plan(work: Path, scenarios: list[str], runs: int, checkout: Path) -> dict[str, Any]:
-    if runs < 1 or not scenarios:
-        raise ValueError("a trial needs at least one scenario and one run")
+    if runs < 2 or not scenarios:
+        raise ValueError("a trial needs at least one scenario and two runs of each version")
     changed: list[str] = changed_files(work)
     if not changed:
         raise ValueError("the two copies are identical; edit the lean copy first")
@@ -92,6 +95,8 @@ def plan(work: Path, scenarios: list[str], runs: int, checkout: Path) -> dict[st
 
 def draft(arm: Path, scenario: str, label: str) -> dict[str, Any] | None:
     """One drafting run of one copy; None when it left no result."""
+    output: Path = arm / "evals" / "headless" / "runs" / label / scenario
+    shutil.rmtree(output, ignore_errors=True)  # an earlier trial's result must never stand in for this run's
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "request.json").write_text(json.dumps({"scenario_id": scenario}))
         env: dict[str, str] = {**os.environ, "CICADAS_EVAL_RUN_LABEL": label, "CICADAS_EVAL_REVIEW": "0"}
@@ -105,7 +110,7 @@ def draft(arm: Path, scenario: str, label: str) -> dict[str, Any] | None:
             )
         except subprocess.TimeoutExpired:
             return None
-    result: Path = arm / "evals" / "headless" / "runs" / label / scenario / "result.json"
+    result: Path = output / "result.json"
     return json.loads(result.read_text()) if result.is_file() else None
 
 
@@ -162,6 +167,8 @@ def verdict(current: list[dict], lean: list[dict]) -> str:
         return "inconclusive: a current run failed"
     if any(r.get("unjudged") for r in current + lean):
         return "inconclusive: the judge did not answer"
+    if sum(r["failed"] for r in lean):
+        return "worse: lean runs failed"
     lost: list[str] = [
         str(i + 1) for i in range(len(current[0]["covered"])) if sum(r["covered"][i] for r in lean) < sum(r["covered"][i] for r in current)
     ]

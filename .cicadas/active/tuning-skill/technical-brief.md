@@ -92,7 +92,11 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 
 ### FR-3: Checks and round-trips (source R5)
 
+<!-- amended: A1 -->
 - **Requirement:** For each check and round-trip: runs, changes caused and cost (retries and words below level 3, tokens at 3); skipped gates, overstated progress, overridden defaults.
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
+
 - **Acceptance criteria:**
   - A review with no findings is a run that changed nothing.
   - Under five occurrences is marked too few to judge.
@@ -107,7 +111,11 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 
 ### FR-5: Trials on request (source R7, R8, R9, R10)
 
+<!-- amended: A3 -->
 - **Requirement:** Compare the current drafting instructions with a leaner copy on eval scenarios, after confirming the run count; three runs per version by default; judged blind with fresh context, a different judge model recommended.
+<!-- /amended: A3 -->
+> Amended: see [A3](#a3)
+
 - **Acceptance criteria:**
   - `plan` states drafting runs and judge calls; a wrong or missing confirmed count starts no agent.
   - An identical copy, a changed file no chosen scenario reads, or a changed file outside `src/cicadas/` is refused.
@@ -120,6 +128,7 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 ### FR-6: Findings output (source R2, R11, R12, R13)
 
 - **Requirement:** One dated file, report then findings in ranked order, to `.cicadas/inbox/` in the main Cicadas checkout, else beside the drafts with a carry-over message.
+<!-- amended: A2 -->
 - **Acceptance criteria:**
   - Each finding has a title, problem, evidence, change and saving.
   - `check-query` also refuses git identity, remote names, paths and emails.
@@ -130,6 +139,8 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
   - From a linked worktree the file lands in the main checkout and git does not list it.
   - A title sharing half its significant words with a punch list or inbox title is marked a possible duplicate.
   - No command writes inside a reviewed project.
+<!-- /amended: A2 -->
+> Amended: see [A2](#a2)
 
 ## Risks and Rollback
 
@@ -148,3 +159,40 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 ## Open Questions
 
 - None.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: No per-check token cost
+- Date and stage: 2026-12-26, on initiative/tuning-skill at 9b88dd0
+- Now: - **Requirement:** For each check and round-trip: runs, changes caused and cost (retries and words; tokens only as totals at level 3); skipped gates, overstated progress, overridden defaults.
+- Why: Records do not say which tokens belong to which check, so a per-check figure cannot be had.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: loosens
+- Replaces: none
+
+<a id="a2"></a>
+### A2
+- Changes: Refuse private words
+- Date and stage: 2026-12-26, on initiative/tuning-skill at 9b88dd0
+- Now: - Refused (a build or branch name is exempt only when it is itself a Cicadas command or document name): project folder, build and branch names, git identity and remote names, paths, email addresses, inline code or fences, identifiers unknown to Cicadas, and eight consecutive words copied from project records, history or transcripts. Also refused: ticket numbers, and any word found in another project's material that Cicadas never uses, unless the maintainer approves that word.
+- Why: The final check filed shortened and respaced private names past whole-string matching.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: none
+
+<a id="a3"></a>
+### A3
+- Changes: At least two runs
+- Date and stage: 2026-12-26, on initiative/tuning-skill at 9b88dd0
+- Now: - **Requirement:** Compare the current drafting instructions with a leaner copy on eval scenarios, after confirming the run count; three runs per version by default and never fewer than two; judged blind with fresh context, a different judge model recommended.
+- Why: One run of each version is not a repeated comparison (R9).
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: none
+<!-- amendments:end -->
