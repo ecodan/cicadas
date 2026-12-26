@@ -111,6 +111,23 @@ class TestRuns(RecordCase):
         self.assertEqual(self.record("skip", "nope", "--kind", "qa", "--reason", "x").returncode, 1)
 
 
+class TestAfterMerge(RecordCase):
+    def test_merged_build_is_not_asked_to_decide_on_merging(self):
+        self.record("skip", "n", "--kind", "security", "--reason", "not needed")
+        (self.root / "f.md").write_text("- a note")
+        self.record("review", "n", "--kind", "code", "--verdict", "notes", "--by", "self", "--model", "m", "--findings", "f.md")
+        build = ev.load("n", self.root)
+        assert build is not None
+        gates = [ev.Result("Final PR", ev.DONE, (), "final-pr")]
+        view = rv.make_view(build, gates, [], self.root)
+        todo: str = " ".join(view.todo)
+        self.assertEqual((view.verdict, view.ready), ("merged", False))
+        self.assertNotIn("whether to merge", todo)
+        self.assertNotIn("decide whether to accept", todo)
+        self.assertIn("Merged without these checks:", todo)
+        self.assertIn("Merged with review notes to read: Code review.", todo)
+
+
 class TestReviews(RecordCase):
     def test_skipped_review_never_reads_as_ready(self):
         for kind in ("tests", "qa", "code", "security", "requirements"):

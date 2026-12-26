@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>report-merged-wording build report</title>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1e293b; --dim: #475569; --line: #cbd5e1;
+  --good: #166534; --warn: #9a3412; --bad: #b91c1c; --link: #1d4ed8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f172a; --fg: #e2e8f0; --dim: #b6c2d2; --line: #334155;
+    --good: #86efac; --warn: #fdba74; --bad: #fca5a5; --link: #93c5fd; }
+}
+body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg);
+  max-width: 52rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+section { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+section.verdict { border-left: .4rem solid var(--warn); }
+section.verdict.ok { border-left-color: var(--good); }
+a { color: var(--link); }
+.dim { color: var(--dim); font-size: .9rem; }
+ol.flow li { margin: .15rem 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-top: 1px solid var(--line); text-align: left; vertical-align: top; padding: .45rem .5rem; }
+th { overflow-wrap: normal; font-size: .95rem; }
+.state { font-weight: 600; white-space: nowrap; }
+.s-passed { color: var(--good); } .s-notes, .s-out-of-date, .s-not-recorded { color: var(--warn); }
+.s-failed, .s-not-run { color: var(--bad); }
+pre { white-space: pre-wrap; font-size: .85rem; border-left: 2px solid var(--line); padding-left: .6rem; }
+svg { width: 100%; height: auto; }
+svg path { fill: none; stroke: var(--fg); stroke-width: 2; }
+svg circle { fill: var(--fg); }
+svg text { fill: var(--fg); font-size: 12px; }
+svg .dim { fill: var(--dim); font-size: 11px; }
+svg .warn { fill: var(--warn); font-size: 11px; }
+</style>
+</head>
+<body>
+<section class="verdict">
+<h1>report-merged-wording: not ready to merge</h1>
+<p class="dim">Bug</p>
+<h2>What you need to do</h2><ol><li>Decide whether to merge without these: Functional (QA) test, Security review, Meets requirements.</li></ol>
+</section>
+<section>
+<h2>What was built</h2>
+<p>A merged build&#x27;s report lists what was merged without or with, instead of asking for a merge decision.</p>
+
+<p>Pull request: not recorded · <a href="review.md">review</a> · <a href="buglet.md">buglet</a></p>
+</section>
+<section>
+<h2>Build map</h2>
+<svg viewBox="0 0 720 120" role="img" aria-label="fix/report-merged-wording: "><path d="M10 30H710" opacity=".35"/><path d="M40 30C70 30 70 80 100 80H600"/><path d="M600 80C640 80 640 30 680 30" stroke-dasharray="5 5"/><circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/><text x="10" y="18">default branch</text><text x="710" y="18" text-anchor="end">not merged yet</text><text x="100" y="68">fix/report-merged-wording <tspan class="dim">· worktree still there, 1 uncommitted file</tspan></text></svg>
+</section>
+<section>
+<h2>Can you trust it?</h2>
+<table><tbody><tr><th scope="row">Tests pass</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> Passed (count not recorded)</span></td><td>Run on commit c76946f.<details><summary>Command</summary><pre>sh -c coverage run -m unittest discover -s tests &gt;/tmp/rm-tests.log 2&gt;&amp;1; s=$?; coverage xml --include=&quot;src/cicadas/scripts/*&quot; -o /tmp/rm-cov.xml &gt;/dev/null; exit $s</pre></details></td></tr><tr><th scope="row">New code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 100%</span></td><td>0 of 11 new lines not tested.</td></tr><tr><th scope="row">All code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 86%</span></td><td></td></tr><tr><th scope="row">Functional (QA) test</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>No end-to-end test harness exists for this command.</td></tr><tr><th scope="row">Code review</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> Passed</span></td><td>Self-review: the author checked their own work. Model (as reported by the agent): claude-sonnet-5-6.<details><summary>Findings</summary><pre>Read the full diff: wording of the to-do items and heading after a merge, and the green edge now only when nothing is open. No findings.
+</pre></details></td></tr><tr><th scope="row">Security review</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>Wording change only; no new input, file or command handling.</td></tr><tr><th scope="row">Meets requirements</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>Small bug fix; the reproducing test covers the one requirement.</td></tr></tbody></table>
+<p class="dim">Docs: not confirmed. Project reference (canon): not confirmed (context only: Significance Check: no canon update, this is wording only).</p>
+</section>
+<p class="dim">Generated 2026-12-26 17:19 UTC from commit b866551. Not known yet: final PR (not merged). Run the command again after the merge.</p>
+<details><summary>Records used</summary><ul><li>registry.json: read</li><li>index.json: read</li><li>.cicadas_metadata.json: read</li><li>buglet.md: read</li><li>review.md: read</li><li>lifecycle.json: missing (PR boundaries not recorded)</li><li>events.jsonl: missing</li><li>git: read</li></ul></details>
+</body>
+</html>

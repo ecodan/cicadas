@@ -1,0 +1,13 @@
+{
+  "name": "fix/report-merged-wording",
+  "type": "branch",
+  "registry_entry": {
+    "intent": "Merged build reports no longer ask for a merge decision",
+    "modules": [
+      "src/cicadas/scripts"
+    ],
+    "owner": "unknown",
+    "created_at": "2026-12-26T17:11:20.576094+00:00"
+  },
+  "timestamp": "20261226-171523"
+}
