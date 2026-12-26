@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Fixed: committed state no longer carries your home directory.** `registry.json`, archive metadata, `events.jsonl` and `checks.jsonl` now write `~` in its place, so your username stays out of the repo. Existing files are not rewritten, and documents an agent writes by hand are not checked.
+
 **Changed: specs travel one way.** Agents no longer rewrite specs to match the code before every commit, and code review no longer blocks because a new file is missing from the specs.
 - Kickoff saves the approved documents in `original/`. `requirements.md` is then frozen. A change to the PRD, UX, technical brief, operator experience or tech design is recorded with the new `cicadas amend`: the original wording stays, wrapped in tags, and an entry says what changed, why, who made it and who approved it. No step needs a human.
 - `cicadas amend {name} --check` finds specs that were reworded silently, and saved originals or amendments that were changed later.

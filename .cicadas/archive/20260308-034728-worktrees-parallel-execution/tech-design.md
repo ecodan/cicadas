@@ -151,7 +151,7 @@ Parsed by `parse_partitions_dag()` using `re` to extract the block, then `PyYAML
 
 **Decision:** Worktree path = `{repo_root.parent}/{repo_root.name}-{branch_slug}` where `branch_slug` replaces `/` with `-` and `_` with `-`.
 
-Example: repo at `/home/dan/cicadas`, branch `feat/api` → worktree at `/home/dan/cicadas-feat-api`.
+Example: repo at `~/cicadas`, branch `feat/api` → worktree at `~/cicadas-feat-api`.
 
 **Rationale:** Sibling placement keeps all work near the main repo without polluting the repo tree itself. The slug transformation is deterministic and reversible. Using the repo name as a prefix prevents collisions with unrelated sibling directories.
 
@@ -216,7 +216,7 @@ The only data model change is additive to `registry.json`'s branch entries:
       "owner": "unknown",
       "initiative": "worktrees-parallel-execution",
       "created_at": "2026-03-07T19:00:00Z",
-      "worktree_path": "/home/dan/cicadas-feat-api"
+      "worktree_path": "~/cicadas-feat-api"
     }
   }
 }

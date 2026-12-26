@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import tracing
-from utils import get_registry_dir, load_config
+from utils import get_registry_dir, load_config, shorten_home
 
 LOG_FORMAT = "%(asctime)s [%(levelname)s] <%(filename)s:%(lineno)s> %(message)s"
 logging.basicConfig(format=LOG_FORMAT, level=logging.WARNING)
@@ -63,7 +63,7 @@ def emit_event(initiative: str, event_type: str, data: dict) -> None:
         "type": event_type,
         "initiative": initiative,
         "branch": _current_branch(),
-        "data": data,
+        "data": shorten_home(data),
     }
     line: str = json.dumps(event, separators=(",", ":")) + "\n"
 

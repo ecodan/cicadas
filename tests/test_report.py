@@ -49,7 +49,7 @@ def assert_links_resolve(case: unittest.TestCase, output: Path) -> list[str]:
     for href in links:
         if href.startswith("https://") or href.startswith("#"):
             continue
-        case.assertTrue(os.path.exists(os.path.join(str(output.parent), unquote(href))), href)
+        case.assertTrue(os.path.exists(os.path.join(str(output.parent), unquote(href.split("#", 1)[0]))), href)  # a literal # in a path is quoted
     return links
 
 

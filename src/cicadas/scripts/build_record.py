@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from amendments import EFFECTS
-from utils import get_default_branch, get_project_root, load_config
+from utils import get_default_branch, get_project_root, load_config, shorten_home
 from worktrees import common_git_dir
 
 CHECKS_FILE: str = "checks.jsonl"
@@ -59,6 +59,8 @@ def _now() -> str:
 
 
 def _append(path: Path, record: dict) -> None:
+    if path.name == CHECKS_FILE:  # committed; the worktree log lives in git's own folder and is read back as paths
+        record = shorten_home(record)
     with open(path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, separators=(",", ":")) + "\n")
 

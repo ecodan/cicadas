@@ -126,9 +126,9 @@ Cicadas CLI
 5. Output:
    ```
    [OK]   Branch registered: feat/api
-   [OK]   Worktree created: /Users/dan/dev/code/ai/cicadas-feat-api
+   [OK]   Worktree created: ~/dev/code/ai/cicadas-feat-api
    [INFO] context.md written to worktree root (canon summary + module snapshots + tasks)
-   [INFO] Point your agent at: /Users/dan/dev/code/ai/cicadas-feat-api
+   [INFO] Point your agent at: ~/dev/code/ai/cicadas-feat-api
    ```
 
 **Alternate path — sequential branch (depends_on non-empty):**
@@ -140,13 +140,13 @@ Cicadas CLI
 
 **Alternate path — worktree already exists:**
 ```
-[INFO] Worktree already exists at: /Users/dan/dev/code/ai/cicadas-feat-api
+[INFO] Worktree already exists at: ~/dev/code/ai/cicadas-feat-api
 [OK]   Branch registered: feat/api
 ```
 
 **Alternate path — path conflict:**
 ```
-[ERR]  Worktree path already in use: /Users/dan/dev/code/ai/cicadas-feat-api
+[ERR]  Worktree path already in use: ~/dev/code/ai/cicadas-feat-api
 [ERR]  Remove the existing directory or use a different branch slug.
 ```
 *(Exits non-zero. No registry write.)*
@@ -168,13 +168,13 @@ Cicadas CLI
      feat/integration [registered]
 
    Worktrees (1):
-     feat/api  →  /Users/dan/dev/code/ai/cicadas-feat-api  [clean]  abc1234 add auth middleware
+     feat/api  →  ~/dev/code/ai/cicadas-feat-api  [clean]  abc1234 add auth middleware
    ```
 
 **Alternate path — worktree path missing:**
 ```
    Worktrees (1):
-     feat/api  →  /Users/dan/dev/code/ai/cicadas-feat-api  [MISSING]
+     feat/api  →  ~/dev/code/ai/cicadas-feat-api  [MISSING]
 ```
 
 ---
@@ -184,21 +184,21 @@ Cicadas CLI
 1. Builder runs: `python cicadas/scripts/archive.py feat/api --type branch`
 2. Output:
    ```
-   [OK]   Worktree removed: /Users/dan/dev/code/ai/cicadas-feat-api
+   [OK]   Worktree removed: ~/dev/code/ai/cicadas-feat-api
    [OK]   Branch deregistered: feat/api
    [OK]   Specs archived.
    ```
 
 **Alternate path — dirty worktree:**
 ```
-[WARN] Worktree has uncommitted changes: /Users/dan/dev/code/ai/cicadas-feat-api
+[WARN] Worktree has uncommitted changes: ~/dev/code/ai/cicadas-feat-api
 [WARN] Use --force to remove anyway, or commit/stash changes first.
 ```
 *(Exits non-zero without `--force`.)*
 
 **Alternate path — worktree directory already gone:**
 ```
-[WARN] Worktree directory not found (already removed): /Users/dan/dev/code/ai/cicadas-feat-api
+[WARN] Worktree directory not found (already removed): ~/dev/code/ai/cicadas-feat-api
 [OK]   Branch deregistered: feat/api
 [OK]   Specs archived.
 ```
