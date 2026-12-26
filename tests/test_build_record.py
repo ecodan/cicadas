@@ -16,7 +16,10 @@ from base import CicadasTest
 from utils import create_worktree, remove_worktree
 
 SCRIPTS_DIR: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas" / "scripts"
-JUNIT: str = '<testsuite><testcase classname="a" name="ok"/><testcase classname="a" name="bad"><failure/></testcase><testcase name="s"><skipped/></testcase></testsuite>'
+JUNIT: str = (
+    '<testsuite><testcase classname="a" name="ok"/><testcase classname="a" name="bad"><failure/></testcase>'
+    '<testcase name="s"><skipped/></testcase></testsuite>'
+)
 
 
 class RecordCase(CicadasTest):
@@ -94,7 +97,8 @@ class TestRuns(RecordCase):
         (self.root / "src" / "m.py").write_text("x = 1\n")
         self.git("add", "src")
         self.git("commit", "-q", "-m", "m")
-        xml: str = f'<coverage><sources><source>{self.root / "src"}</source></sources><class filename="m.py"><line number="1" hits="0"/></class></coverage>'
+        source: str = f"<sources><source>{self.root / 'src'}</source></sources>"
+        xml: str = f'<coverage>{source}<class filename="m.py"><line number="1" hits="0"/></class></coverage>'
         self.record("tests", "n", "--coverage", "c.xml", *self.writes("c.xml", xml))
         self.assertEqual(self.rows()["New code covered"].more, "src/m.py: 1")
 
@@ -108,6 +112,13 @@ class TestRuns(RecordCase):
 
 
 class TestReviews(RecordCase):
+    def test_skipped_review_never_reads_as_ready(self):
+        for kind in ("tests", "qa", "code", "security", "requirements"):
+            self.record("skip", "n", "--kind", kind, "--reason", "not needed")
+        view = self.view()
+        self.assertFalse(view.ready)
+        self.assertTrue(any("Code review" in item for item in view.todo))
+
     def test_reviewer_model_and_findings_are_shown(self):
         (self.root / "f.md").write_text("- a note")
         self.record("review", "n", "--kind", "code", "--verdict", "notes", "--by", "self", "--model", "m-1", "--findings", "f.md")
@@ -161,7 +172,8 @@ class TestSpecText(RecordCase):
         self.assertEqual((view.flow, view.description), ([], ""))
 
     def test_hostile_values_are_escaped_on_the_page(self):
-        (self.folder / "checks.jsonl").write_text(json.dumps({"type": "review", "kind": "code", "verdict": "pass", "model": "<script>x</script>", "findings": "<img>"}) + "\n[1]\nbad\n")
+        record: dict = {"type": "review", "kind": "code", "verdict": "pass", "model": "<script>x</script>", "findings": "<img>"}
+        (self.folder / "checks.jsonl").write_text(json.dumps(record) + "\n[1]\nbad\n")
         from report import page
 
         build = ev.load("n", self.root)

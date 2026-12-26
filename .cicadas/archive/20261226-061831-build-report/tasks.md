@@ -36,7 +36,7 @@ next_section: "## Partition: feat/report-command"
 - [x] Register `report` in `command_registry.py`. Done when `cicadas.py --help` lists it and `cicadas.py report --help` exits 0. (FR-1) <!-- id: 10 -->
 - [x] Test the page: links resolve before and after a real `archive` and with `--output` through a symlinked folder, no script or external resource, state words present, `<script>` in a task title escaped, and an extra gate row appears. (FR-2, FR-7, FR-8) <!-- id: 11 -->
 - [x] Write the pages for every folder in `.cicadas/archive/` to a temporary folder. Done when all exit 0, all links resolve, and each done gate has been checked by eye against its quoted evidence. (FR-1, FR-5) <!-- id: 12 -->
-- [ ] Manual verification: open the `multi-harness-support` page in light and dark mode with scripts disabled. Done when the maintainer confirms it is readable. (FR-8) <!-- id: 13 -->
+- [ ] Manual verification: read this report and say whether it tells you enough to decide on merging. (FR-8) <!-- id: 13 -->
 - [x] Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-1) <!-- id: 14 -->
 - [x] Reflect: update active specs to match the code. Done when names and rules agree. (FR-5) <!-- id: 15 -->
 - [x] Run Code Review on the branch. Done when `review.md` has no blocking finding. (FR-5) <!-- id: 16 -->

@@ -130,10 +130,11 @@ def _map(view: View, kind: str) -> str:
     """The branch graph: the default branch, the build's branch and one row per feature branch."""
     base: Branch = view.base
     height: int = 130 + 55 * len(view.branches)
+    dashed: str = "" if base.merged else ' stroke-dasharray="5 5"'
     parts: list[str] = [
         '<path d="M10 30H710" opacity=".35"/>',
         '<path d="M40 30C70 30 70 80 100 80H600"/>',
-        f'<path d="M600 80C640 80 640 30 680 30"{"" if base.merged else " stroke-dasharray=\'5 5\'"}/>',
+        f'<path d="M600 80C640 80 640 30 680 30"{dashed}/>',
         '<circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/>',
         '<text x="10" y="18">default branch</text>',
         f'<text x="710" y="18" text-anchor="end">{"merged" if base.merged else "not merged yet"}</text>',
@@ -150,7 +151,8 @@ def _map(view: View, kind: str) -> str:
             parts.append(f'<circle cx="{join}" cy="80" r="5"/>')
         state: str = "✓ merged" if branch.merged else "no merge found"
         parts.append(f'<text x="330" y="{y - 6}" text-anchor="middle">{esc(branch.name)}</text>')
-        parts.append(f'<text class="{"warn" if branch.warn else "dim"}" x="330" y="{y + 16}" text-anchor="middle">{esc(state)} · {esc(branch.worktree)}</text>')
+        note: str = f"{esc(state)} · {esc(branch.worktree)}"
+        parts.append(f'<text class="{"warn" if branch.warn else "dim"}" x="330" y="{y + 16}" text-anchor="middle">{note}</text>')
     label: str = f"{base.name}: " + ", ".join(f"{b.name} {'merged' if b.merged else 'not merged'}, {b.worktree}" for b in view.branches)
     return f'<svg viewBox="0 0 720 {height if view.branches else 120}" role="img" aria-label="{esc(label)}">{"".join(parts)}</svg>'
 

@@ -201,12 +201,13 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         if kind == "code" and build.review is not None and gate and any(e.source == "review.md" for e in gate.evidence):
             text: str = next(e.text for e in gate.evidence if e.source == "review.md")
             status: str = FAILED if "BLOCK" in text else NOTES if "NOTES" in text else PASSED
-            return Check(label, status, {FAILED: "Blocked", NOTES: "Passed with notes"}.get(status, "Passed"), "Reviewer and model not recorded.", "Review", build.review)
+            headline: str = {FAILED: "Blocked", NOTES: "Passed with notes"}.get(status, "Passed")
+            return Check(label, status, headline, "Reviewer and model not recorded.", "Review", build.review)
         return _fallback(label, gate)
     if record.get("type") == "skip":
         return Check(label, NOT_RUN, "Skipped", str(record.get("reason", "")))
     verdict: object = record.get("verdict")
-    status = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
+    status: str = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
     headline: str = {PASSED: "Passed", NOTES: "Passed with notes", FAILED: "Blocked"}[status]
     if "of" in record:
         headline = f"{record.get('met')} of {record.get('of')} met"
@@ -282,10 +283,10 @@ def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], bra
             items.append(f"Read the notes and decide whether to accept them: {row.label}.")
     manual: Result | None = next((g for g in gates if g.id == "manual"), None)
     if manual and manual.state == OPEN:
-        items += [f"Check by hand: {clean(e.text.partition(': ')[2])}" for e in manual.evidence if e.state == OPEN and e.line is not None]
+        items += [f"Check by hand: {clean(e.text.partition(': ')[2]).removeprefix('Manual verification: ')}" for e in manual.evidence if e.state == OPEN and e.line is not None]
     items += [f"Unfinished task: {clean(t.text)}" for t in other if split_skip(t.text)[1] is None]
     items += [f"{r.name} is malformed and was not fully read: {r.note}" for r in build.records if r.status == "malformed"]
-    missing: list[str] = [row.label for row in rows if row.status in (UNRECORDED, NOT_RUN) and row.headline != "Skipped"]
+    missing: list[str] = [row.label for row in rows if row.status in (UNRECORDED, NOT_RUN)]
     if missing:
         items.append(f"Decide whether to merge without these: {', '.join(missing)}.")
     stray: list[str] = [b.name for b in branches if b.warn]
