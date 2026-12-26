@@ -8,5 +8,36 @@
       "created_at": "2026-12-26T19:16:02.542116+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/amend-command": {
+      "intent": "Amend command, saved originals and the wording check",
+      "modules": [
+        "src/cicadas/scripts/amend.py",
+        "src/cicadas/scripts/kickoff.py",
+        "tests",
+        "src/cicadas/scripts/command_registry.py",
+        "src/cicadas/scripts/prune.py",
+        "src/cicadas/scripts/amendments.py",
+        "src/cicadas/scripts/abort.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T19:16:07.200982+00:00",
+      "worktree_path": "/Users/dan/orca/workspaces/cicadas/spec-amendments-initiative-spec-amendments-feat-amend-command",
+      "initiative": "spec-amendments"
+    },
+    "feat/final-check": {
+      "intent": "Final check record, report section and open-pr refusals",
+      "modules": [
+        "src/cicadas/scripts/report.py",
+        "src/cicadas/scripts/report_changes.py",
+        "src/cicadas/scripts/open_pr.py",
+        "tests",
+        "src/cicadas/scripts/report_view.py",
+        "src/cicadas/scripts/build_record.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T19:23:34.455524+00:00",
+      "initiative": "spec-amendments"
+    }
+  }
 }
