@@ -185,9 +185,9 @@ The approver can also approve the run as it is. A worktree without a registry fi
 
 ### ADR-9: A branch without its own commits is not merged
 
-**Decision:** `has_landed(branch, target)` is true if the branch tip is contained in the target, unless the branch's reflog still has its creation entry and shows no commit (`commit`, `cherry-pick`, `revert`, `am`). Such a branch is shown as `[no commits yet]`, and never as merged or removable. Naming it in `cleanup-worktree` works as today.
+**Decision:** `has_landed(branch, target)` is true if the branch tip is contained in the target, unless the branch has no work of its own. With the creation entry still in the reflog, it has no work if its tip is still the creation commit, or if every later entry only caught it up: `rebase`, or `merge`, `pull` or `reset` naming the target or the default branch (a bare `pull` counts when its upstream is one of those). Any other entry is work, including a merge or fast-forward of a task branch and a pull of the branch's own upstream. Such a branch is shown as `[no commits yet]`, and never as merged or removable. Naming it in `cleanup-worktree` works as today.
 
-**Rationale:** A fix branch started from an outdated local default is contained in `origin/{default}` before any work is done. Today's check only catches a tip equal to the target. Reflogs are shared by all worktrees. If the reflog has expired, containment alone decides. Work committed only in another clone is shown as `[no commits yet]`, which errs on the safe side.
+**Rationale:** A fix branch started from an outdated local default is contained in `origin/{default}` before any work is done. Today's check only catches a tip equal to the target. Work also arrives by fast-forward or `pull`, so a list of commit entries alone would never call such a feature merged (review finding S1). Reflogs are shared by all worktrees. Without the creation entry (expired or disabled reflog, or a branch only on origin), containment decides, except that a tip equal to the target's does not count. Work committed only in another clone is shown as `[no commits yet]`, which errs on the safe side.
 
 **Affects:** `worktrees.py`, `cleanup_worktree.py`, `headless_workspace.py`
 
@@ -233,14 +233,14 @@ All exit 1. If creating the worktree fails, the branch just created is deleted; 
 
 ```python
 # worktrees.py
-def list_worktrees(root: Path) -> list[dict[str, Any]]: ...   # replaces the one in cleanup_worktree; main worktree first
-def write_owner(worktree: Path, branch: str, initiative: str | None, run_ready: bool = False) -> bool: ...   # temp file + os.replace
+def list_worktrees(root: Path) -> list[dict[str, Any]]: ...   # main worktree first; linked entries carry "owner", also when the directory is gone
+def write_owner(worktree: Path, branch: str, initiative: str | None, run_ready: bool | None = None) -> bool: ...   # temp file + os.replace; None omits run_ready
 def read_owner(worktree: Path) -> dict[str, Any] | None: ...  # never raises
 def has_landed(root: Path, branch: str, target: str) -> bool: ...   # ADR-9
 
 # utils.py
 def default_ref(root: Path) -> str | None: ...  # ADR-3
-def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path, initiative: str | None = None) -> Path: ...
+def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path, initiative: str | None = None, run_ready: bool | None = None) -> Path: ...
 
 # kickoff.py: branch_ready=True skips creating and pushing the branch, and creating a worktree
 def kickoff(name, intent, owner="unknown", force_worktree=False, branch_ready=False): ...

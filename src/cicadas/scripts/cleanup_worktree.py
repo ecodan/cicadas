@@ -19,6 +19,7 @@ from utils import (
     load_json,
     save_json,
 )
+from worktrees import list_worktrees
 
 # Files Cicadas or the OS generate inside a worktree; they never count as "uncommitted work".
 AUTO_GENERATED = {"context.md", ".DS_Store"}
@@ -26,29 +27,6 @@ AUTO_GENERATED = {"context.md", ".DS_Store"}
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-
-
-def list_worktrees(root: Path) -> list[dict]:
-    """Parse `git worktree list --porcelain`. The first entry is the main worktree."""
-    res = _git(root, "worktree", "list", "--porcelain")
-    entries: list[dict] = []
-    cur: dict = {}
-    for line in res.stdout.splitlines() + [""]:
-        if not line:
-            if cur:
-                entries.append(cur)
-                cur = {}
-            continue
-        key, _, val = line.partition(" ")
-        if key == "worktree":
-            cur["path"] = val
-        elif key == "branch":
-            cur["branch"] = val.removeprefix("refs/heads/")
-        elif key in ("prunable", "locked"):
-            cur[key] = val or True
-        elif key in ("bare", "detached"):
-            cur[key] = True
-    return entries
 
 
 def _ref_exists(root: Path, ref: str) -> bool:
