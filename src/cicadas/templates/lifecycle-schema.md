@@ -8,7 +8,7 @@ Per-initiative lifecycle lives in `.cicadas/drafts/{name}/lifecycle.json` (befor
 - **pr_boundaries** (object): At which boundaries to open a PR. All booleans.
   - `specs` — default `false`
   - `initiatives` — default `true`
-  - `features` — default `true`
+  - `features` — default `false`
   - `tasks` — default `false`
 - **steps** (array): Ordered list of steps. Each step:
   - `id` (string): Stable identifier.

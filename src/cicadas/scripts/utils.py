@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from worktrees import list_worktrees, write_owner
+
 
 def package_version() -> str:
     """Installed package version from metadata, falling back to the checkout's pyproject.toml, else 'unknown'."""
@@ -40,9 +42,9 @@ def get_registry_dir() -> Path:
     return get_project_root() / ".cicadas"
 
 
-def get_default_branch():
+def get_default_branch(root: Path | None = None) -> str:
     """Detect the default branch (main, master, etc.) from git."""
-    root = get_project_root()
+    root = root or get_project_root()
     try:
         # Check symbolic-ref for the remote HEAD
         res = subprocess.check_output(["git", "symbolic-ref", "refs/remotes/origin/HEAD"], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
@@ -60,6 +62,25 @@ def get_default_branch():
             except Exception:
                 # Fallback 3: greenfield repositories default to 'main'.
                 return "main"
+
+
+def default_ref(root: Path) -> str | None:
+    """The ref that holds the merged state of the default branch, or None when there is none.
+
+    The local default branch, unless origin has commits it lacks (pull requests merge on the remote and
+    `git fetch` does not move the local branch). `get_default_branch` stays the branch's name.
+    """
+
+    def ok(*args: str) -> bool:
+        return subprocess.run(["git", *args], cwd=root, capture_output=True).returncode == 0
+
+    name = get_default_branch(root)
+    has_local = ok("rev-parse", "--verify", "--quiet", f"refs/heads/{name}^{{commit}}")
+    if ok("rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{name}^{{commit}}"):
+        if has_local and ok("merge-base", "--is-ancestor", f"refs/remotes/origin/{name}", f"refs/heads/{name}"):
+            return name
+        return f"origin/{name}"
+    return name if has_local else None
 
 
 def load_json(path):
@@ -963,11 +984,11 @@ def parse_partitions_dag(approach_path: Path) -> list[dict]:
         return []
 
 
-def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path) -> Path:
+def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path, initiative: str | None = None, run_ready: bool | None = None) -> Path:
     """
-    Run `git worktree add {worktree_dir} {branch_name}`.
-    Idempotent: if worktree_dir is already a registered worktree, returns path.
-    Raises subprocess.CalledProcessError on git failure.
+    Run `git worktree add {worktree_dir} {branch_name}` and record the worktree's owner.
+    Idempotent: if worktree_dir is already a registered worktree, returns path and leaves its record.
+    Raises subprocess.CalledProcessError (with git's message in stderr) on git failure.
     Does NOT write to registry — caller is responsible.
     """
     git_version_check()
@@ -975,19 +996,22 @@ def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path) -> Pa
 
     # Idempotency: if directory exists and is already a registered worktree, return it
     if worktree_dir.exists():
-        try:
-            listing = subprocess.check_output(["git", "worktree", "list", "--porcelain"], cwd=repo_root, stderr=subprocess.DEVNULL).decode()
-            if str(worktree_dir) in listing:
-                return worktree_dir
-        except subprocess.CalledProcessError:
-            pass
-        raise subprocess.CalledProcessError(1, "git worktree add", f"Path {worktree_dir} already exists but is not a registered worktree.")
+        if any(Path(wt["path"]).resolve() == worktree_dir for wt in list_worktrees(repo_root)):
+            return worktree_dir
+        raise subprocess.CalledProcessError(1, "git worktree add", stderr=f"Path {worktree_dir} already exists but is not a registered worktree.")
 
     subprocess.run(
         ["git", "worktree", "add", str(worktree_dir), branch_name],
         cwd=repo_root,
         check=True,
+        capture_output=True,  # git writes to stdout, which must stay clean for `--json` callers
+        text=True,
     )
+    from build_record import log_worktree  # lazy: build_record imports utils
+
+    log_worktree(repo_root, "created", worktree_dir, branch_name)
+    if not write_owner(worktree_dir, branch_name, initiative, run_ready):
+        print(f"[WARN] Could not record the owner of {worktree_dir}; it will show as unowned.", file=sys.stderr)
     return worktree_dir
 
 
@@ -1022,7 +1046,12 @@ def remove_worktree(repo_root: Path, worktree_dir: Path, force: bool = False) ->
         cmd.append("--force")
     cmd.append(str(worktree_dir))
 
+    branch: str | None = next((wt.get("branch") for wt in list_worktrees(repo_root) if Path(wt["path"]).resolve() == worktree_dir), None)
     subprocess.run(cmd, cwd=repo_root, check=True)
+
+    from build_record import log_worktree  # lazy: build_record imports utils
+
+    log_worktree(repo_root, "removed", worktree_dir, branch)
 
 
 def emit(initiative: str, event_type: str, data: dict | None = None) -> None:

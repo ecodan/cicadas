@@ -305,6 +305,8 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 
 Headless mode lets an agent run the Emergence phase end to end. The CLI owns the run state; the agent writes documents; rubrics and an independent reviewer decide whether a human must look.
 
+Unless `commit=false` is set, a run works in its own linked worktree on `initiative/{name}`, so your checkout is left alone. Use the `workspace` path the commands return; `status` shows the worktree and its owner.
+
 ```bash
 cicadas headless configure {name} headless=true build_type=auto requirements=requirements.md   # or initiative / tweak / bug; initiative_profile=product|technical|mixed
 cicadas headless start {name} --json

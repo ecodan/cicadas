@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: a verdict and what you have to do, what was built, a map of branches and worktrees, and whether the tests, coverage and reviews can be trusted. Completion steps in `SKILL.md` run it and link to it instead of writing a long summary.
+- New: `cicadas record tests|qa|review|skip|pr`. Test runs are executed by Cicadas and saved with the commit they ran on; reviews record who reviewed (self or separate) and the model, as the agent reports it. A ticked task without a saved result shows `not recorded`, never passed.
+- Coverage (Cobertura XML or LCOV) is shown for all code and for the lines the branch added. Test counts come from JUnit XML.
+- Cicadas now notes each worktree it creates or removes, in the shared git directory, so it is not committed and a fresh clone shows `not recorded`.
+- Give each gate its own task line (the task, tweaklet and buglet templates say so). Mark a deliberately skipped gate with `— skipped: reason` on an unchecked line.
+- `get-events` no longer crashes on non-object lines, non-string timestamps or invalid UTF-8.
+
+**Changed: headless runs no longer touch your checkout.** With commits enabled, `headless start` creates a linked worktree on `initiative/{name}` and the run works there; your branch, staged changes and files stay as they were. Commands return a `workspace` path. A run started by an older version is copied into a workspace at its next command; the originals are not moved or edited. The overlap check now covers active work in every worktree of the repository.
+
+**Added: worktree owners.** Cicadas records which initiative and branch each worktree it creates belongs to. `status` and `cleanup-worktree` show owner, state and age, and flag finished or inactive ones (`worktree_stale_days`, default 14). Removal rules are unchanged: merged, pushed, clean, and named by you. `cleanup-worktree` lists ignored files such as `.env` before removing a worktree; `archive`, `prune` and `abort` still delete them without listing.
+
+**Changed: one final PR by default.** `create-lifecycle` no longer turns on a PR for every feature branch. New initiatives open one PR, when they merge to the default branch; pass `--pr-features` to get a PR per feature. Existing `lifecycle.json` files keep their settings, and `--no-pr-features` still works.
+
 **Fixed: `open-pr` no longer reports success when no PR was opened.** It now works without a terminal, takes an optional `--title`, and exits 1 with the host CLI's own error if `gh` or `glab` fails. A missing `--body-file` is an error. Bitbucket remotes always get the Bitbucket link, even with `gh` installed. With no CLI installed it still prints manual steps and exits 0.
 
 **Changed: headless mode now auto-approves clean runs by default.** The default policy is `enforce` (schema 2), shipped in the package, so `headless decide` needs no setup and no eval-earned acceptance record.

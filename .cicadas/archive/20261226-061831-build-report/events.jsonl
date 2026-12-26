@@ -1,0 +1,57 @@
+{"timestamp":"2026-12-26T05:23:07.456830+00:00","type":"headless.configured","initiative":"build-report","branch":"","data":{"keys":["headless","build_type","initiative_profile","requirements","commit"]}}
+{"timestamp":"2026-12-26T05:23:07.610962+00:00","type":"headless.started","initiative":"build-report","branch":"","data":{"run_id":"2026-12-26T05:23:07Z-5d52","build_type":"initiative"}}
+{"timestamp":"2026-12-26T05:26:22.184407+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"intake","ok":true}}
+{"timestamp":"2026-12-26T05:26:22.195326+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"draft:technical-brief.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:28:34.947084+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"draft:technical-brief.md","ok":true}}
+{"timestamp":"2026-12-26T05:28:34.957517+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:28:35.253625+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"draft:operator-experience.md","ok":true}}
+{"timestamp":"2026-12-26T05:28:35.262394+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"draft:tech-design.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:29:30.035528+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"draft:tech-design.md","ok":true}}
+{"timestamp":"2026-12-26T05:29:30.052898+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"draft:approach.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:30:08.736698+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"draft:approach.md","ok":true}}
+{"timestamp":"2026-12-26T05:30:08.749457+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"draft:tasks.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:30:09.150117+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"draft:tasks.md","ok":true}}
+{"timestamp":"2026-12-26T05:30:09.162310+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"consistency","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:30:19.701473+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"consistency","ok":true}}
+{"timestamp":"2026-12-26T05:30:19.711428+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T05:34:04.612180+00:00","type":"headless.escalated","initiative":"build-report","branch":"","data":{"reasons":["reviewer_block"]}}
+{"timestamp":"2026-12-26T05:34:04.627380+00:00","type":"headless.decided","initiative":"build-report","branch":"","data":{"decision":"escalate","reasons":["reviewer_block"],"warnings":["low_confidence","too_many_assumptions"]}}
+{"timestamp":"2026-12-26T05:34:04.831672+00:00","type":"headless.resumed","initiative":"build-report","branch":"","data":{"mode":"feedback","round":1}}
+{"timestamp":"2026-12-26T05:37:22.868331+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"revise","ok":true}}
+{"timestamp":"2026-12-26T05:37:22.878336+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T05:39:54.859368+00:00","type":"headless.escalated","initiative":"build-report","branch":"","data":{"reasons":["reviewer_block","previously_escalated"]}}
+{"timestamp":"2026-12-26T05:39:54.871554+00:00","type":"headless.decided","initiative":"build-report","branch":"","data":{"decision":"escalate","reasons":["reviewer_block","previously_escalated"],"warnings":["low_confidence","too_many_assumptions"]}}
+{"timestamp":"2026-12-26T05:39:55.075256+00:00","type":"headless.resumed","initiative":"build-report","branch":"","data":{"mode":"feedback","round":2}}
+{"timestamp":"2026-12-26T05:40:54.083142+00:00","type":"headless.checked","initiative":"build-report","branch":"","data":{"step":"revise","ok":true}}
+{"timestamp":"2026-12-26T05:40:54.096474+00:00","type":"headless.step","initiative":"build-report","branch":"","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T05:42:04.444816+00:00","type":"headless.escalated","initiative":"build-report","branch":"","data":{"reasons":["previously_escalated"]}}
+{"timestamp":"2026-12-26T05:42:04.455378+00:00","type":"headless.decided","initiative":"build-report","branch":"","data":{"decision":"escalate","reasons":["previously_escalated"],"warnings":["too_many_assumptions"]}}
+{"timestamp":"2026-12-26T05:57:02.103411+00:00","type":"headless.approved","initiative":"build-report","branch":"","data":{"hash":"sha256:65a0e5009e10fd43e6b78310982988f2f27421d40457ddf4430517507717d9c8","by":"dan","path":"human"}}
+{"timestamp":"2026-12-26T05:57:02.364223+00:00","type":"initiative.kicked_off","initiative":"build-report","branch":"","data":{"intent":"End-of-build report as an HTML page"}}
+{"timestamp":"2026-12-26T05:59:13.026606+00:00","type":"branch.created","initiative":"build-report","branch":"feat/report-command","data":{"branch":"feat/report-command","intent":"report command, evidence rules and tests","modules":["tests/test_report.py","src/cicadas/scripts/command_registry.py","src/cicadas/scripts/report.py","tests/test_cli.py","src/cicadas/scripts/report_evidence.py","tests/test_get_events.py","src/cicadas/scripts/get_events.py"]}}
+{"timestamp":"2026-12-26T06:12:32.278743+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"1","summary":"feat/report-command task 1"}}
+{"timestamp":"2026-12-26T06:12:32.347062+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"2","summary":"feat/report-command task 2"}}
+{"timestamp":"2026-12-26T06:12:32.418922+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"3","summary":"feat/report-command task 3"}}
+{"timestamp":"2026-12-26T06:12:32.490144+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"4","summary":"feat/report-command task 4"}}
+{"timestamp":"2026-12-26T06:12:32.570506+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"5","summary":"feat/report-command task 5"}}
+{"timestamp":"2026-12-26T06:12:32.639622+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"6","summary":"feat/report-command task 6"}}
+{"timestamp":"2026-12-26T06:12:32.710836+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"7","summary":"feat/report-command task 7"}}
+{"timestamp":"2026-12-26T06:12:32.794394+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"8","summary":"feat/report-command task 8"}}
+{"timestamp":"2026-12-26T06:12:32.888767+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"9","summary":"feat/report-command task 9"}}
+{"timestamp":"2026-12-26T06:12:32.958667+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"10","summary":"feat/report-command task 10"}}
+{"timestamp":"2026-12-26T06:12:33.029031+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"11","summary":"feat/report-command task 11"}}
+{"timestamp":"2026-12-26T06:12:33.093303+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"12","summary":"feat/report-command task 12"}}
+{"timestamp":"2026-12-26T06:12:33.158206+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"14","summary":"feat/report-command task 14"}}
+{"timestamp":"2026-12-26T06:12:33.227427+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"15","summary":"feat/report-command task 15"}}
+{"timestamp":"2026-12-26T06:12:33.306298+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-command","data":{"task_id":"16","summary":"feat/report-command task 16"}}
+{"timestamp":"2026-12-26T06:12:33.371866+00:00","type":"partition.complete","initiative":"build-report","branch":"feat/report-command","data":{"partition":"feat/report-command","summary":"cicadas.py report: evidence rules, HTML page, tests","canon_entry":"report_evidence.py reads records and rules; report.py renders report.html","notes_for_evaluator":"manual light/dark check (task 13) is open"}}
+{"timestamp":"2026-12-26T06:12:44.593880+00:00","type":"branch.created","initiative":"build-report","branch":"feat/report-docs","data":{"branch":"feat/report-docs","intent":"report step in completion instructions, gate task lines, docs","modules":["src/cicadas/templates/buglet.md","src/cicadas/templates/tweaklet.md","src/cicadas/templates/tasks.md","src/cicadas/SKILL.md","src/cicadas/README.md","tests/test_templates.py","README.md","CLAUDE.md","release-notes.md"]}}
+{"timestamp":"2026-12-26T06:14:49.097736+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"20","summary":"feat/report-docs task 20"}}
+{"timestamp":"2026-12-26T06:14:49.171966+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"21","summary":"feat/report-docs task 21"}}
+{"timestamp":"2026-12-26T06:14:49.241025+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"22","summary":"feat/report-docs task 22"}}
+{"timestamp":"2026-12-26T06:14:49.312256+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"23","summary":"feat/report-docs task 23"}}
+{"timestamp":"2026-12-26T06:14:49.385252+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"24","summary":"feat/report-docs task 24"}}
+{"timestamp":"2026-12-26T06:14:49.456050+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"25","summary":"feat/report-docs task 25"}}
+{"timestamp":"2026-12-26T06:14:49.527016+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"26","summary":"feat/report-docs task 26"}}
+{"timestamp":"2026-12-26T06:14:49.597675+00:00","type":"partition.complete","initiative":"build-report","branch":"feat/report-docs","data":{"partition":"feat/report-docs","summary":"completion steps run report; skip marker and one-gate-per-line guidance; docs","canon_entry":"SKILL.md completion steps generate report.html after archive"}}
+{"timestamp":"2026-12-26T06:18:31.875258+00:00","type":"specs.archived","initiative":"build-report","branch":"initiative/build-report","data":{"archive_name":"20261226-061831-build-report","type":"initiative"}}

@@ -25,8 +25,10 @@ scripts/kickoff.py: promote drafts → active, register initiative, create initi
 scripts/branch.py: create and register feature/fix/tweak branches; write context.md bundle
 scripts/status.py: report active initiatives/branches; Merged/Next when lifecycle.json present; _infer_next_step() emits next-step hint based on registry state (no .cicadas → init; no initiatives → start; no branches → implement; no lifecycle → complete partition)
 scripts/check.py: detect module overlap conflicts across active branches
-scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list
+scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list; default is one PR at the initiative merge (--pr-features opts into one per feature)
 scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual steps); optional --title/--body-file; exits 1 if the host CLI fails; blocks on BLOCK verdict
+scripts/report.py, report_view.py, report_evidence.py: `report {initiative}` writes one offline HTML page (verdict and to-do list, what was built, build map, checks); a ticked task without a saved result is never shown as passed
+scripts/build_record.py: `record tests|qa|review|skip|pr` saves results with their commit to `checks.jsonl` in the build folder; worktree create/remove is logged in the shared git directory
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal; installs the main skill and every companion as one set
 companions/cicadas-pr-prep: separate skill run before open-pr; scripts/pr_prep.py checks branch hygiene, records real gate results and changed-line coverage, ends READY / READY WITH NOTES / NOT READY, writes the PR description and an optional HTML page; advisory, open-pr does not require it
@@ -36,6 +38,8 @@ scripts/archive.py: deregister and expire active specs on initiative completion
 scripts/abort.py: context-aware rollback for any branch type
 scripts/history.py: generate HTML timeline from archive + index; includes token summaries
 scripts/tokens.py: append-only token usage log API (init_log, append_entry, load_log)
+scripts/worktrees.py: worktree owner records in the shared git directory; default_ref and has_landed, used by status, cleanup-worktree and branch
+scripts/headless_workspace.py: creates the headless run's worktree and copies older runs into it
 scripts/utils.py: shared utilities (root detection, git helpers, JSON I/O, worktree ops, emit() non-fatal event emitter, ANSI color constants, hints_enabled(), print_hint() 66-char box, print_tutorial_banner(), print_tutorial_checkmark())
 scripts/tutorial.py: interactive 7-step tutorial; invoked by `cicadas tutorial` or `init.py --tutorial`; each step prints banner + concept + agent prompt + explanatory text + checkmark + pause; completion screen shows Quick Reference cheatsheet
 scripts/emit_event.py: append typed event to events.jsonl with fcntl.flock; CLI: --initiative, --type, --data
@@ -50,6 +54,8 @@ tests/test_templates.py: regression checks for the front matter contract and com
 ## Headless mode
 
 `cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide`, fail-closed kickoff approval gate. The shipped default policy is `enforce` (`src/cicadas/headless/default-policy.json`, schema 2): hard triggers always escalate (protected path, migration, runtime dependency, suspected directive, module overlap, reviewer block, unresolved findings, stale or missing verdict, unread document, 5% sampling); soft signals (assumptions, confidence, build dependencies, partitions, tasks) warn and escalate only past an extreme limit. Tune it with `cicadas headless policy show|init|set`; a schema 1 policy file keeps the old `escalate_all` behavior. No acceptance record or hash check runs at runtime. Exit codes 0/1/3/10/20. Advisory maintainer evals in `evals/headless/` (any harness or model); runbook in `src/cicadas/headless/HEADLESS.md`.
+
+A commit-enabled run works in its own linked worktree on `initiative/{name}`, leaving the caller's checkout unchanged; module overlap is checked across every worktree.
 
 ## Global install
 

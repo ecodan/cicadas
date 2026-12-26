@@ -49,7 +49,7 @@ class TestCicadasCli(CicadasTest):
         self.assertIn("usage:", result.stderr)
 
     def test_advanced_subcommand_help_is_available(self):
-        for command in ("create-lifecycle", "validate-skill", "get-events"):
+        for command in ("create-lifecycle", "validate-skill", "get-events", "report"):
             result = self._run_cli(command, "--help")
             self.assertEqual(result.returncode, 0, msg=f"{command} help should succeed")
             self.assertIn("usage:", result.stdout)
@@ -66,6 +66,19 @@ class TestCicadasCli(CicadasTest):
         self.assertTrue(lifecycle_path.exists())
         payload = json.loads(lifecycle_path.read_text())
         self.assertFalse(payload["pr_boundaries"]["features"])
+
+    def test_create_lifecycle_feature_prs_are_opt_in_via_cli(self):
+        """No flag means one final PR; --pr-features turns the feature boundary on."""
+        self.init_git()
+        for name, flags, expected in (("no-flag", [], False), ("with-flag", ["--pr-features"], True)):
+            with self.subTest(name=name):
+                result = self._run_cli("create-lifecycle", name, *flags)
+                self.assertEqual(result.returncode, 0, msg=result.stderr)
+                payload = json.loads((self.cicadas_dir / "drafts" / name / "lifecycle.json").read_text())
+                steps = {s["id"]: s for s in payload["steps"]}
+                self.assertEqual(payload["pr_boundaries"]["features"], expected)
+                self.assertEqual(steps["complete_feature"].get("opens_pr", False), expected)
+                self.assertTrue(payload["pr_boundaries"]["initiatives"])
 
     def test_update_index_forwards_option_style_args_via_cli(self):
         result = self._run_cli(

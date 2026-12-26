@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:8ae28aed99681f0fbcc15dbdab1453315178ae32534de4a8c55830fccfd52d55",
+  "met": true,
+  "criteria": [
+    {"id": "requirements-intake.states-a-goal", "severity": "blocking", "pass": true, "note": "Problem and Goal sections: replace the flat text wall with one scannable HTML page built from recorded state."},
+    {"id": "requirements-intake.has-acceptance-signal", "severity": "blocking", "pass": true, "note": "Done when: a real archived initiative produces a page whose links resolve, and six named test cases pass."},
+    {"id": "requirements-intake.identifies-affected-area", "severity": "blocking", "pass": true, "note": "New cicadas.py report command, history.py as the pattern, SKILL.md completion instructions."},
+    {"id": "requirements-intake.no-contradiction", "severity": "blocking", "pass": true, "note": "No conflict. The stage list (req 3) has three marks and gates (req 4) have four; the missing-evidence case for stages is recorded as an assumption."}
+  ]
+}

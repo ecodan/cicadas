@@ -111,6 +111,11 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - Companion skills live in `src/cicadas/companions/{name}/`, are listed in `COMPANION_SKILLS` and install beside `cicadas/` as their own folders. Main copies leave `companions/` out. Plain `--force` never replaces a companion folder Cicadas did not create. `--doctor` reports a companion that is not there as `missing`; `--json` returns one row per skill with a `skill` key. `install.sh` links companions beside the main link.
 - `cicadas-pr-prep` is stdlib-only and imports nothing from Cicadas. Its evidence lives in a self-ignoring `.pr-prep/` folder tied to a commit. It never rewrites history, and it consumes code review and QA results without producing them.
 
+## Build Report
+`record` saves what happened as it happens: test and functional runs that Cicadas executes itself (exit code, commit, JUnit counts, Cobertura or LCOV coverage of all and of newly added lines), reviews with reviewer and model as the agent reports them, skips with a reason, and the PR address. Worktree creation and removal are logged in the shared git directory, so they are never committed.
+
+`report {name}` renders `report.html` into the initiative's folder (drafts, active or archive) from those records, the specs, `events.jsonl`, `review.md` and git; no network or model call, and agent logs are not read. `report_evidence.py` holds the task and git rules, `report_view.py` decides what the page says, `report.py` renders it. A ticked task without a saved result reads `not recorded`; a result from older code reads `out of date`.
+
 ## Headless Mode
 
 - **Driver:** `scripts/headless.py` dispatches `configure|start|next|check|scope|decide|escalate|resume|approve|verify|policy` (all `--json`; `policy` is a nested `show|init|set`). State lives in `run.json` beside the specs (`drafts/{name}` then `active/{name}`), managed by `run_state.py` (phases, transitions, flock, git preflight/commit per step). Exit codes: 0 ok, 1 failed (also abandoned), 3 check failed, 10 needs review, 20 blocked.
@@ -119,6 +124,11 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - **Approval gate:** `kickoff._approval_gate` fails closed when `run.json` exists, `emergence-config.json` has `headless:true`, `CICADAS_REQUIRE_APPROVAL=1`, or policy `gate_all_kickoffs`. `spec_hash.py` hashes the spec set (CRLF-normalized); `approve --by` honors an optional approver allowlist (policy or `~/.cicadas/config.json`).
 - **Skill surface:** `headless/HEADLESS.md` runbook; `[Builder gate: id]` markers in emergence modules map to its gate table, enforced by `validate-skill`; `emergence/spec-review.md` is the reviewer module.
 - **Evals (advisory):** `evals/headless/` (not shipped) — tasktracker fixture, 24 scenarios, 66 synthetic sets (schema 1 regression and schema 2), Gavel configs, adapters, judges, `run_evals.py`, `reference-policy.json` (schema 1) and `reference-policy-v2.json`, `reports/`, and `advise.py`. `acceptance_missing_or_stale` is no longer produced.
+
+## Worktree Ownership and Run Isolation
+- Each worktree Cicadas creates has an owner record inside git's per-worktree directory, readable from any checkout and removed with the worktree. Unowned worktrees are never flagged as archived or inactive.
+- Merge state is judged against the default branch, or `origin/{default}` when it is ahead; the default branch is never cleaned up. A branch with no commits of its own is never reported as merged.
+- Commit-enabled headless runs live in a workspace worktree. `decide` combines the registries of all worktrees for module overlap and escalates when one cannot be read.
 
 ## Implementation Conventions
 

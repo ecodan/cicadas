@@ -4,7 +4,7 @@
 """
 Create or update lifecycle.json for an initiative (drafts or active).
 Loads default template and sets pr_boundaries from CLI flags.
-Defaults: specs=no, initiatives=yes, features=yes, tasks=no.
+Defaults: specs=no, initiatives=yes, features=no, tasks=no (one PR, at the initiative merge).
 
 After setting pr_boundaries, opens_pr is applied to the relevant steps:
   feature_work      → pr_boundaries.tasks
@@ -57,7 +57,7 @@ def create_lifecycle(
     dest: str = "drafts",
     pr_specs: bool = False,
     pr_initiatives: bool = True,
-    pr_features: bool = True,
+    pr_features: bool = False,
     pr_tasks: bool = False,
     force: bool = False,
 ) -> Path:
@@ -73,7 +73,7 @@ def create_lifecycle(
     if not default_path.exists():
         # Fallback: minimal default (no opens_pr; _apply_pr_to_steps will set them)
         data: dict = {
-            "pr_boundaries": {"specs": False, "initiatives": True, "features": True, "tasks": False},
+            "pr_boundaries": {"specs": False, "initiatives": True, "features": False, "tasks": False},
             "steps": [
                 {
                     "id": "kickoff_initiative",
@@ -133,8 +133,8 @@ if __name__ == "__main__":
     parser.add_argument("--pr-specs", action="store_true", help="Open PR at specs boundary (default: no)")
     parser.add_argument("--pr-initiatives", action="store_true", default=True, help="Open PR at initiative→main (default: yes)")
     parser.add_argument("--no-pr-initiatives", action="store_false", dest="pr_initiatives", help="Do not open PR at initiative→main")
-    parser.add_argument("--pr-features", action="store_true", default=True, help="Open PR at feature→initiative (default: yes)")
-    parser.add_argument("--no-pr-features", action="store_false", dest="pr_features", help="Do not open PR at feature→initiative")
+    parser.add_argument("--pr-features", action="store_true", default=False, help="Open PR at feature→initiative (default: no)")
+    parser.add_argument("--no-pr-features", action="store_false", dest="pr_features", help="Do not open PR at feature→initiative (the default)")
     parser.add_argument("--pr-tasks", action="store_true", help="Open PR at task→feature (default: no)")
     parser.add_argument("--force", action="store_true", help="Rebuild lifecycle.json even if it exists in a headless run")
     args = parser.parse_args()

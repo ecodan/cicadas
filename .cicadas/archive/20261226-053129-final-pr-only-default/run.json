@@ -1,0 +1,76 @@
+{
+  "approval": {
+    "at": "2026-12-26T05:23:33Z",
+    "hash": "sha256:3d024e2bc72ecf0a33343856a4d32cebeca39fd17df60539e998ce4e16f7fde0",
+    "path": "auto",
+    "reasons": [],
+    "verdict_confidence": 0.92,
+    "warnings": []
+  },
+  "build_type": "tweak",
+  "commit": false,
+  "decision": {
+    "at": "2026-12-26T05:23:33Z",
+    "reasons": [],
+    "value": "auto_approve",
+    "warnings": []
+  },
+  "escalated_once": false,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": null,
+  "history": [
+    {
+      "at": "2026-12-26T05:17:23Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-26T05:17:57Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T05:23:33Z",
+      "event": "auto_approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T05:23:33Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": null,
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "Default to one final PR instead of a PR per partition",
+  "max_check_attempts": 3,
+  "name": "final-pr-only-default",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:tweaklet.md"
+  ],
+  "review": {
+    "confidence": 0.92,
+    "hash": "sha256:3d024e2bc72ecf0a33343856a4d32cebeca39fd17df60539e998ce4e16f7fde0",
+    "verdict": "PASS_WITH_NOTES"
+  },
+  "run_id": "2026-12-26T05:17:23Z-10c2",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:959480503c5423dfe10db1e54fd8e0251613ef7f29fa031b8ff0c9e8eef83581"
+  },
+  "spec_set_hash": "sha256:3d024e2bc72ecf0a33343856a4d32cebeca39fd17df60539e998ce4e16f7fde0",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 2
+  }
+}

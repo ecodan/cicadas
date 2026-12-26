@@ -49,6 +49,8 @@ project-root/
 │   │   ├── prune.py                  # Rollback branch or initiative → restore to drafts
 │   │   ├── abort.py                  # Context-aware escape hatch from current branch
 │   │   ├── history.py                # Generate HTML timeline from archive + index
+│   │   ├── report.py                 # HTML build report for one initiative, tweak or bug
+│   │   ├── report_evidence.py        # Records, gate table and stage rules behind the report
 │   │   ├── create_lifecycle.py       # Create lifecycle.json in drafts/active
 │   │   └── open_pr.py                # Open PR (Bitbucket URL/gh/glab/manual)
 │   ├── templates/                    # Markdown templates
@@ -278,7 +280,7 @@ Before each step that opens a PR, use the `cicadas-pr-prep` skill. It checks the
 2. **Open PR** (if lifecycle has PR at features): First see **Before Opening a PR**. Push branch, then open a Pull Request to `initiative/{name}` (use host CLI e.g. `gh pr create` or open in GitHub/GitLab/Bitbucket UI). Merge the PR when approved.
 3. **Or merge directly**: `git checkout initiative/{name} && git merge {branch-name}` and `git push origin initiative/{name}` if not using PRs at this boundary.
 
-4. **Clean up the worktree**: `python {cicadas-dir}/scripts/cicadas.py cleanup-worktree {branch-name}` (dry-run), then re-run with `--yes`. It removes the feature's linked worktree and `git branch -d`s the local branch, but only if the branch is merged into `initiative/{name}`, has no unpushed commits, and the worktree has no uncommitted changes (`context.md` and `.DS_Store` are ignored). Anything else is skipped with the reason.
+4. **Clean up the worktree**: `python {cicadas-dir}/scripts/cicadas.py cleanup-worktree {branch-name}` (dry-run), then re-run with `--yes`. It removes the feature's linked worktree and `git branch -d`s the local branch, but only if the branch is merged into `initiative/{name}`, has no unpushed commits, the worktree has no uncommitted changes (`context.md` and `.DS_Store` are ignored) and you are not running it from that worktree. Anything else is skipped with the reason. The dry run names ignored files (such as `.env`) that removal would delete too.
 
 **Key**: No synthesis, no archiving at this step. Active specs stay active — they are the living document for the rest of the initiative, continuously updated by Reflect.
 
@@ -307,6 +309,7 @@ Use the prompt in `{cicadas-dir}/templates/synthesis-prompt.md` to guide synthes
 python {cicadas-dir}/scripts/cicadas.py scan-repo        # regenerate repo metadata (large/mega repos)
 python {cicadas-dir}/scripts/cicadas.py archive {initiative-name} --type initiative
 python {cicadas-dir}/scripts/cicadas.py update-index --branch {initiative-name} --summary "..."
+python {cicadas-dir}/scripts/cicadas.py report {initiative-name}        # build report, saved in the archive folder
 git add .cicadas/ && git commit -m "chore(cicadas): synthesize canon and archive {initiative-name}"
 git push origin initiative/{name}
 ```
@@ -317,6 +320,8 @@ git push origin initiative/{name}
 - If lifecycle has PR at initiatives: first see **Before Opening a PR**, then open a PR from `initiative/{name}` to main (`open-pr`), get review, merge the PR.
 - Or merge directly: `git checkout main && git merge initiative/{name}`, push.
 - The PR contains the code, the synthesized canon, and the archive. There is no post-merge commit.
+- **Report instead of a long summary**: record the PR with `record pr`, then reply with the PR link, the path to `report.html` and anything under *What you need to do*, in a few lines. Link to the page; do not retell it. If `report` fails, say so and continue; it never blocks completion.
+- After the PR merges, generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`. Nothing new to commit.
 
 **Step 4 — Branch cleanup** (the only thing left after the merge): Offer to delete the initiative branch locally and on remote (if not already deleted by a PR merge). Locally, prefer `cleanup-worktree --initiative {name} --yes` (removes any leftover feature/initiative worktrees and runs `git branch -d`); the remote branch is never touched by Cicadas:
 ```
@@ -325,7 +330,14 @@ python {cicadas-dir}/scripts/cicadas.py cleanup-worktree --initiative {name} --y
 git push origin --delete initiative/{name}
 ```
 
-**Worktree hygiene**: each worktree is a full checkout (often hundreds of MB with venvs/node_modules), so remove it as soon as its branch is merged. Never `rm -rf` a worktree directory by hand; that leaves a dangling `.git/worktrees/*` entry (fix with `git worktree prune`, or `cleanup-worktree` with no arguments, which lists and prunes orphaned entries). Cleanup never uses `git branch -D` or `git worktree remove --force`. `status` lists stale worktrees (merged branch still checked out, or missing directory).
+**Worktree hygiene**: each worktree is a full checkout (often hundreds of MB with venvs/node_modules), so remove it as soon as its branch is merged. Never `rm -rf` a worktree directory by hand; that leaves a dangling `.git/worktrees/*` entry (fix with `git worktree prune`, or `cleanup-worktree` with no arguments, which lists and prunes orphaned entries). Cleanup never uses `git branch -D` or `git worktree remove --force`. 
+
+`status` and `cleanup-worktree` read the same report from any checkout:
+
+- **Owner**: every worktree Cicadas creates records its initiative, branch and creation time inside the shared git directory. `owner: none` means Cicadas has no record of it.
+- **State**: `[merged]`, `[not merged]`, `[no commits yet]` or `[merge unknown]`, plus `[clean]` or `[dirty]`. Merged work is checked against the default branch, or `origin/{default}` when it is ahead (run `git fetch` first).
+- **Stale reasons**: `merged`, `missing`, and, only for owned worktrees, `initiative merged`, `archived` and `inactive Nd`. Inactive means no commit and no creation for more than `worktree_stale_days` days (`.cicadas/config.json`, default 14).
+- Each stale line says `removable` or `blocked: ...`. `cleanup-worktree` without names removes no worktree directory; name the branch to remove one.
 
 ### Resuming Mid-Initiative
 
@@ -379,10 +391,12 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
    ```
    python {cicadas-dir}/scripts/cicadas.py archive {name} --type initiative
    python {cicadas-dir}/scripts/cicadas.py update-index --branch {fix|tweak}/{name} --summary "..."
+   python {cicadas-dir}/scripts/cicadas.py report {name}
    git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
    ```
 8. **Open PR** (first see **Before Opening a PR**): `python {cicadas-dir}/scripts/cicadas.py open-pr --base main` — the PR now contains both the implementation *and* the archive in one changeset (1-PR flow).
-9. **Builder merges the PR**.
+   Reply with the PR link, the path to `report.html` and any open items, in a few lines, instead of a long summary. A failed `report` never blocks completion.
+9. **Builder merges the PR**. Then generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`.
 10. **Branch cleanup**: Offer to delete the fix/tweak branch locally and on remote:
    ```
    git branch -d {fix|tweak}/{name}
@@ -480,6 +494,21 @@ These are reasoning + editing operations performed by the Agent, NOT scripts.
 5. If the change is significant enough to impact other feature branches, proceed to Signal.
 6. Include Reflect findings in the PR description when opening a PR.
 
+**Record checks as they happen.** A ticked task is not proof: `cicadas report` shows a check as passed only from a saved result. Run each of these at the moment the work happens, and never record something that did not happen.
+
+```
+python {cicadas-dir}/scripts/cicadas.py record tests {name} [--junit F] [--coverage F] -- <test command>   # runs it and saves the result
+python {cicadas-dir}/scripts/cicadas.py record qa {name} [--junit F] -- <functional test command>
+python {cicadas-dir}/scripts/cicadas.py record review {name} --kind code|security|requirements \
+    --verdict pass|notes|block --by self|separate --model <your model> [--findings file.md] [--met N --of M]
+python {cicadas-dir}/scripts/cicadas.py record skip {name} --kind <kind> --reason "..."
+python {cicadas-dir}/scripts/cicadas.py record pr {name} <url>          # after open-pr
+```
+
+`--by self` when you wrote the work being reviewed; `separate` only for a reviewer that did not. Test commands and result files can be set once in `.cicadas/config.json` as `checks.tests` and `checks.qa`, each with `command`, `junit` and `coverage` (JUnit XML; Cobertura XML or LCOV).
+
+**Task lines also count.** `cicadas report` reads them, so give each gate (tests, lint, code review, security review, requirement alignment, QA testing, Reflect, docs update, manual verification) its own task line, starting with the action. When a gate is deliberately not run, leave the task unchecked and end the line with a dash and `skipped: reason`, for example `- [ ] Security review — skipped: docs-only change`. Without a reason the gate stays open. Never check a task for work that was not done.
+
 ### Signal Assessment
 **Trigger**: After Reflect discovers a cross-branch impact.
 **Action**: The Agent evaluates whether a change affects peer branches and runs `signal.py` autonomously if needed.
@@ -556,6 +585,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Prune {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py prune ...`. Rollback and restore to drafts.
 - **"Abort"** → Runs `python {cicadas-dir}/scripts/cicadas.py abort`. Context-aware escape hatch: detects the current branch type, rolls back the branch(es), deregisters from registry, and prompts whether to move active specs to drafts or delete them.
 - **"Project history"** or **"Generate history"** → Runs `python {cicadas-dir}/scripts/cicadas.py history`. Generates `.cicadas/canon/history.html` timeline from archive and index.
+- **"Build report {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py report {name}`. Shows whether the build can be trusted and what is left to do; a check with no saved result shows `not recorded`.
 - **"Validate skill {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug}`. Reports spec compliance errors or confirms valid.
 
 ---
@@ -581,6 +611,8 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Abort** | `python {cicadas-dir}/scripts/cicadas.py abort` | Context-aware escape hatch from current branch |
 | **History** | `python {cicadas-dir}/scripts/cicadas.py history [--output path]` | Generate HTML timeline to `.cicadas/canon/history.html` |
 | **Headless** | `python {cicadas-dir}/scripts/cicadas.py headless {configure\|start\|next\|check\|scope\|decide\|escalate\|resume\|approve\|verify} {name} --json` | Run Emergence with no human; read `{cicadas-dir}/headless/HEADLESS.md` first. Exit 0 ok, 1 failed, 3 retry, 10 needs review, 20 blocked |
+| **Record** | `python {cicadas-dir}/scripts/cicadas.py record tests\|qa\|review\|skip\|pr {name} ...` | Save a test run, review, skip or PR address for the report |
+| **Report** | `python {cicadas-dir}/scripts/cicadas.py report {name} [--output path]` | Write one HTML page: verdict, to-do list, what was built, build map, checks (default `report.html` in the initiative folder) |
 | **Validate skill** | `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}` | Check Agent Skill spec compliance |
 | **Publish skill** | `python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]` | Copy/symlink active skill to publish destination (pre-validates) |
 

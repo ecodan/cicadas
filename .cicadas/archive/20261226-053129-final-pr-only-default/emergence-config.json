@@ -1,0 +1,7 @@
+{
+  "headless": true,
+  "build_type": "tweak",
+  "requirements": "requirements.md",
+  "commit": false,
+  "intent": "Default to one final PR instead of a PR per partition"
+}
