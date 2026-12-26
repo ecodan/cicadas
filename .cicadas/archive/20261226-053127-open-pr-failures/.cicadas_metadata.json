@@ -1,0 +1,23 @@
+{
+  "name": "open-pr-failures",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "open-pr must not report success when no PR was opened",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-26T05:23:30.937175+00:00"
+  },
+  "timestamp": "20261226-053127",
+  "associated_branches": {
+    "fix/open-pr-failures": {
+      "intent": "open-pr must not report success when no PR was opened",
+      "modules": [
+        "src/cicadas/scripts/open_pr.py",
+        "tests/test_open_pr.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T05:23:42.522210+00:00",
+      "initiative": "open-pr-failures"
+    }
+  }
+}

@@ -104,7 +104,7 @@ Cicadas uses a two-layer branching hierarchy to manage concurrent work and ensur
 | **Synthesis** | Updating Canon on the initiative branch at the end of an initiative, before the PR. Full for normal repos; targeted reconcile for large/mega repos. |
 | **Lifecycle** | Per-initiative `lifecycle.json` (in drafts/active) defines PR boundaries (specs, initiatives, features, tasks) and an ordered step list. Created during Approach (for example, `python src/cicadas/scripts/cicadas.py create-lifecycle {name}`). |
 | **Status (Merged/Next)** | When lifecycle exists, `python src/cicadas/scripts/cicadas.py status` reports which branches are merged and suggests the next step (git-based; no host API). |
-| **Open PR** | `python src/cicadas/scripts/cicadas.py open-pr` opens a PR from the current branch (uses `gh` or `glab` if installed; else Bitbucket URL or fallback message). |
+| **Open PR** | `python src/cicadas/scripts/cicadas.py open-pr` opens a PR from the current branch: a link for Bitbucket remotes, otherwise `gh` or `glab` if installed, otherwise manual steps. Optional `--title` and `--body-file`. If `gh` or `glab` fails, its error is shown and the command exits 1. |
 
 ---
 
