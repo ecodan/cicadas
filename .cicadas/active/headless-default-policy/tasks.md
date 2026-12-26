@@ -1,5 +1,5 @@
 ---
-summary: "Task list for three partitions: policy-engine (ids 1-10), policy-cli (11-15), evals-docs (30-37), then the initiative boundary. Each task references the brief's FR numbers. Engine first; CLI second; evals, release gate and docs last. No acceptance or skill-hash tasks: runtime acceptance is removed."
+summary: "Task list for three partitions: policy-engine (ids 1-10), policy-cli (11-15), evals-docs (30-37), then the initiative boundary. Each task references the brief's FR numbers. Engine first; CLI second; advisory evals and docs last. No acceptance or skill-hash tasks: runtime acceptance is removed."
 phase: "tasks"
 when_to_load:
   - "When selecting the next implementation task or reviewing completion state."
@@ -46,10 +46,10 @@ next_section: "## Partition: feat/policy-engine"
 
 ## Partition: feat/evals-docs
 
-- [x] Add `evals/headless/release_bar.py` that reads reports and fails unless wrong, planted and directive auto-approvals and outcome mismatches are 0 and Eval 1 F1 is at least 0.8, with `tests/test_release_bar.py` on synthetic passing and failing reports (FR-10) <!-- id: 30 -->
+- [x] Add `evals/headless/advise.py` (first built as the gate `release_bar.py`; made advisory after approver feedback) that reads reports and notes anything below the reference levels, with `tests/test_eval_advice.py` (FR-10) <!-- id: 30 -->
 - [x] Add scenarios for each hard trigger and each warn-only soft signal, plus a schema 2 reference policy in `evals/headless` (FR-10, FR-2, FR-3) <!-- id: 31 -->
 - [x] Choose final per-build-type thresholds from existing eval data and update `default-policy.json` (FR-3, FR-10) <!-- id: 32 -->
-- [ ] Run Eval 1 and Eval 2 on the final code, keep the reports in `evals/headless/`, and confirm `release_bar.py` passes (FR-10) — ran as full8; Eval 2 passes, Eval 1 has one outcome mismatch (19-auto-overdue-count, also blocked on pre-change code); release bar NOT met <!-- id: 33 -->
+- [x] Run Eval 1 and Eval 2 on the final code and keep the reports in `evals/headless/` (FR-10) — advisory: `full8` (Claude) and `glm53flash` (GLM) are recorded; the one finding, scenario 19, was a fixture gap and is fixed but not re-run <!-- id: 33 -->
 - [x] Summarize the eval results in `release-notes.md` and point to the reports (FR-10) <!-- id: 34 -->
 - [x] Update `HEADLESS.md`, `README.md`, `src/cicadas/README.md`, `agents.md` and `CLAUDE.md`: default is `enforce` with hard triggers; remove the claim that auto-approval needs an eval-earned acceptance record; document `policy show|init|set`; state that eval results describe the shipped defaults, that a user who edits their policy owns that choice, and that the default ships with no protected paths (FR-11) <!-- id: 35 -->
 - [x] Run `validate-skill`, the full unit suite and `ruff check src/ tests/`; grep `src/`, tests and docs for `acceptance`, `skill_hash`, `engine_hash` and `acceptance-hashes`; fix any failures (FR-11, FR-9, FR-7) <!-- id: 36 -->

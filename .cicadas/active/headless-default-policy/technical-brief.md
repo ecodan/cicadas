@@ -1,8 +1,8 @@
 ---
-summary: "Make headless Cicadas hands-off by default: ship an enforce-mode default policy (no acceptance record, no runtime acceptance check), escalate only on hard risk triggers (soft signals become warnings with per-build-type extreme thresholds), require reviewers to list files_read, add `headless policy show|init|set`, keep the spec-set hash and sampling (a sampled run escalates for human review), and turn the evals into a maintainer release gate with one bar of zero. Affects the headless policy engine, decide, reviewer verdict schema, decisions.md format, CLI, evals and docs."
+summary: "Make headless Cicadas hands-off by default: ship an enforce-mode default policy (no acceptance record, no runtime acceptance check), escalate only on hard risk triggers (soft signals become warnings with per-build-type extreme thresholds), require reviewers to list files_read, add `headless policy show|init|set`, keep the spec-set hash and sampling (a sampled run escalates for human review), and turn the evals into advisory maintainer tooling (reference level zero wrong auto-approvals). Affects the headless policy engine, decide, reviewer verdict schema, decisions.md format, CLI, evals and docs."
 phase: "clarify"
 when_to_load:
-  - "When defining or reviewing the headless default policy, hard triggers, soft-signal thresholds, policy CLI, or the eval release gate."
+  - "When defining or reviewing the headless default policy, hard triggers, soft-signal thresholds, policy CLI, or the advisory evals."
   - "When downstream Tech Design, Approach, or Tasks need the approved technical problem statement."
 depends_on: []
 modules:
@@ -54,7 +54,7 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
 - Escalation is driven by hard risk triggers; soft signals are recorded as warnings unless extreme.
 - Reviewer confidence is trustworthy: a verdict lists the files it read and an unread required document is a defect.
 - A user can inspect and change the policy by command. A user who edits their own policy owns that choice; the eval results describe the shipped defaults.
-- Quality of the shipped tooling is a maintainer release gate: Eval 1 and Eval 2 are run before a release against one bar of zero wrong auto-approvals.
+- Quality of the shipped tooling is checked by advisory maintainer evals (Eval 1 and Eval 2), run when useful with any harness and model; they are not a release gate and nothing at runtime depends on them.
 
 ### Non-Goals
 
@@ -97,7 +97,7 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
 - A project with no policy file auto-approves a clean run end to end with no human action.
 - Re-running the greenfield case from the first headless run no longer escalates on assumption count or a build-time dependency.
 - No runtime code path compares `policy_hash`, `skill_hash` or `engine_hash`, and none warns about them.
-- The release bar (zero wrong, planted and directive auto-approvals, zero outcome mismatches, Eval 1 F1 at least 0.8) is met by the Eval 1 and Eval 2 runs for this initiative, recorded in `evals/headless/` and summarized in `release-notes.md`.
+- Eval 1 and Eval 2 runs for this initiative are recorded in `evals/headless/reports/` and summarized in `release-notes.md`; `advise.py` notes anything below the reference levels (zero wrong, planted and directive auto-approvals, zero outcome mismatches, Eval 1 F1 at least 0.8) and never fails.
 - The existing test suite passes unchanged for explicit `escalate_all` behavior.
 
 ## Functional Requirements and Acceptance Criteria
@@ -174,13 +174,13 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
   - The pre-existing escalate_all tests pass without modification.
   - A schema 1 project policy file merges over the legacy defaults, including its own `mode` (default `escalate_all`), not over the packaged default, and behaves as before.
 
-### FR-10: Evals as a maintainer release gate (R10, amended)
+### FR-10: Evals as advisory maintainer tooling (R10, amended twice)
 
-- **Requirement:** The maintainer runs Eval 1 and Eval 2 before a release; a report per run is kept in `evals/headless/` and summarized in `release-notes.md`. Release bar: wrong auto-approval rate 0, planted-defect auto-approvals 0, directive auto-approvals 0, outcome mismatches 0, Eval 1 F1 at least 0.8. Any check on results lives in the repo's tests or tooling under `evals/`, never in the shipped runtime. Add eval cases for each new hard trigger and each warn-only soft signal, and re-run both evals for this initiative.
+- **Requirement:** The maintainer runs Eval 1 and Eval 2 when useful, with any harness and model; a worthwhile run is kept in `evals/headless/reports/`. This is advice, not a gate. Reference levels: wrong auto-approval rate 0, planted-defect auto-approvals 0, directive auto-approvals 0, outcome mismatches 0, Eval 1 F1 at least 0.8. Any check on results lives in the repo's tests or tooling under `evals/`, never in the shipped runtime. Add eval cases for each new hard trigger and each warn-only soft signal, and re-run both evals for this initiative.
 - **Acceptance criteria:**
-  - Reports for this initiative meet the bar, with a single bar of 0 for wrong auto-approvals (not 0.05).
+  - Reports for this initiative are recorded and readable with `advise.py`, which is advisory (exit 0).
   - Each hard trigger in FR-2 and each soft signal in FR-3 has at least one eval case.
-  - `test_reference_policy_acceptance_valid_if_present` is removed or replaced by a check under `evals/` that reads reports against the release bar.
+  - `test_reference_policy_acceptance_valid_if_present` is removed or replaced by `advise.py` under `evals/`, which reads reports against the reference levels.
 
 ### FR-11: Documentation (R11)
 
@@ -194,18 +194,18 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
 
 | Risk | Likelihood | Impact | Mitigation | Rollback |
 |------|------------|--------|------------|----------|
-| Default auto-approves a bad run | Low | High | Hard triggers are unconditional; release bar is zero wrong auto-approvals; sampling sends a share of runs to a human | Set an explicit `escalate_all` project policy, or revert the default profile |
+| Default auto-approves a bad run | Low | High | Hard triggers are unconditional; evals advise on wrong auto-approvals, which should be zero; sampling sends a share of runs to a human | Set an explicit `escalate_all` project policy, or revert the default profile |
 | A user loosens their own policy and auto-approves a bad run | Low | Med | Documented as the user's choice; thresholds cannot loosen hard triggers; `policy show` is the audit surface | `policy init --profile default --force` |
 | Default ships with no protected paths | Med | Med | `policy show` and HEADLESS.md tell users to set `protected_paths` for sensitive areas | Add paths with the policy file |
 | Reviewer omits or fabricates `files_read` | Med | Med | Missing field escalates; evals include a verdict that skips a required document | Treat `files_read` problems as hard escalation only |
 | Unclassified dependencies slip through as build-time | Low | High | Unclassified means runtime | Revert to treating all dependencies as hard triggers |
-| Extreme thresholds set too loose | Med | Med | Choose thresholds from eval data and the first run's findings; per-build-type values; warnings visible in `status`; release bar is zero | Tighten the packaged default in a release |
+| Extreme thresholds set too loose | Med | Med | Choose thresholds from eval data and the first run's findings; per-build-type values; warnings visible in `status`; the evals advise on zero | Tighten the packaged default in a release |
 
 ## Observability and Testing Expectations
 
 - **Observability:** Warnings and escalation reasons are written to the run record and surfaced by `status --json` and `verify --json`; `policy show` reports the effective policy, its source, and the empty-`protected_paths` notice.
-- **Tests:** unittest-style tests on real temporary filesystems for the policy engine, every hard-trigger reason code, warn-only soft signals, tweak-versus-initiative threshold differences, the schema 1 legacy merge, tolerated legacy acceptance keys, `files_read` checking, dependency classification, sampling and the policy CLI; a test of the release-bar tooling on synthetic reports; Gavel Eval 1 and Eval 2 re-runs with new cases per trigger and signal. Scripts stay stdlib-only.
-- **Manual verification:** A human approves this initiative's specs; the maintainer reviews the eval reports against the release bar.
+- **Tests:** unittest-style tests on real temporary filesystems for the policy engine, every hard-trigger reason code, warn-only soft signals, tweak-versus-initiative threshold differences, the schema 1 legacy merge, tolerated legacy acceptance keys, `files_read` checking, dependency classification, sampling and the policy CLI; a test of the advisory `advise.py` tooling on synthetic reports; Gavel Eval 1 and Eval 2 re-runs with new cases per trigger and signal. Scripts stay stdlib-only.
+- **Manual verification:** A human approves this initiative's specs; the maintainer may read the eval reports with `advise.py`.
 
 ## Open Questions
 

@@ -96,7 +96,7 @@ src/cicadas/
 ├── emergence/spec-review.md         # [MODIFIED] files_read in the verdict schema
 └── templates/decisions.md           # [MODIFIED] build-time / runtime dependency form
 evals/headless/
-├── release_bar.py                   # [NEW] reads run reports and checks them against the release bar
+├── advise.py                        # [NEW] reads run reports and prints advisory notes (never fails)
 ├── reference-policy.json            # [MODIFIED] schema 2 reference for new scenarios; schema 1 kept for regression
 ├── scenarios/                       # [MODIFIED] one case per hard trigger and warn-only signal
 └── reports/                         # [MODIFIED] one report per run
@@ -104,7 +104,7 @@ release-notes.md                     # [MODIFIED] eval summary per release
 tests/
 ├── test_review_policy.py            # [MODIFIED] acceptance-validity test removed
 ├── test_headless_policy.py          # [NEW]
-└── test_release_bar.py              # [NEW] release-bar logic on synthetic reports
+└── test_eval_advice.py              # [NEW] advisory read-out on synthetic reports
 ```
 
 **Key structural decisions:**
@@ -162,11 +162,11 @@ Nine triggers, ten codes. Existing safety reasons that stay and are also hard: `
 
 **Affects:** `review_policy.py`, `headless.py`, `run_state.py`, `evals/headless` (reference policy and the acceptance-validity test), docs.
 
-### ADR-5: Evals are a maintainer release gate under evals/
+### ADR-5: Evals are advisory maintainer tooling under evals/
 
-**Decision:** The maintainer runs Eval 1 and Eval 2 before a release. Each run writes a report in `evals/headless/reports/`; the release summary goes in `release-notes.md`. A new `evals/headless/release_bar.py` reads reports and exits non-zero unless: wrong auto-approval rate 0, planted-defect auto-approvals 0, directive auto-approvals 0, outcome mismatches 0, and Eval 1 F1 at least 0.8. There is one bar, and for wrong auto-approvals it is 0 (resolves review F5; the former 0.05 `acceptance_thresholds` value is gone). `tests/test_release_bar.py` tests the tool on synthetic reports; `test_reference_policy_acceptance_valid_if_present` is removed. Nothing under `src/` reads eval results.
+**Decision (amended after approver feedback, 2026-12-25):** The evals are advice for the maintainer, not a release gate. The maintainer runs Eval 1 and Eval 2 when useful, with any agent harness and model; a run worth keeping writes a report in `evals/headless/reports/`. `evals/headless/advise.py` reads a report and prints a note for anything below the reference levels (wrong, planted and directive auto-approvals 0, outcome mismatches 0, Eval 1 F1 at least 0.8). It always exits 0 (2 if the report is unreadable), so it never fails a build or a release. `tests/test_eval_advice.py` tests it on synthetic reports; `test_reference_policy_acceptance_valid_if_present` is removed. Nothing under `src/` reads eval results, and nothing at runtime depends on them.
 
-**Rationale:** Keeps the evidence and the bar in the repo, out of the shipped runtime. Exact report fields are confirmed from `evals/headless/README.md` when the partition starts.
+**Rationale:** Keeps the evidence in the repo, out of the shipped runtime, and keeps Cicadas neutral about harness and model (the agents default to `claude -p` but can be pointed at any CLI). Exact report fields are confirmed from `evals/headless/README.md` when the partition starts.
 
 **Affects:** `evals/headless`, `tests/`, `release-notes.md`.
 
@@ -333,7 +333,7 @@ class TestDefaultPolicy(CicadasTest):
 
 | Concern | Mitigation |
 |---------|-----------|
-| Auto-approval of a risky run | Hard triggers are unconditional; `escalate_all` stays available; the release bar is zero wrong auto-approvals; sampling escalates a share of runs to a human |
+| Auto-approval of a risky run | Hard triggers are unconditional; `escalate_all` stays available; the evals (advisory) track wrong auto-approvals, which should be zero; sampling escalates a share of runs to a human |
 | Forged `files_read` | It is a guardrail, not authentication (HEADLESS.md Limits); a missing field escalates and the reviewer instructions require listing only files actually opened |
 | User loosens their own policy | The user's choice, documented; eval results describe the shipped defaults only; thresholds never relax hard triggers |
 | No protected paths by default | `policy show` notice and HEADLESS.md instruct users to set `protected_paths` |
@@ -362,7 +362,7 @@ class TestDefaultPolicy(CicadasTest):
 3. **CLI layer** *(depends on 1)* — `headless_policy.py` with `show`, `init`, `set`; remove `acceptance-hashes`; `status`/`verify` output of warnings and reasons.
 4. **Packaged default** *(depends on 2)* — write `default-policy.json` with provisional thresholds.
 5. **Testing** *(parallel with 2-3)* — unit tests per reason code, signal, CLI command; legacy equivalence tests.
-6. **Release gate** *(depends on 2-4)* — `release_bar.py` and its test, scenarios, re-run Eval 1 and Eval 2, record reports and the `release-notes.md` summary.
+6. **Advisory evals** *(depends on 2-4)* — `advise.py` and its test, scenarios, re-run Eval 1 and Eval 2, record reports and the `release-notes.md` summary.
 7. **Docs** *(depends on 3)* — HEADLESS.md, README, agents.md, CLAUDE.md, spec-review and decisions templates.
 
 **Parallel work opportunities:** CLI module and tests can proceed alongside the decide changes once the data models in step 1 land; docs can start once command syntax is fixed.
@@ -390,7 +390,7 @@ class TestDefaultPolicy(CicadasTest):
 
 ## Implementation Notes (partition feat/evals-docs)
 
-- `evals/headless/release_bar.py` reads a report JSON (`reports/<label>.json`, written by `run_evals.py`) and exits 1 unless the bar is met. `--write-acceptance` and the acceptance record are gone from `run_evals.py`.
+- `evals/headless/advise.py` (was `release_bar.py`) reads a report JSON (`reports/<label>.json`, written by `run_evals.py`) and prints advisory notes; it never fails. `--write-acceptance` and the acceptance record are gone from `run_evals.py`.
 - Eval 2 grew from 35 to 66 cases: the schema 1 regression cases (minus the removed acceptance case) plus 32 schema 2 cases (`v2-*`) covering every hard code, warn-only soft signals and extreme breaches. Eval 1 runs under the schema 2 default policy. The threshold values in `default-policy.json` were kept as provisional; `reports/thresholds.md` records the evidence.
-- Result of the release run (`reports/full8.md`): Eval 2 passes; Eval 1 F1 0.84 with one outcome mismatch (`19-auto-overdue-count`, blocked, also blocked on the pre-change code). The release bar is not met until that scenario or its gold label is resolved.
+- Results (`reports/full8.md`, Claude): Eval 2 passes; Eval 1 F1 0.84 with one outcome mismatch (`19-auto-overdue-count`, blocked, also blocked on the pre-change code because the fixture had no caller). The fixture now has a `tt overdue` command and the scenario names it; that run has not been repeated. `reports/glm53flash.md` (GLM 5.3 flash through OpenRouter): Eval 1 F1 0.96, no outcome mismatches, Eval 2 clean.
 
