@@ -11,3 +11,6 @@
 - kind: other — Defect found, not fixed here: `open_pr.py` passes `initiative/x` as the initiative name for the final PR, `emit_event` rejects the slash and `emit` hides the error, so final PRs are never recorded as `pr.opened`.
 - kind: other — Defect found, not fixed here: `history.py` splits `20260228-040748-name` at the first dash, so its dates, names and ledger lookups are wrong for most archives. The report does not reuse that parser.
 - kind: other — Review round 1, F5: declined counting uncommitted canon changes as proof, because they may never be committed. The page says the canon commit is not known yet instead. All other findings of rounds 1 and 2 were adopted.
+- kind: assumption — F18: a test run narrowed after a colon, bracket or dash does not prove Tests. The check errs towards not done.
+- kind: assumption — F20: outside git the final PR is `no record` even with an `Open PR` task; a disabled PR boundary still shows skipped.
+- kind: assumption — A partition whose tasks are all skipped shows skipped, not done.

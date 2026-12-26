@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from base import CicadasTest
+from get_events import get_events
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "src" / "cicadas" / "scripts"
 EMIT_SCRIPT = SCRIPTS_DIR / "emit_event.py"
@@ -144,6 +145,33 @@ class TestGetEvents(CicadasTest):
         self.assertTrue(all(e["type"] == "task.complete" for e in events))
         indices = [e["data"]["i"] for e in events]
         self.assertEqual(indices, [2, 3])
+
+    def test_folder_argument_reads_an_archived_log(self):
+        folder = self.root / ".cicadas" / "archive" / "20260101-000000-old"
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_text('{"type": "a.b", "timestamp": "2026-01-01T00:00:00+00:00"}\n')
+        self.assertEqual([e["type"] for e in get_events("old", folder=folder)], ["a.b"])
+        self.assertEqual(get_events("old"), [])
+
+    def test_non_object_lines_are_skipped(self):
+        folder = self.root / ".cicadas" / "active" / "test-init"
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_text('[1]\n"x"\n7\n{"type": "ok"}\n')
+        self.assertEqual([e["type"] for e in get_events("test-init")], ["ok"])
+
+    def test_non_string_timestamp_sorts_first(self):
+        folder = self.root / ".cicadas" / "active" / "test-init"
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_text(
+            '{"type": "b", "timestamp": "2026-01-01T00:00:00+00:00"}\n{"type": 5, "timestamp": 12}\n')
+        self.assertEqual([e["type"] for e in get_events("test-init", since=None)], [5, "b"])
+        self.assertEqual(get_events("test-init", event_type="b")[0]["type"], "b")
+
+    def test_invalid_utf8_is_replaced(self):
+        folder = self.root / ".cicadas" / "active" / "test-init"
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_bytes(b'{"type": "a", "data": {"s": "\xff"}}\n\xfe\n')
+        self.assertEqual(len(get_events("test-init")), 1)
 
 
 if __name__ == "__main__":

@@ -8,5 +8,21 @@
       "created_at": "2026-12-26T05:57:02.362941+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/report-command": {
+      "intent": "report command, evidence rules and tests",
+      "modules": [
+        "tests/test_report.py",
+        "src/cicadas/scripts/command_registry.py",
+        "src/cicadas/scripts/report.py",
+        "tests/test_cli.py",
+        "src/cicadas/scripts/report_evidence.py",
+        "tests/test_get_events.py",
+        "src/cicadas/scripts/get_events.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T05:59:13.023727+00:00",
+      "initiative": "build-report"
+    }
+  }
 }
