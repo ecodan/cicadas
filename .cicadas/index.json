@@ -365,6 +365,17 @@
         "src/cicadas/scripts",
         "src/cicadas/SKILL.md"
       ]
+    },
+    {
+      "timestamp": "2026-12-26T06:21:09.259713+00:00",
+      "branch": "feat/headless-workspace",
+      "summary": "Commit-enabled headless runs use a linked worktree on initiative/{name}; older runs are adopted; overlap covers every worktree",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts",
+        "src/cicadas/headless",
+        "evals/headless"
+      ]
     }
   ]
 }
