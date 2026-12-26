@@ -1,0 +1,7 @@
+{
+  "headless": true,
+  "build_type": "initiative",
+  "initiative_profile": "technical",
+  "requirements": "requirements.md",
+  "commit": false
+}
