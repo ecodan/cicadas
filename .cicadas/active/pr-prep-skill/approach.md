@@ -29,7 +29,7 @@ Build the skill first, since it is useful by path alone. Then ship it. Start aft
 ## Partitions (Feature Branches)
 
 ### Partition 1: PR prep companion → `feat/pr-prep-companion`
-**Modules**: `src/cicadas/companions/cicadas-pr-prep`, `tests/test_pr_prep.py`
+**Modules**: `src/cicadas/companions/cicadas-pr-prep`, `tests/test_pr_prep.py`, `tests/test_headless_skill.py` (removes a test that fails on any wording change; the same edit as in `open-pr-failures`)
 **Scope**: The companion `SKILL.md` and `pr_prep.py` with all six commands (FR-2 to FR-8).
 **Dependencies**: None
 

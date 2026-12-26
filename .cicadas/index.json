@@ -339,6 +339,16 @@
       "summary": "Headless default policy: ship an enforce default (hard triggers always escalate, soft signals warn), remove runtime acceptance and hashes, add policy show/init/set, make evals advisory and harness/model-neutral.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T05:51:07.968355+00:00",
+      "branch": "feat/pr-prep-companion",
+      "summary": "Companion skill cicadas-pr-prep: checks a branch, runs its gates, measures changed-line coverage and computes a readiness verdict from evidence bound to a commit",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/companions/cicadas-pr-prep",
+        "tests/test_pr_prep.py"
+      ]
     }
   ]
 }

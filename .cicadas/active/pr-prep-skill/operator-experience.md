@@ -41,16 +41,16 @@ next_section: "Operator Goals and Constraints"
 
 ## Affected Surfaces
 
-`S` is `python3 {skill-dir}/scripts/pr_prep.py`. All commands accept `--json`. Exit codes: 0 good result, 1 bad result, 2 could not evaluate (usage, git or input error, with a reason on stderr).
+`S` is `python3 {skill-dir}/scripts/pr_prep.py`. All commands accept `--json` and `--base REF`. Exit codes: 0 good result, 1 bad result, 2 could not evaluate (usage, git or input error, with a reason on stderr).
 
 | Surface | Input | Output | Failure |
 |---------|-------|--------|---------|
 | `S check [--base REF]` | Current branch | Branch, base, commits, hygiene and Cicadas findings, and the ids that still need a recorded result | 1 when a blocker exists; 2 on detached HEAD or unknown base |
-| `S gate NAME --source FILE --run "CMD" [--setup "CMD"] [--timeout SEC]` | One command from the repository | Result, output tail, and attribution if it failed | 1 when the gate fails |
-| `S gate NAME --source FILE --not-run REASON` | Why it cannot run | `NOT RUN` row | 2 without a reason |
+| `S gate NAME --source FILE --run "CMD" [--setup "CMD"] [--timeout SEC]` | One command from the repository | Result, output tail, and attribution if it failed | 1 when the gate fails or times out; 2 when `--source` is not a file |
+| `S gate NAME --source FILE --not-run REASON` | Why it cannot run | `NOT RUN` row | 2 without a reason, or when the gate already failed or timed out on this commit |
 | `S coverage --report FILE` | LCOV or Cobertura XML | Covered and total changed lines, uncovered lines by file, files not measured | 1 when recorded as NOT RUN; 2 for an unreadable report |
 | `S record --from FILE` | JSON with title, risks and judged results | Count recorded | 2 on an unknown id, bad status or missing evidence; nothing is written |
-| `S verdict` | Collected evidence | Verdict, blockers, notes; writes `evidence.md` | 1 for NOT READY |
+| `S verdict` | Collected evidence | Verdict, blockers, notes, and `cicadas open-pr --base TARGET --title ... --body-file ...`; writes `evidence.md` | 1 for NOT READY |
 | `S page` | Current verdict and `description.md` | Path of `page.html` | 1 with the reason when it declines |
 | `install-skill` results | Existing flags | One row per skill per folder; JSON rows gain `skill` | Unchanged |
 | `install-skill --doctor` | Existing flags | New state `missing` with a fix command | Counts as a problem for `--strict` |
@@ -99,7 +99,7 @@ next_section: "Operator Goals and Constraints"
 
 ## Copy and Message Guidelines
 
-- `PASS` only for something the script saw succeed. Use `NOT RUN` and `NOT VERIFIED` for the rest.
+- `PASS` only for something the script saw succeed. Use `NOT RUN` and `NOT VERIFIED` for what is missing, and `MET` or `NOT MET` for what the agent judged.
 - Every blocker names the thing and the next action: `[BLOCK] commit 1a2b3c4 touches .cicadas/active/other/ (work of another initiative)`.
 - State what coverage means beside the number: "of the executable lines this branch added or changed".
 - The description uses plain sentences, no praise and no retelling of the diff.
@@ -108,4 +108,4 @@ next_section: "Operator Goals and Constraints"
 
 - **Terminal readability:** Text tags, no reliance on color. Gate output shows the last 40 lines; the full log path is printed.
 - **Screen reader / editor readability:** The page uses real headings and tables; statuses are words.
-- **Machine readability:** `--json` prints one object on stdout.
+- **Machine readability:** `--json` prints one object on stdout; on exit 2 it is `{"error": "..."}`.

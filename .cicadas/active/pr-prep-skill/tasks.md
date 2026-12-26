@@ -24,17 +24,17 @@ Each task includes its tests in the named test file, on real git repositories.
 
 ## Partition: feat/pr-prep-companion
 
-- [ ] Add `pr_prep.py` with argument parsing, `--json`, exit codes, and branch, base, merge-base and initiative detection for all branch types, including archived specs (FR-8) <!-- id: 1 -->
-- [ ] Add the hygiene findings to `check`: every row of the design's findings table, with the working tree unchanged (FR-2) <!-- id: 2 -->
-- [ ] Add the Cicadas findings to `check`: tasks in scope, criteria ids, review verdict and history-based staleness; test the verdict pattern against `review.parse_verdict` (FR-5) <!-- id: 3 -->
-- [ ] Add the `.pr-prep/` evidence store: self-ignoring folder, commit and dirty marks, atomic write (FR-3, FR-6) <!-- id: 4 -->
-- [ ] Add `gate`: run, full log, timeout, `--not-run`, and the temporary base worktree with `--setup` and attribution (FR-3) <!-- id: 5 -->
-- [ ] Add `coverage` for LCOV and Cobertura, with path matching, files not measured and stale reports (FR-4) <!-- id: 6 -->
-- [ ] Add `record` with complete validation before writing (FR-5, FR-6) <!-- id: 7 -->
-- [ ] Add `verdict`: repeat `check`, apply the verdict table, write `evidence.md`, print the `open-pr` command (FR-6) <!-- id: 8 -->
-- [ ] Add `page` with escaping, no external references and the three refusals (FR-7) <!-- id: 9 -->
-- [ ] Write the companion `SKILL.md` under 150 lines per the design; test that it passes `validate-skill`, requires approval and a backup branch before a rewrite, and gives the repository's PR template precedence (FR-2, FR-3, FR-6) <!-- id: 10 -->
-- [ ] Run the full test suite and lint; fix what this partition caused <!-- id: 11 -->
+- [x] Add `pr_prep.py` with argument parsing, `--json`, exit codes, and branch, base, merge-base and initiative detection for all branch types, including archived specs (FR-8) <!-- id: 1 -->
+- [x] Add the hygiene findings to `check`: every row of the design's findings table, with the working tree unchanged (FR-2) <!-- id: 2 -->
+- [x] Add the Cicadas findings to `check`: tasks in scope, criteria ids, review verdict and history-based staleness; test the verdict pattern against `review.parse_verdict` (FR-5) <!-- id: 3 -->
+- [x] Add the `.pr-prep/` evidence store: self-ignoring folder, commit and dirty marks, atomic write (FR-3, FR-6) <!-- id: 4 -->
+- [x] Add `gate`: run, full log, timeout, `--not-run`, and the temporary base worktree with `--setup` and attribution (FR-3) <!-- id: 5 -->
+- [x] Add `coverage` for LCOV and Cobertura, with path matching, files not measured and stale reports (FR-4) <!-- id: 6 -->
+- [x] Add `record` with complete validation before writing (FR-5, FR-6) <!-- id: 7 -->
+- [x] Add `verdict`: repeat `check`, apply the verdict table, write `evidence.md`, print the `open-pr` command (FR-6) <!-- id: 8 -->
+- [x] Add `page` with escaping, no external references and the three refusals (FR-7) <!-- id: 9 -->
+- [x] Write the companion `SKILL.md` under 150 lines per the design; test that it passes `validate-skill`, requires approval and a backup branch before a rewrite, and gives the repository's PR template precedence (FR-2, FR-3, FR-6) <!-- id: 10 -->
+- [x] Run the full test suite and lint; fix what this partition caused <!-- id: 11 -->
 
 ## Partition: feat/companion-install
 
