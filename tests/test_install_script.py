@@ -82,6 +82,71 @@ class TestInstallScript(unittest.TestCase):
         self.assertTrue(codex_dest.is_symlink())
         self.assertEqual(codex_dest.resolve(), self.install_dir.resolve())
 
+    def add_companion(self) -> Path:
+        source = self.install_dir / "companions" / "cicadas-pr-prep"
+        source.mkdir(parents=True)
+        (source / "SKILL.md").write_text("---\nname: cicadas-pr-prep\ndescription: Test.\n---\n")
+        return source.resolve()
+
+    def shell(self, command: str) -> subprocess.CompletedProcess:
+        """Run install.sh functions with the relative install folder the installer uses by default."""
+        env = {**os.environ, "HOME": str(self.home_dir)}
+        env.pop("CODEX_HOME", None)
+        command = f"source {shlex.quote(str(INSTALL_SCRIPT))}; {command}"
+        result = subprocess.run(["bash", "-c", command], cwd=self.repo_dir, env=env, text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def skill_folders(self) -> list[Path]:
+        project = [self.repo_dir / d / "skills" for d in (".claude", ".agents", ".rovodev")]
+        return [*project, self.home_dir / ".codex" / "skills"]
+
+    SETUP = "setup_agents .cicadas-skill/cicadas claude-code,antigravity,rovodev,codex"
+    REFRESH = "refresh_companion_links .cicadas-skill/cicadas"
+
+    def test_companions_are_linked_beside_the_main_skill(self):
+        source = self.add_companion()
+        for _ in range(2):  # a second run changes nothing
+            self.shell(self.SETUP)
+            for folder in self.skill_folders():
+                self.assertEqual((folder / "cicadas").resolve(), self.install_dir.resolve())
+                self.assertTrue((folder / "cicadas-pr-prep").is_symlink())
+                self.assertEqual((folder / "cicadas-pr-prep").resolve(), source)
+
+    def test_update_links_companions_only_where_the_main_link_is_ours(self):
+        self.shell(self.SETUP)
+        elsewhere = self.test_dir / "elsewhere"
+        elsewhere.mkdir()
+        other = self.repo_dir / ".rovodev" / "skills" / "cicadas"
+        other.unlink()
+        other.symlink_to(elsewhere)
+        source = self.add_companion()
+        self.shell(self.REFRESH)
+        found = {f.parent.name: (f / "cicadas-pr-prep") for f in self.skill_folders()}
+        self.assertFalse(os.path.lexists(found.pop(".rovodev")))
+        for link in found.values():
+            self.assertEqual(link.resolve(), source)
+
+    def test_a_folder_or_link_the_installer_did_not_create_stays(self):
+        self.add_companion()
+        self.shell(self.SETUP)
+        mine = self.test_dir / "mine"
+        mine.mkdir()
+        folders = [f / "cicadas-pr-prep" for f in self.skill_folders()]
+        for dest in folders:
+            dest.unlink()
+        folders[0].mkdir()
+        (folders[0] / "mine.txt").write_text("keep")
+        folders[1].symlink_to(mine)
+        folders[2].symlink_to(self.test_dir / "gone")  # dangling, but still not ours
+        folders[3].symlink_to(mine)
+        for command in (self.SETUP, self.REFRESH):
+            out = self.shell(command).stdout
+            self.assertEqual(out.count("not created by this installer"), 4, out)
+            self.assertEqual([p.name for p in folders[0].iterdir()], ["mine.txt"])
+            self.assertEqual([os.readlink(f) for f in folders[1:]], [str(mine), str(self.test_dir / "gone"), str(mine)])
+        self.assertEqual(list(mine.iterdir()), [])
+
     def test_installer_runs_from_stdin_with_nounset_enabled(self):
         fake_bin = self.test_dir / "bin"
         fake_bin.mkdir()
@@ -114,6 +179,8 @@ class TestInstallScript(unittest.TestCase):
             "mkdir -p \"$dest/cicadas-master/src/cicadas/scripts\"\n"
             "printf '%s\\n' '---' 'name: cicadas' 'description: Test skill.' '---' > \"$dest/cicadas-master/src/cicadas/SKILL.md\"\n"
             "printf '%s\\n' 'print(\"initialized\")' > \"$dest/cicadas-master/src/cicadas/scripts/init.py\"\n"
+            "mkdir -p \"$dest/cicadas-master/src/cicadas/companions/cicadas-pr-prep\"\n"
+            "touch \"$dest/cicadas-master/src/cicadas/companions/cicadas-pr-prep/SKILL.md\"\n"
         )
 
         fake_curl.chmod(0o755)
@@ -122,6 +189,7 @@ class TestInstallScript(unittest.TestCase):
         env = os.environ.copy()
         env["HOME"] = str(self.home_dir)
         env["PATH"] = f"{fake_bin}{os.pathsep}{env['PATH']}"
+        env.pop("CODEX_HOME", None)
 
         subprocess.run(["git", "init"], cwd=self.repo_dir, check=True, capture_output=True, text=True)
         result = subprocess.run(
@@ -137,6 +205,14 @@ class TestInstallScript(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Installation complete", result.stdout)
         self.assertTrue((self.home_dir / ".codex" / "skills" / "cicadas").is_symlink())
+        companion = self.home_dir / ".codex" / "skills" / "cicadas-pr-prep"
+        self.assertTrue((companion / "SKILL.md").exists())
+
+        companion.unlink()
+        update = ["bash", "-s", "--", "--update"]
+        result = subprocess.run(update, input=INSTALL_SCRIPT.read_text(), cwd=self.repo_dir, env=env, text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((companion / "SKILL.md").exists())
 
 
 if __name__ == "__main__":

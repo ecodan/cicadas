@@ -30,7 +30,8 @@ scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual ste
 scripts/report.py, report_view.py, report_evidence.py: `report {initiative}` writes one offline HTML page (verdict and to-do list, what was built, build map, checks); a ticked task without a saved result is never shown as passed
 scripts/build_record.py: `record tests|qa|review|skip|pr` saves results with their commit to `checks.jsonl` in the build folder; worktree create/remove is logged in the shared git directory
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
-scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal
+scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal; installs the main skill and every companion as one set
+companions/cicadas-pr-prep: separate skill run before open-pr; scripts/pr_prep.py checks branch hygiene, records real gate results and changed-line coverage, ends READY / READY WITH NOTES / NOT READY, writes the PR description and an optional HTML page; advisory, open-pr does not require it
 scripts/signal.py: broadcast breaking change to peer branches
 scripts/update_index.py: append completed-work entry to index.json
 scripts/archive.py: deregister and expire active specs on initiative completion

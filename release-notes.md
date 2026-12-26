@@ -34,7 +34,13 @@
 - New read-only modes: `--detect`, `--agent detected`, and `--doctor [--strict]` (exit 2 on a problem only with `--strict`). `--uninstall --legacy` removes Cicadas-created installs at old locations.
 - **Changed locations (migrate with `--doctor`):** Codex now installs to `~/.agents/skills` (its documented user folder; `~/.codex/skills` and `CODEX_HOME` no longer apply). Cursor installs as a native skill folder `.cursor/skills/cicadas` instead of a `.mdc` rule copy, and is experimental until its documentation host can be read in full. Antigravity installs to `~/.gemini/config/skills`, which its App, CLI and IDE all read; older installs at `~/.agents/skills` still work for the App and CLI. Nothing is moved automatically: `--doctor` lists old installs as `legacy` with the commands to install at the new path and remove the old one.
 - `cursor` without `--project` is now valid (user folder). `--dest` still requires exactly one `--agent`.
-- `install.sh` (project-local installer) is unchanged.
+
+**Added: the `cicadas-pr-prep` companion skill.** An agent uses it before `open-pr`. A bundled script finds foreign commits, merge conflicts, uncommitted files and stale code reviews, runs the project's own checks and says whether a failure comes from the branch or the base, and measures coverage of the changed lines. The result is READY, READY WITH NOTES or NOT READY, a title and a description. It also works on branches without Cicadas specs. It is advice: `open-pr` does not require it.
+- The description is sized to the change (small, medium or large; riskier files count one size up, `verdict --size` overrides), with full tables folded away. Results saved by `cicadas record` are reused while the code is unchanged, and a task marked `skipped:` is a note rather than a blocker.
+- `install-skill` now installs, updates, reports and uninstalls companion skills together with the main skill. If you have only the main skill, `--doctor` reports the new state `missing`, which counts as a problem for `--strict`, and any `install-skill` run adds the companion.
+- **JSON output has more rows:** one per skill and folder, marked by the new key `skill`. Filter on `"skill": "cicadas"` if you expect one row per folder.
+- `--force` alone never replaces a companion folder that Cicadas did not create. Name it to replace it: `--force cicadas-pr-prep`.
+- `install.sh` links companion skills beside the main link, on install and on `--update`. It leaves a companion folder or link it did not create in place.
 
 ## v1.3.0
 

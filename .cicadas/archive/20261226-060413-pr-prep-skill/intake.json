@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:97d5e7e906df008672f8df2748b906aa3cd7adde695fc5b9c3b7ee8a258a2f28",
+  "met": true,
+  "criteria": [
+    {
+      "id": "requirements-intake.states-a-goal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Goal section: a separate skill run before open-pr that ends in READY, READY WITH NOTES or NOT READY, because nothing checks branch readiness today"
+    },
+    {
+      "id": "requirements-intake.has-acceptance-signal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Done when section: both skills install and uninstall under test, git-repo script tests, dry run on a real branch, full suite passes"
+    },
+    {
+      "id": "requirements-intake.identifies-affected-area",
+      "severity": "blocking",
+      "pass": true,
+      "note": "install-skill, a new companion skill folder, the Cicadas instructions before open-pr, .cicadas state read by the checks"
+    },
+    {
+      "id": "requirements-intake.no-contradiction",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Consumes review/QA vs performs them is stated consistently; open-pr stays advisory; companion mechanism is general but the tuner is out of scope"
+    }
+  ]
+}

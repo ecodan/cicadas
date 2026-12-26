@@ -355,6 +355,34 @@
       "modules": []
     },
     {
+      "timestamp": "2026-12-26T05:51:07.968355+00:00",
+      "branch": "feat/pr-prep-companion",
+      "summary": "Companion skill cicadas-pr-prep: checks a branch, runs its gates, measures changed-line coverage and computes a readiness verdict from evidence bound to a commit",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/companions/cicadas-pr-prep",
+        "tests/test_pr_prep.py"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T05:59:40.028072+00:00",
+      "branch": "feat/companion-install",
+      "summary": "install-skill, --doctor and install.sh handle companion skills beside the main skill; the instructions point to cicadas-pr-prep before each PR step",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts/install_skill.py",
+        "install.sh",
+        "src/cicadas/SKILL.md"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T06:04:13.991339+00:00",
+      "branch": "pr-prep-skill",
+      "summary": "Companion skill support in install-skill and install.sh, and the cicadas-pr-prep skill that checks a branch and writes a PR description before open-pr.",
+      "decisions": "",
+      "modules": []
+    },
+    {
       "timestamp": "2026-12-26T06:04:40.667554+00:00",
       "branch": "feat/worktree-owners",
       "summary": "Worktree owner records, default_ref, has_landed, branch_ready kickoff, registry handling in branch",
