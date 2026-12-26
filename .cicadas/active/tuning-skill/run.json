@@ -74,6 +74,11 @@
       "by": "separate-reviewer",
       "event": "approve",
       "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T21:39:10Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
     }
   ],
   "initiative_profile": "technical",
@@ -84,8 +89,8 @@
   "intent": "Cicadas tuner skill",
   "max_check_attempts": 3,
   "name": "tuning-skill",
-  "outcome": null,
-  "phase": "approved",
+  "outcome": "approved",
+  "phase": "kicked_off",
   "plan": [
     "intake",
     "draft:technical-brief.md",
