@@ -23,13 +23,13 @@ next_section: "## Partition: feat/tuner"
 - [x] Write failing tests, then `inbox.py`, `check-query` and `submit` with every refusal (FR-4, FR-6) <!-- id: 2 -->
 - [x] Write failing tests, then `trial.py`: confirm count, read-set refusal, judge, spread and verdict (FR-5) <!-- id: 3 -->
 - [x] Write `TUNER.md` (questions, review-only default, asking before a trial, report format), the `.gitignore` rule and docs (FR-1, FR-4, FR-5, FR-6) <!-- id: 4 -->
-- [ ] Run the full suite <!-- id: 5 -->
-- [ ] Run lint <!-- id: 6 -->
-- [ ] Run a level 1 review of this repository as manual verification <!-- id: 7 -->
-- [ ] Run Code Review <!-- id: 8 -->
+- [x] Run the full suite <!-- id: 5 -->
+- [x] Run lint <!-- id: 6 -->
+- [x] Run a level 1 review of this repository as manual verification <!-- id: 7 -->
+- [x] Run Code Review <!-- id: 8 -->
 
 ## Initiative Boundary
 
-- [ ] Run the final check against the original request <!-- id: 98 -->
-- [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
+- [x] Run the final check against the original request <!-- id: 98 -->
+- [x] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
 - [ ] Open PR: initiative/tuning-skill -> master and await merge approval before continuing <!-- id: 100 -->

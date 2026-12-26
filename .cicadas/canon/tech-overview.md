@@ -138,6 +138,10 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - Merge state is judged against the default branch, or `origin/{default}` when it is ahead; the default branch is never cleaned up. A branch with no commits of its own is never reported as merged.
 - Commit-enabled headless runs live in a workspace worktree. `decide` combines the registries of all worktrees for module overlap and escalates when one cannot be read.
 
+## Maintainer Tuner
+
+`tools/tuner/` sits outside the packaged `src/cicadas`, so installs never include it. `tune.py` fronts three modules: `collect.py` (read-only counts from `.cicadas/`, git and transcripts by level; facts written outside any project), `inbox.py` (the privacy gate and filing: private names, any word from another project's material that Cicadas's own public text never uses, identifiers, paths, copied eight-word runs; `--allow` passes a word the maintainer has seen and is listed in the file) and `trial.py` (copies `src/cicadas` and the headless eval slice into two arms, drafts each scenario at least twice per arm, judges blind with current rubrics, needs the exact agent-run count confirmed). Trials cover drafting instructions only and compare documents, not built code. Judgement and web search stay with the agent following `TUNER.md`.
+
 ## Implementation Conventions
 
 - **Module-Awareness**: Feature branches declare their module scope in the registry to prevent silent merge conflicts.
