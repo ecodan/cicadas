@@ -7,3 +7,4 @@
 {"timestamp":"2026-12-26T05:23:30.923679+00:00","type":"headless.decided","initiative":"open-pr-failures","branch":"","data":{"decision":"auto_approve","reasons":[],"warnings":[]}}
 {"timestamp":"2026-12-26T05:23:30.937772+00:00","type":"initiative.kicked_off","initiative":"open-pr-failures","branch":"","data":{"intent":"open-pr must not report success when no PR was opened"}}
 {"timestamp":"2026-12-26T05:23:42.526627+00:00","type":"branch.created","initiative":"open-pr-failures","branch":"fix/open-pr-failures","data":{"branch":"fix/open-pr-failures","intent":"open-pr must not report success when no PR was opened","modules":["src/cicadas/scripts/open_pr.py","tests/test_open_pr.py"]}}
+{"timestamp":"2026-12-26T05:31:27.244953+00:00","type":"specs.archived","initiative":"open-pr-failures","branch":"fix/open-pr-failures","data":{"archive_name":"20261226-053127-open-pr-failures","type":"initiative"}}

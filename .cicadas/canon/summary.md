@@ -26,7 +26,7 @@ scripts/branch.py: create and register feature/fix/tweak branches; write context
 scripts/status.py: report active initiatives/branches; Merged/Next when lifecycle.json present; _infer_next_step() emits next-step hint based on registry state (no .cicadas → init; no initiatives → start; no branches → implement; no lifecycle → complete partition)
 scripts/check.py: detect module overlap conflicts across active branches
 scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list
-scripts/open_pr.py: open PR via gh/glab/Bitbucket/fallback; blocks on BLOCK verdict
+scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual steps); optional --title/--body-file; exits 1 if the host CLI fails; blocks on BLOCK verdict
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal
 scripts/signal.py: broadcast breaking change to peer branches
