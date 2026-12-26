@@ -1,33 +1,28 @@
-## Code Review: feat/pr-prep-companion
+## Code Review: feat/companion-install
 
 **Scope:** Full — Feature Branch
-**Spec files read:** tasks.md, tech-design.md, approach.md, operator-experience.md, decisions.md
-**Diff:** 12 files changed; new code is `pr_prep.py`, the companion `SKILL.md` and `tests/test_pr_prep.py`
+**Spec files read:** tasks.md, tech-design.md, approach.md, operator-experience.md, decisions.md, technical-brief.md
+**Diff:** `install_skill.py`, `install.sh`, the pointers, the docs, three test files and the specs. Partition 1 (`feat/pr-prep-companion`) was reviewed separately: PASS WITH NOTES, 0 blocking, 3 advisory
 
 ---
 
 ### ✅ Verified
 
-- Tasks 1 to 11 each have matching code and tests
-- Every row of the hygiene, attribution and verdict tables in tech-design.md has a test on a real repository
-- ADR-5: the script imports only the standard library and starts under `python3 -I`; its verdict pattern agrees with `review.parse_verdict` in a test
-- ADR-6: `git status --porcelain` is the same before and after `check`, `gate` and `verdict`
-- ADR-7: tests cover archiving, a merge of the base, a hand-resolved merge, an inherited review and a changed review
-- Spec review findings F1, F2, F3, F7, F8, F9, F11 and F12 are settled in the specs and tested; F8's squash limit is an instruction, since git cannot show it
-- The script contains no command that commits, pushes, fetches or rewrites history
-- The base worktree is removed in a `finally` block; tests check it after a base run that passed, failed or timed out, and after a failed setup
-- Process groups are stopped on a timeout, and files are opened with `with`
+- Tasks 20 to 28 each have matching code and tests; task 29 (dry run) led to one fix, the wording of a commit count in `pr_prep.py`
+- ADR-2: `COMPANION_SKILLS` is compared with the folders on disk; an invented second companion installs, updates, reports and uninstalls without a change to installer functions
+- ADR-3: main and companion are one set; plain `--force` leaves a foreign companion folder alone, also when the main skill needs no force
+- ADR-4: main copies and the main hash leave `companions/` out; an edit to the companion does not mark the main skill outdated
+- Spec review findings F4, F5, F6 and F10 are settled in the specs and tested
+- `install.sh` leaves a real folder, a foreign link and a dangling foreign link alone, on install and on `--update`
+- `open_pr.py` has no reference to the skill, and each PR step in `SKILL.md` and `implementation.md` points to it
+- Module scope matches approach.md, except for that one-line fix to partition 1's script and its test, which task 29 allows
 
 ### 🔶 Advisory
 
-- **[Test Coverage]** `src/cicadas/companions/cicadas-pr-prep/scripts/pr_prep.py` (`review_age`) — The fallback for git older than 2.35 is not tested. It can only report more merges as changes, so an error makes a review stale, never current.
-- **[Quality]** `src/cicadas/companions/cicadas-pr-prep/scripts/pr_prep.py` (`save_evidence`) — Two gates run at the same time could lose one result. `SKILL.md` says to run commands one at a time, and a lost gate leaves a missing result, not a false one.
-
-### 🔒 Security
-
-- **[Advisory]** `src/cicadas/companions/cicadas-pr-prep/scripts/pr_prep.py` (`run_command`) — Runs a shell command given by the agent. This is the purpose of the command and is accepted in tech-design.md; `SKILL.md` excludes deploy, publish and credentialed steps.
+- **[Quality]** `src/cicadas/scripts/install_skill.py` (`points_at_source`) — A link that `install.sh` made to a project's `.cicadas-skill/cicadas` counts as foreign when `install-skill` runs from a global package. This was already so for the main skill and now holds for the companion too. Running it from that same copy removes both.
+- **[Quality]** `install.sh` (`setup_agents`) — An absolute `--dir` gives broken relative links for `claude-code`, `antigravity` and `rovodev`. This is older than this change; companions are then not linked either, because the main link does not reach the install folder.
 
 ---
 
 **Verdict: PASS WITH NOTES**
-*Blocking findings: 0. Advisory findings: 3. Review advisories before merging. This verdict is advisory — Builder retains merge authority.*
+*Blocking findings: 0. Advisory findings: 2. Review advisories before merging. This verdict is advisory — Builder retains merge authority.*

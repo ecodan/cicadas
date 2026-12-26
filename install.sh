@@ -129,6 +129,49 @@ download_and_extract() {
 }
 
 # ---------------------------------------------------------------------------
+# Companion skills
+# ---------------------------------------------------------------------------
+# Link every skill in <install_dir>/companions/ beside the main link in a skills folder.
+# Does nothing unless the main link there points at this install. A folder or link
+# this installer did not create is left alone.
+link_companions() {
+  local install_dir="$1"
+  local skills_dir="$2"
+  local main_link="$skills_dir/cicadas"
+  if [ ! -L "$main_link" ] || [ ! "$main_link" -ef "$install_dir" ]; then
+    return 0
+  fi
+
+  local main_target source name dest target
+  main_target="$(readlink "$main_link")"
+  for source in "$install_dir"/companions/*; do
+    [ -f "$source/SKILL.md" ] || continue
+    name="$(basename "$source")"
+    dest="$skills_dir/$name"
+    target="${main_target%/}/companions/$name"
+    if [ -L "$dest" ]; then
+      if [ "$(readlink "$dest")" != "$target" ] && [ ! "$dest" -ef "$source" ]; then
+        log "$dest was not created by this installer; left in place. Remove it to use the $name skill."
+        continue
+      fi
+    elif [ -e "$dest" ]; then
+      log "$dest was not created by this installer; left in place. Remove it to use the $name skill."
+      continue
+    fi
+    ln -sfn "$target" "$dest"
+    ok "$dest → $target"
+  done
+}
+
+# On --update: add companions wherever this install's main skill is already linked.
+refresh_companion_links() {
+  local skills_dir
+  for skills_dir in .claude/skills .agents/skills .rovodev/skills "${CODEX_HOME:-$HOME/.codex}/skills"; do
+    link_companions "$1" "$skills_dir"
+  done
+}
+
+# ---------------------------------------------------------------------------
 # Agent integrations
 # ---------------------------------------------------------------------------
 setup_agents() {
@@ -154,6 +197,7 @@ setup_agents() {
         prefix=$(printf '../%.0s' $(seq 1 $((depth + 1))))
         ln -sf "${prefix}${rel_path}" .claude/skills/cicadas
         ok ".claude/skills/cicadas → ${rel_path}"
+        link_companions "$install_dir" .claude/skills
         ;;
       antigravity)
         log "Setting up antigravity integration..."
@@ -164,6 +208,7 @@ setup_agents() {
         prefix=$(printf '../%.0s' $(seq 1 $((depth + 1))))
         ln -sf "${prefix}${rel_path}" .agents/skills/cicadas
         ok ".agents/skills/cicadas → ${rel_path}"
+        link_companions "$install_dir" .agents/skills
         ;;
       cursor)
         log "Setting up cursor integration..."
@@ -184,6 +229,7 @@ setup_agents() {
         prefix=$(printf '../%.0s' $(seq 1 $((depth + 1))))
         ln -sf "${prefix}${rel_path}" .rovodev/skills/cicadas
         ok ".rovodev/skills/cicadas → ${rel_path}"
+        link_companions "$install_dir" .rovodev/skills
         ;;
       codex)
         log "Setting up codex integration..."
@@ -191,6 +237,7 @@ setup_agents() {
         mkdir -p "$codex_home/skills"
         ln -sfn "$absolute_install_dir" "$codex_home/skills/cicadas"
         ok "$codex_home/skills/cicadas → $absolute_install_dir"
+        link_companions "$install_dir" "$codex_home/skills"
         log "Restart Codex to pick up the new skill."
         ;;
       none|"")
@@ -237,6 +284,7 @@ main() {
     log "Update mode: refreshing skill files in $INSTALL_DIR/..."
     check_unzip
     download_and_extract "$INSTALL_DIR"
+    refresh_companion_links "$INSTALL_DIR"
     blank
     ok "Update complete. .cicadas/ workspace was not modified."
     blank

@@ -235,7 +235,7 @@ The reset rule is behavioral guidance, not a hard dependency. Correctness must s
 1. Checkout from Feature Branch: `git checkout -b task/{feature}/{task-name}`
 2. Implement code.
 3. **Reflect** (see below): Keep active specs current as code reality diverges from plan.
-4. Open a **PR** against the feature branch using `python src/cicadas/scripts/cicadas.py open-pr`. Include in the PR description:
+4. Prepare the PR with the `cicadas-pr-prep` skill if you have it, then open a **PR** against the feature branch using `python src/cicadas/scripts/cicadas.py open-pr`. Include in the PR description:
    - What was implemented
    - **Reflect findings**: any spec divergences discovered and updated
    - Test results
@@ -326,7 +326,7 @@ Use the prompt in `src/cicadas/templates/synthesis-prompt.md` to guide this proc
 1. Run: `python src/cicadas/scripts/cicadas.py archive {initiative-name} --type initiative` — moves all active specs to `archive/` and deregisters the initiative.
 2. Add the index entry: `python src/cicadas/scripts/cicadas.py update-index --branch {initiative-name} --summary "..."`.
 3. Commit canon + archive on the initiative branch and push.
-4. Open the PR to `main` (`open-pr`). The Builder reviews and merges it.
+4. Prepare the PR with the `cicadas-pr-prep` skill if you have it, then open it to `main` (`open-pr`). The Builder reviews and merges it.
 5. Delete the initiative branch locally and on remote.
 
 **Result**: `main` receives the initiative as one PR containing code, canon, and archive. There is no follow-up commit.

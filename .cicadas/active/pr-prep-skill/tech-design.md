@@ -51,7 +51,7 @@ next_section: "Overview & Context"
 
 ### Brownfield Notes
 
-- `install_skill.py` hard-codes `SKILL_FOLDER` in `resolve_targets`, `shadow_findings` and `legacy_paths`, and `SOURCE_DIR` in `points_at_source`, `install_dir` and `tree_hash` calls. These take the skill as input instead. Legacy locations only ever held the main skill and stay as they are.
+- `install_skill.py` hard-codes `SKILL_FOLDER` in `resolve_targets`, `shadow_findings` and `legacy_paths`, and `SOURCE_DIR` in `points_at_source`, `install_dir` and `tree_hash` calls. These take the skill as input instead. Legacy locations get the same treatment, because `install.sh` links both skills into `${CODEX_HOME:-~/.codex}/skills`, which the installer treats as legacy.
 - `pyproject.toml` packages all of `src/cicadas`, so the wheel includes companions without a change. `install.sh` copies the same tree.
 - `scan_repo.py` skips any directory holding a `SKILL.md`, which covers project-level companion installs.
 - `validate_skill.py` checks a companion as it is: the folder name must equal `name`, and headless checks apply only when gate markers or `headless/` exist. The companion therefore uses no gate markers.
@@ -115,13 +115,15 @@ tests/
 
 **Decision:** Every install, update and uninstall covers the whole set. The existing ownership rules apply to each folder separately. An absent companion is installed even without `--update`.
 
-**Rationale:** People with only the main skill get the companion with the command they already use. A `--skill` selector was rejected; nobody has asked for it.
+`--force` is the exception. Without a value it replaces a foreign folder of the main skill only. A companion's foreign folder is replaced only when named: `--force cicadas-pr-prep`, or a comma-separated list. Links and stamped copies that Cicadas made are not foreign, so plain `--force` still refreshes them for the whole set.
+
+**Rationale:** People with only the main skill get the companion with the command they already use. A `--skill` selector was rejected; nobody has asked for it. A `--force` for the whole set was rejected because someone who forces the main skill could lose an unrelated folder of their own.
 
 **Affects:** `run`, `run_doctor`.
 
 ### ADR-4: Installed main copies leave `companions/` out
 
-**Decision:** Add `companions` to `IGNORED` and to the names `tree_hash` skips. Installing from a copy without companion sources installs the main skill and prints a note; doctor then compares an installed companion by version only.
+**Decision:** Add `companions` to `IGNORED` and to the names `tree_hash` skips. Installing from a copy without companion sources installs the main skill and prints a note. There, doctor compares an installed companion by version only (the version in the copy's own stamp), and the fix for a `missing` or `outdated` companion says to run the command from the package or a checkout.
 
 **Rationale:** Avoids the same skill being listed twice by harnesses that search recursively, and a companion edit does not mark the main skill outdated. Copying it was rejected for that reason. `--link` still exposes the nested source; that mode is for work on Cicadas itself.
 
@@ -268,14 +270,19 @@ class Skill:
     name: str
     source: Path   # SOURCE_DIR for the main skill, SOURCE_DIR / "companions" / name otherwise
 
+    @property
+    def available(self) -> bool: ...   # False when this copy has no companions/
+
 def shipped_skills() -> tuple[Skill, ...]: ...   # main first
+def expand_skills(targets: list[Target]) -> list[Target]: ...   # one per folder and skill
+def force_flag(skill: str) -> str: ...   # what to tell the user for a foreign folder
 ```
 
 `resolve_targets` still returns one target per folder for the main skill. A small step expands each into one target per skill by replacing the last path part, so agent grouping, `--project` and `--dest` are untouched. `run` computes one source hash per skill.
 
 Doctor adds `missing` to `PROBLEM_STATES`. It applies when a companion is absent and the main skill beside it is `current` or `outdated`; if neither is there, only the main row is shown. The fix is `install-skill --agent X --update`, plus `--project` where relevant. Shadow checks compare the same skill at both scopes.
 
-`install.sh` gets one function that links every folder in `companions/` beside a given main link, using `ln -sfn` and skipping real folders. `setup_agents` calls it for each linked agent. `--update` calls it for each known location where a `cicadas` link already points at the install folder. The Cursor rule file is unchanged; the pointer's path covers it.
+`install.sh` gets `link_companions`, which links every folder in `companions/` beside a given main link, and `refresh_companion_links` for `--update`. It acts only where the `cicadas` link points at this install folder. It replaces a companion link only when that link already points at the same companion. A real folder, a link to another place and a dangling link are left alone with a message. `setup_agents` calls it for each linked agent; `--update` calls it for each known location. How the main link itself is created is unchanged. The Cursor rule file is unchanged; the pointer's path covers it.
 
 ### SKILL.md content
 
@@ -287,7 +294,7 @@ One short paragraph in the main `SKILL.md`, with one-line references at the othe
 
 ### Backward Compatibility
 
-Existing flags, exit codes and main-skill rows are unchanged. JSON output gains rows and a `skill` key. Consumers that expect one row per folder must filter on `skill`; release notes say so.
+Existing flags, exit codes and main-skill rows are unchanged; `--force` now accepts an optional value. JSON output gains rows and a `skill` key. Consumers that expect one row per folder must filter on `skill`; release notes say so.
 
 ---
 

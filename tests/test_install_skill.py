@@ -20,7 +20,12 @@ CLI: Path = REPO / "src" / "cicadas" / "scripts" / "cicadas.py"
 
 
 class InstallTest(unittest.TestCase):
+    companions: tuple[str, ...] = ()  # tests about one skill run without companions; TestCompanions uses the shipped ones
+
     def setUp(self) -> None:
+        patcher = mock.patch.object(sk, "COMPANION_SKILLS", self.companions)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.home = Path(tempfile.mkdtemp(prefix="skill-home-"))
         self.cwd = Path(tempfile.mkdtemp(prefix="skill-cwd-"))
         self.env: dict[str, str] = {"HOME": str(self.home)}
@@ -636,6 +641,223 @@ class TestUninstallLegacy(InstallTest):
         code, out = self.run_cli()
         self.assertEqual(code, 1)
         self.assertIn("--agent is required", out["error"])
+
+
+class TestCompanions(InstallTest):
+    companions = sk.COMPANION_SKILLS
+    NAME: str = "cicadas-pr-prep"
+
+    @property
+    def companion(self) -> Path:
+        return self.claude.parent / self.NAME
+
+    def by_skill(self, out: dict[str, Any], key: str = "action") -> dict[str, str]:
+        return {r["skill"]: r[key] for r in out.get("results") or out["findings"]}
+
+    def install(self, *extra: str) -> dict[str, str]:
+        code, out = self.run_cli("--agent", "claude-code", *extra)
+        self.assertEqual(code, 0, out)
+        return self.by_skill(out)
+
+    def doctor(self, *extra: str) -> tuple[int, dict[str, dict[str, Any]]]:
+        code, out = self.run_cli("--doctor", "--agent", "claude-code", *extra)
+        return code, {f["skill"]: f for f in out["findings"]}
+
+    def foreign(self, path: Path) -> Path:
+        path.mkdir(parents=True)
+        (path / "mine.txt").write_text("keep")
+        return path / "mine.txt"
+
+    def validate(self, path: Path) -> None:
+        r = subprocess.run([sys.executable, str(CLI), "validate-skill", str(path)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_names_match_the_folders_on_disk(self) -> None:
+        folders = {p.name for p in (sk.SOURCE_DIR / "companions").iterdir() if (p / "SKILL.md").is_file()}
+        self.assertEqual(set(sk.COMPANION_SKILLS), folders)
+
+    def test_install_places_both_and_uninstall_removes_both(self) -> None:
+        self.assertEqual(self.install(), {"cicadas": "installed", self.NAME: "installed"})
+        self.assertFalse((self.claude / "companions").exists())
+        self.assertTrue((self.companion / "scripts" / "pr_prep.py").is_file())
+        self.validate(self.claude)
+        self.validate(self.companion)
+        self.assertEqual(self.install(), {"cicadas": "unchanged", self.NAME: "unchanged"})
+        self.assertEqual(self.install("--uninstall"), {"cicadas": "removed", self.NAME: "removed"})
+        self.assertEqual(list(self.claude.parent.iterdir()), [])
+
+    def test_main_row_comes_first_in_every_folder(self) -> None:
+        _, out = self.run_cli("--agent", "claude-code,codex", "--dry-run")
+        self.assertEqual([r["skill"] for r in out["results"]], ["cicadas", self.NAME] * 2)
+        self.assertEqual([r["agent"] for r in out["results"]], ["claude-code"] * 2 + ["codex"] * 2)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_main_only_install_gains_the_companion(self) -> None:
+        for extra in ((), ("--update",)):
+            with self.subTest(extra):
+                self.install()
+                shutil.rmtree(self.companion)
+                code, found = self.doctor("--strict")
+                self.assertEqual((code, found["cicadas"]["state"], found[self.NAME]["state"]), (2, "current", "missing"))
+                self.assertEqual(found[self.NAME]["fix"], "cicadas install-skill --agent claude-code --update")
+                self.assertEqual(self.install(*extra), {"cicadas": "unchanged", self.NAME: "installed"})
+                self.assertEqual(self.doctor("--strict")[0], 0)
+
+    def test_project_scope(self) -> None:
+        self.install("--project")
+        shutil.rmtree(self.cwd / ".claude" / "skills" / self.NAME)
+        self.assertEqual(self.doctor("--project")[1][self.NAME]["fix"], "cicadas install-skill --agent claude-code --project --update")
+
+    def test_companion_edit_does_not_outdate_the_main_skill(self) -> None:
+        self.install()
+        stamp = self.companion / sk.STAMP_NAME
+        stamp.write_text(json.dumps({**json.loads(stamp.read_text()), "tree_hash": "old"}))
+        self.assertEqual({k: f["state"] for k, f in self.doctor()[1].items()}, {"cicadas": "current", self.NAME: "outdated"})
+        self.assertEqual(self.install("--update"), {"cicadas": "unchanged", self.NAME: "updated"})
+
+    def test_nothing_installed_shows_only_the_main_row(self) -> None:
+        self.assertEqual({k: f["state"] for k, f in self.doctor()[1].items()}, {"cicadas": "absent"})
+
+    def test_foreign_companion_stays_on_update_and_uninstall(self) -> None:
+        mine = self.foreign(self.companion)
+        self.assertEqual(self.install("--update")[self.NAME], "skipped")
+        self.assertEqual(self.install("--uninstall"), {"cicadas": "removed", self.NAME: "skipped"})
+        self.assertTrue(mine.exists())
+
+    def test_plain_force_never_replaces_a_foreign_companion(self) -> None:
+        mine = self.foreign(self.companion)
+        self.foreign(self.claude)
+        _, out = self.run_cli("--agent", "claude-code", "--force")
+        self.assertEqual(self.by_skill(out), {"cicadas": "replaced", self.NAME: "skipped"})
+        self.assertIn(f"--force {self.NAME}", self.by_skill(out, "reason")[self.NAME])
+        self.assertTrue(mine.exists())
+        self.assertEqual(self.install("--force")[self.NAME], "skipped")  # the main skill no longer needs it
+
+    def test_naming_the_companion_replaces_only_that_folder(self) -> None:
+        theirs = self.foreign(self.companion)
+        mine = self.foreign(self.claude)
+        fix = self.doctor()[1][self.NAME]["fix"]
+        self.assertIn(f"--force {self.NAME} (replaces what is there)", fix)
+        self.assertEqual(self.install("--force", self.NAME), {"cicadas": "skipped", self.NAME: "replaced"})
+        self.assertEqual((mine.exists(), theirs.exists()), (True, False))
+        self.assertEqual(self.install("--force", f"cicadas,{self.NAME}")["cicadas"], "replaced")
+
+    def test_force_rejects_an_unknown_name_before_writing(self) -> None:
+        code, out = self.run_cli("--agent", "claude-code", "--force", "nope")
+        self.assertEqual(code, 1)
+        self.assertIn(self.NAME, out["error"])
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_link_mode(self) -> None:
+        self.install("--link")
+        self.assertEqual(self.companion.resolve(), sk.SOURCE_DIR / "companions" / self.NAME)
+        self.assertEqual(self.doctor()[1][self.NAME]["state"], "current")
+        self.assertEqual(self.install("--force"), {"cicadas": "replaced", self.NAME: "replaced"})  # links Cicadas made become copies
+        self.assertFalse(self.companion.is_symlink())
+        self.install("--uninstall")
+        self.install("--link")
+        self.assertEqual(self.install("--uninstall"), {"cicadas": "removed", self.NAME: "removed"})
+
+    def test_dest(self) -> None:
+        self.install("--dest", str(self.cwd / "skills"))
+        self.assertEqual({p.name for p in (self.cwd / "skills").iterdir()}, {"cicadas", self.NAME})
+
+    def test_shadow_check_compares_the_same_skill(self) -> None:
+        self.install()
+        self.install("--project")
+        stamp = self.companion / sk.STAMP_NAME
+        stamp.write_text(json.dumps({"version": "0.0.1", "tree_hash": "old"}))
+        _, out = self.run_cli("--doctor", "--project", "--agent", "claude-code")
+        got = [(f["skill"], f["state"]) for f in out["findings"]]
+        self.assertEqual(got, [("cicadas", "current"), (self.NAME, "current"), (self.NAME, "shadowed")])
+
+    def test_legacy_locations_cover_the_companion(self) -> None:
+        # install.sh links both skills into ~/.codex/skills, or $CODEX_HOME/skills
+        self.env["CODEX_HOME"] = str(self.home / "elsewhere")
+        for old in (self.home / ".codex" / "skills", self.home / "elsewhere" / "skills"):
+            old.mkdir(parents=True)
+            (old / "cicadas").symlink_to(sk.SOURCE_DIR)
+            (old / self.NAME).symlink_to(sk.SOURCE_DIR / "companions" / self.NAME)
+        _, out = self.run_cli("--doctor", "--agent", "codex")
+        legacy = [f["skill"] for f in out["findings"] if f["state"] == "legacy"]
+        self.assertEqual(sorted(legacy), ["cicadas"] * 2 + [self.NAME] * 2)
+        _, out = self.run_cli("--uninstall", "--legacy", "--agent", "codex")
+        self.assertEqual([r["action"] for r in out["results"]], ["removed"] * 4)
+        self.assertEqual(list((self.home / ".codex" / "skills").iterdir()), [])
+
+    def test_foreign_companion_at_a_legacy_location_stays(self) -> None:
+        mine = self.foreign(self.home / ".codex" / "skills" / self.NAME)
+        self.assertEqual(self.by_skill(self.run_cli("--uninstall", "--legacy", "--agent", "codex")[1]), {self.NAME: "skipped"})
+        self.assertTrue(mine.exists())
+
+    def from_copy(self, *argv: str) -> dict[str, Any]:
+        """Run the installer that is inside the installed main skill, which has no companion sources."""
+        env = {**os.environ, "HOME": str(self.home)}
+        script = self.claude / "scripts" / "cicadas.py"
+        r = subprocess.run([sys.executable, str(script), "install-skill", *argv, "--json"], capture_output=True, text=True, env=env, cwd=self.cwd)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return json.loads(r.stdout)
+
+    def test_running_from_an_installed_copy(self) -> None:
+        self.install()
+        out = self.from_copy("--agent", "opencode")
+        self.assertEqual(self.by_skill(out), {"cicadas": "installed"})
+        self.assertTrue(any("does not include" in n and self.NAME in n for n in out["notes"]))
+        missing = self.from_copy("--doctor", "--agent", "opencode")["findings"][1]
+        self.assertEqual((missing["skill"], missing["state"]), (self.NAME, "missing"))
+        self.assertIn("from the Cicadas package or a checkout", missing["fix"])
+        # without its source, an installed companion is judged by version alone
+        self.assertEqual(self.from_copy("--doctor", "--agent", "claude-code")["findings"][1]["state"], "current")
+        self.assertEqual(self.by_skill(self.from_copy("--agent", "claude-code", "--uninstall")), {"cicadas": "removed", self.NAME: "removed"})
+        self.assertEqual(list(self.claude.parent.iterdir()), [])
+
+    def test_a_second_companion_needs_only_a_folder_and_a_name(self) -> None:
+        source = self.cwd / "source"
+        shutil.copytree(sk.SOURCE_DIR, source, ignore=shutil.ignore_patterns("__pycache__"))
+        extra = source / "companions" / "cicadas-demo"
+        extra.mkdir()
+        (extra / "SKILL.md").write_text("---\nname: cicadas-demo\ndescription: Demo.\n---\n")
+        both = (self.NAME, "cicadas-demo")
+        with mock.patch.object(sk, "SOURCE_DIR", source), mock.patch.object(sk, "COMPANION_SKILLS", both):
+            demo = self.claude.parent / "cicadas-demo"
+            self.assertEqual(self.install()["cicadas-demo"], "installed")
+            self.validate(demo)
+            (extra / "SKILL.md").write_text("---\nname: cicadas-demo\ndescription: Demo two.\n---\n")
+            self.assertEqual(self.doctor()[1]["cicadas-demo"]["state"], "outdated")
+            self.assertEqual(self.install("--update"), {"cicadas": "unchanged", self.NAME: "unchanged", "cicadas-demo": "updated"})
+            shutil.rmtree(demo)
+            self.assertEqual(self.doctor()[1]["cicadas-demo"]["state"], "missing")
+            self.install()
+            self.assertEqual(set(self.install("--uninstall").values()), {"removed"})
+
+    def test_detect_is_unchanged(self) -> None:
+        (self.home / ".claude").mkdir()
+        self.assertEqual([d["agent"] for d in self.run_cli("--detect")[1]["detected"]], ["claude-code"])
+
+
+class TestPrPrepPointer(unittest.TestCase):
+    """The instructions point to the companion before each PR step; open-pr itself does not know it."""
+
+    SKILL: str = (REPO / "src" / "cicadas" / "SKILL.md").read_text()
+    TITLE: str = "Before Opening a PR"
+
+    def test_section_says_how_to_find_the_skill(self) -> None:
+        section = self.SKILL.split(f"### {self.TITLE}", 1)[1].split("\n### ", 1)[0]
+        for needle in ("`cicadas-pr-prep`", "{cicadas-dir}/companions/cicadas-pr-prep/SKILL.md", "continue without it", "advice"):
+            self.assertIn(needle, section)
+
+    def test_every_pr_step_refers_to_it(self) -> None:
+        steps = [n for n in self.SKILL.splitlines() if ("open-pr" in n or "**Open PR**" in n) and not n.startswith(("|", "│", ">"))]
+        steps = [n for n in steps if n[:1].isdigit() or n.startswith("- ")]
+        self.assertEqual(len(steps), 5, steps)
+        for step in steps:
+            self.assertIn(self.TITLE, step)
+        text = (REPO / "src" / "cicadas" / "implementation.md").read_text()
+        rules = text.split("## 4b.", 1)[1].split("\n## ", 1)[0]
+        self.assertLess(rules.index("cicadas-pr-prep"), rules.index("Run `open_pr.py`"))
+
+    def test_open_pr_has_no_reference(self) -> None:
+        self.assertNotIn("pr-prep", (REPO / "src" / "cicadas" / "scripts" / "open_pr.py").read_text())
 
 
 class TestDocsMatchRegistry(unittest.TestCase):

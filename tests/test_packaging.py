@@ -51,7 +51,8 @@ class TestWheel(unittest.TestCase):
     def test_wheel_contains_whole_skill_and_nothing_else(self) -> None:
         names = zipfile.ZipFile(self.wheel).namelist()
         for required in ("SKILL.md", "implementation.md", "emergence/clarify.md", "templates/prd.md", "rubrics/prd.md", "headless/HEADLESS.md",
-                         "scripts/cicadas.py", "scripts/hooks/pre-commit", "_cli.py", "__init__.py"):
+                         "scripts/cicadas.py", "scripts/hooks/pre-commit", "_cli.py", "__init__.py",
+                         "companions/cicadas-pr-prep/SKILL.md", "companions/cicadas-pr-prep/scripts/pr_prep.py"):
             self.assertIn(f"cicadas/{required}", names)
         for n in names:
             self.assertTrue(n.startswith(("cicadas/", "cicadas-")), n)

@@ -120,7 +120,7 @@ next_section: "Problem Statement"
   - A gate that fails here and passes at the merge base is `introduced` and blocks.
   - A gate that fails in both is `fails-at-base` and blocks until the agent records why it is pre-existing.
   - If the base run could not be set up, attribution is `unknown` and blocks.
-  - A gate not run, or run on an older commit or a dirty tree, is reported as NOT RUN.
+  - A gate not run, or run on an older commit or a dirty tree, is reported as NOT RUN. A gate that timed out blocks.
   - The base run uses a temporary worktree that is always removed.
 
 ### FR-4: Changed-line coverage
@@ -182,7 +182,7 @@ next_section: "Problem Statement"
 | A gate fails at the base only because the temporary worktree lacks dependencies, hiding a real regression | Med | High | `--setup` command; `fails-at-base` blocks until the agent compares both outputs | Record the gate as failed |
 | A legitimate commit is flagged foreign | Med | Low | Only a commit in another initiative's folder blocks; nothing is rewritten without approval | Builder overrides; the skill is advisory |
 | `install-skill` returns more rows than before | Low | Low | Main row first and unchanged; new `skill` key on every row | Revert the installer partition |
-| A user already has a `cicadas-pr-prep` folder | Low | Med | Existing ownership rule: skipped unless `--force` | None needed |
+| A user already has a `cicadas-pr-prep` folder | Low | Med | Skipped; plain `--force` does not touch it, only `--force cicadas-pr-prep` does | None; a folder replaced on request is not kept |
 
 ## Observability and Testing Expectations
 
