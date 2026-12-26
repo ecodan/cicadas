@@ -275,13 +275,13 @@ def active_registry() -> tuple[dict[str, Any], list[str]]: ...   # combined regi
 - *initiative merged:* a separate stale reason, used when the owner's `initiative/{name}` is merged into `default_ref()` but the worktree's own branch is not merged.
 - *archived:* `.cicadas/archive/{timestamp}-{name}` with a timestamp no older than `created_at`, in the current checkout or, via `git ls-tree`, on `default_ref()` or the initiative branch.
 - *inactive:* the later of `created_at` and the last commit is more than `worktree_stale_days` ago.
-- *blocked:* the problems `plan_branch` already reports, plus "run this from another checkout" when the worktree is the current one. `removable` needs *merged* and no problems.
+- *blocked:* the problems `plan_branch` already reports, plus "run this from another checkout" when the worktree is the current one and "git cannot read worktree" when `git status` fails in it. `removable` needs *merged* and no problems. A missing worktree is `removable` by `git worktree prune` unless locked.
 - *ignored files:* a note in the dry run, never a blocker. It comes from `git status --ignored`, which names files such as `.env` and shows an ignored folder as one entry; after ten entries it prints `+N more`.
 - Archived and inactive need an owner. Detached worktrees show `(detached)` and are always blocked.
 
 ### Backward Compatibility
 
-- `status` also uses `default_ref()` for its lifecycle lines, so both sections agree.
+- `status` also uses `default_ref()` and `has_landed` for its lifecycle lines, so both sections agree.
 - `find_stale` is replaced by `worktree_report`; `status.py` is its only other caller.
 - Consumers that assumed run files are in `.cicadas/drafts/{name}` of the starting checkout must use the returned paths. `commit=false` keeps the old location.
 - `evals/headless/tools/run_decide.py` and `run_scenario.py` make that assumption and run with commits enabled, so they set `commit=false`. The test suite runs `run_decide.py`.

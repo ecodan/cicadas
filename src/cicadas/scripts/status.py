@@ -7,21 +7,35 @@ import subprocess
 import sys
 from pathlib import Path
 
-from cleanup_worktree import find_stale
-from utils import get_default_branch, get_project_root, get_registry_dir, load_json, hints_enabled, print_hint, load_config
+from cleanup_worktree import WorktreeInfo, stale_days_setting, worktree_report
+from utils import default_ref, get_default_branch, get_project_root, get_registry_dir, hints_enabled, load_config, load_json, print_hint
+from worktrees import has_landed
 
 
-def _worktree_rows(registry: dict) -> list[tuple[str, str]]:
-    rows: list[tuple[str, str]] = []
-    for name, info in registry.get("initiatives", {}).items():
-        wt = info.get("worktree_path")
-        if wt:
-            rows.append((f"initiative/{name}", wt))
-    for name, info in registry.get("branches", {}).items():
-        wt = info.get("worktree_path")
-        if wt:
-            rows.append((name, wt))
-    return rows
+def _print_worktrees(root: Path, registry: dict) -> None:
+    """Every linked worktree, then the stale ones. Registry paths that are gone are listed as missing."""
+    try:
+        days, _ = stale_days_setting(load_config())
+        report: list[WorktreeInfo] = worktree_report(root, registry, get_default_branch(root), default_ref(root), days)
+    except Exception as e:
+        print(f"\n[WARN] Could not read worktrees: {e}")
+        report = []
+
+    entries = [(f"initiative/{n}", i) for n, i in registry.get("initiatives", {}).items()] + list(registry.get("branches", {}).items())
+    recorded: list[tuple[str, str]] = [(n, i["worktree_path"]) for n, i in entries if i.get("worktree_path")]
+    listed: set[Path] = {Path(w.path).resolve() for w in report} | {root.resolve()}
+    gone: list[WorktreeInfo] = [WorktreeInfo(path=p, branch=n, missing=not Path(p).exists()) for n, p in recorded if Path(p).resolve() not in listed]
+
+    if report or gone:
+        print(f"\nWorktrees ({len(report) + len(gone)}):")
+        for info in report + gone:
+            print(f"  {info.row()}")
+    stale = [w for w in report if w.reasons]
+    if stale:
+        print(f"\nStale worktrees ({len(stale)}):")
+        for info in stale:
+            print(f"  {info.stale_line()}")
+        print("  Clean up: cicadas.py cleanup-worktree <branch> --yes   (orphans: git worktree prune)")
 
 
 def _headless_line(cicadas_dir: Path, initiative: str) -> str | None:
@@ -49,32 +63,8 @@ def _recent_events(initiative: str, n: int = 5) -> list[dict]:
 
 
 def _is_merged_into(root: Path, source_ref: str, target_ref: str) -> bool:
-    """Return True if source is merged into target (source's tip is ancestor of target's tip).
-
-    A source whose tip is identical to the target's tip has trivially never diverged —
-    `merge-base --is-ancestor` reports that as an ancestor, which would otherwise produce
-    a false positive for branches that were just created and have done no work yet. Require
-    the tips to differ so "merged" only fires once the source has actually diverged and that
-    divergence has landed in the target.
-    """
-    try:
-        source_sha = subprocess.run(
-            ["git", "rev-parse", source_ref], cwd=root, check=True, capture_output=True, text=True
-        ).stdout.strip()
-        target_sha = subprocess.run(
-            ["git", "rev-parse", target_ref], cwd=root, check=True, capture_output=True, text=True
-        ).stdout.strip()
-        if source_sha == target_sha:
-            return False
-        subprocess.run(
-            ["git", "merge-base", "--is-ancestor", source_ref, target_ref],
-            cwd=root,
-            check=True,
-            capture_output=True,
-        )
-        return True
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return False
+    """True once source's own work is in target: the same rule as the Worktrees section."""
+    return has_landed(root, source_ref, target_ref)
 
 
 def _ref_exists(root: Path, ref: str) -> bool:
@@ -91,7 +81,7 @@ def _lifecycle_merge_status(
     cicadas: Path,
     registry: dict,
     initiative_name: str,
-    default_branch: str,
+    merge_ref: str | None,
 ) -> tuple[list[tuple[str, str]], str | None]:
     """For one initiative with active lifecycle, return (merged_pairs, next_step_name)."""
     active_dir: Path = cicadas / "active" / initiative_name
@@ -110,22 +100,16 @@ def _lifecycle_merge_status(
         if i.get("initiative") == initiative_name and not (n.startswith("fix/") or n.startswith("tweak/"))
     ]
 
-    merged: list[tuple[str, str]] = []
-    # Check each feature -> initiative (use refs/heads/ for local)
-    for fb in feat_branches:
-        if _ref_exists(root, fb) and _ref_exists(root, initiative_branch):
-            if _is_merged_into(root, fb, initiative_branch):
-                merged.append((fb, initiative_branch))
-    # Check initiative -> default
-    if _ref_exists(root, initiative_branch) and _ref_exists(root, default_branch):
-        if _is_merged_into(root, initiative_branch, default_branch):
-            merged.append((initiative_branch, default_branch))
+    merged: list[tuple[str, str]] = [(fb, initiative_branch) for fb in feat_branches if _is_merged_into(root, fb, initiative_branch)]
+    initiative_landed: bool = merge_ref is not None and _is_merged_into(root, initiative_branch, merge_ref)
+    if initiative_landed:
+        merged.append((initiative_branch, merge_ref))
 
     # Next step: if initiative merged to default -> done; elif all features merged -> complete initiative; else complete feature
     next_step: str | None = None
-    if _ref_exists(root, initiative_branch) and _is_merged_into(root, initiative_branch, default_branch):
+    if initiative_landed:
         next_step = "Initiative complete (merge to default done)."
-    elif feat_branches and all(_ref_exists(root, fb) and _is_merged_into(root, fb, initiative_branch) for fb in feat_branches):
+    elif feat_branches and all(_is_merged_into(root, fb, initiative_branch) for fb in feat_branches):
         next_step = next((s.get("name") for s in steps if s.get("id") == "complete_initiative"), steps[-1].get("name") if steps else None)
     else:
         next_step = next((s.get("name") for s in steps if s.get("id") == "complete_feature"), "Complete each feature")
@@ -259,49 +243,13 @@ def show_status(args: argparse.Namespace | None = None) -> None:
         for name, info in skills.items():
             print(f"  - {name}: {info['intent']}")
 
-    # Worktrees section — only shown if any branches have worktree_path recorded
-    worktree_rows = _worktree_rows(registry)
-    if worktree_rows:
-        print(f"\nWorktrees ({len(worktree_rows)}):")
-        for name, wt in worktree_rows:
-            from pathlib import Path as _Path
-            wt_path = _Path(wt)
-            if not wt_path.exists():
-                print(f"  {name}  →  {wt}  [MISSING]")
-            else:
-                try:
-                    status_out = subprocess.check_output(
-                        ["git", "-C", wt, "status", "--porcelain"],
-                        stderr=subprocess.DEVNULL,
-                    ).decode().strip()
-                    state = "[dirty]" if status_out else "[clean]"
-                except subprocess.CalledProcessError:
-                    state = "[unknown]"
-                try:
-                    head = subprocess.check_output(
-                        ["git", "-C", wt, "log", "-1", "--oneline"],
-                        stderr=subprocess.DEVNULL,
-                    ).decode().strip()
-                except subprocess.CalledProcessError:
-                    head = ""
-                print(f"  {name}  →  {wt}  {state}  {head}")
-
-    # Stale worktrees: merged branch still has a worktree, or orphaned/prunable entries
-    try:
-        stale = find_stale(root, registry, get_default_branch())
-    except Exception:
-        stale = []
-    if stale:
-        print(f"\nStale worktrees ({len(stale)}):")
-        for kind, path, detail in stale:
-            print(f"  [{kind}] {path}  ({detail})")
-        print("  Clean up: cicadas.py cleanup-worktree <branch> --yes   (orphans: git worktree prune)")
+    _print_worktrees(root, registry)
 
     # Lifecycle and merge status (git-based, local refs only; run 'git fetch' first for remote state)
     try:
-        default_branch: str = get_default_branch()
+        merge_ref: str | None = default_ref(root)
         for init_name in initiatives:
-            merged_pairs, next_step = _lifecycle_merge_status(root, cicadas, registry, init_name, default_branch)
+            merged_pairs, next_step = _lifecycle_merge_status(root, cicadas, registry, init_name, merge_ref)
             if merged_pairs or next_step:
                 print(f"\nLifecycle ({init_name}):")
                 for src, tgt in merged_pairs:

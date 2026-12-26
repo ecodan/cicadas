@@ -20,6 +20,18 @@
       "owner": "unknown",
       "created_at": "2026-12-26T06:00:09.642975+00:00",
       "initiative": "run-isolation"
+    },
+    "feat/worktree-report": {
+      "intent": "Worktree report, stale reasons, owner-aware cleanup, leftovers after archive",
+      "modules": [
+        "src/cicadas/SKILL.md",
+        "src/cicadas/scripts/cleanup_worktree.py",
+        "src/cicadas/scripts/archive.py",
+        "src/cicadas/scripts/status.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:04:44.287481+00:00",
+      "initiative": "run-isolation"
     }
   }
 }
