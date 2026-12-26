@@ -1,45 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "pr-prep-skill": {
-      "intent": "PR prep skill",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-26T05:33:28.078933+00:00"
-    }
-  },
-  "branches": {
-    "feat/pr-prep-companion": {
-      "intent": "Add the cicadas-pr-prep companion skill: branch checks, gate evidence, changed-line coverage, verdict and reviewer page",
-      "modules": [
-        "tests/test_pr_prep.py",
-        "src/cicadas/companions/cicadas-pr-prep"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-26T05:34:10.739711+00:00",
-      "initiative": "pr-prep-skill"
-    },
-    "feat/companion-install": {
-      "intent": "Install companion skills beside the main skill in install-skill and install.sh, and point to the PR prep skill before open-pr",
-      "modules": [
-        "README.md",
-        "agents.md",
-        "tests/test_install_script.py",
-        "docs/cicadas-method-general.md",
-        "src/cicadas/scripts/install_skill.py",
-        "install.sh",
-        "CLAUDE.md",
-        "release-notes.md",
-        "docs/cicadas-user-manual.md",
-        "src/cicadas/implementation.md",
-        "src/cicadas/SKILL.md",
-        "tests/test_packaging.py",
-        "src/cicadas/README.md",
-        "tests/test_install_skill.py"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-26T05:51:10.770150+00:00",
-      "initiative": "pr-prep-skill"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }
