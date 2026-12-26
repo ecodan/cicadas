@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:f0f72fa93fcc7f60d9a89030f2932ee23221124154dc43e6974ff7ee44dddc46",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.8,
+  "reviewer": "claude-opus-5-6",
+  "files_read": [
+    ".cicadas/drafts/run-isolation/technical-brief.md",
+    ".cicadas/drafts/run-isolation/operator-experience.md",
+    ".cicadas/drafts/run-isolation/tech-design.md",
+    ".cicadas/drafts/run-isolation/approach.md",
+    ".cicadas/drafts/run-isolation/tasks.md",
+    ".cicadas/drafts/run-isolation/decisions.md",
+    ".cicadas/drafts/run-isolation/consistency-findings.md",
+    ".cicadas/drafts/run-isolation/lifecycle.json",
+    ".cicadas/drafts/run-isolation/requirements.md",
+    ".cicadas/drafts/run-isolation/feedback/round-1/review.md",
+    ".cicadas/drafts/run-isolation/feedback/round-2/review.md",
+    "src/cicadas/rubrics/approach.md",
+    "src/cicadas/rubrics/consistency-findings.md",
+    "src/cicadas/rubrics/decisions.md",
+    "src/cicadas/rubrics/operator-experience.md",
+    "src/cicadas/rubrics/tasks.md",
+    "src/cicadas/rubrics/tech-design.md",
+    "src/cicadas/rubrics/technical-brief.md",
+    "src/cicadas/emergence/spec-review.md",
+    "src/cicadas/headless/HEADLESS.md",
+    "evals/headless/tools/run_decide.py",
+    "evals/headless/tools/run_scenario.py",
+    "src/cicadas/scripts/run_state.py",
+    "src/cicadas/scripts/headless.py",
+    "src/cicadas/scripts/headless_common.py",
+    "src/cicadas/scripts/headless_config.py",
+    "src/cicadas/scripts/headless_driver.py",
+    "src/cicadas/scripts/headless_review.py",
+    "src/cicadas/scripts/review_policy.py",
+    "src/cicadas/scripts/spec_hash.py",
+    "src/cicadas/scripts/kickoff.py",
+    "src/cicadas/scripts/branch.py",
+    "src/cicadas/scripts/utils.py",
+    "src/cicadas/scripts/status.py",
+    "src/cicadas/scripts/cleanup_worktree.py",
+    "src/cicadas/scripts/archive.py",
+    "src/cicadas/scripts/prune.py",
+    "src/cicadas/scripts/abort.py",
+    "src/cicadas/scripts/check.py",
+    "src/cicadas/scripts/emit_event.py"
+  ],
+  "findings": [
+    {
+      "id": "S1",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "ADR-9's list of reflog entries that count as work omits merges and pulls. Reproduced: a feature whose work arrived by fast-forward from a task/ branch, or by 'git pull' after a PR, has only 'merge task/a: Fast-forward' or 'pull: Fast-forward' after its creation entry. This is the workflow SKILL.md describes. After the feature is merged it still shows '[no commits yet]', is never flagged as merged or removable, and keeps escalating later runs under ADR-8. It errs on the safe side and named cleanup still works. Count merge, pull and rebase entries as work too, or treat a branch as empty only if its tip is still its creation commit. Add a test with a task branch merged into the feature."
+    },
+    {
+      "id": "S2",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "ADR-8 skips an entry whose branch is not found locally or on origin, which cannot tell a deleted branch from one that was never fetched or pushed, or whose remote is not called origin. A teammate's active feature listed in a checked-out initiative's registry could be skipped silently. Work created in this repository always has a local branch, so it is not hidden, and today such entries are not seen at all; hence advisory. Report skipped entries as a warning in the decide output, or count a missing branch as active unless its initiative is archived or merged."
+    },
+    {
+      "id": "S3",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "When there is no creation entry in the reflog (core.logAllRefUpdates=false, reproduced; expired reflog; or a branch that exists only on origin), containment alone decides. A fix branch with only uncommitted work, or a merged branch being reused, then counts as landed and its modules are skipped by the overlap check. Do not skip an entry whose branch is checked out in a dirty worktree, or whose owner record is recent, and test it with reflogs disabled."
+    },
+    {
+      "id": "S4",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "ADR-8 no longer says how to combine entries when the same branch is in several registries. A plain dictionary update could replace a longer module list with an older, shorter one and hide an overlap. State that module lists are joined, and that an entry in the calling checkout always counts."
+    },
+    {
+      "id": "S5",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "operator-experience.surfaces-specified",
+      "file": "operator-experience.md",
+      "message": "The printed fix for a missing or unreadable worktree does not release the run that escalated: from needs_review it cannot run decide again, and escalated_once makes every later decide of that run escalate (previously_escalated). Say that the fix helps later runs and that this one still needs an approver. test_missing_locked_worktree_escalates_and_printed_fix_clears_it should use a second run."
+    },
+    {
+      "id": "S6",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "A worktree without run_ready is treated as an unfinished workspace and its draft folder is deleted, but a worktree made by an interactive 'kickoff --worktree' also has an owner record for initiative/{name} without that mark. Starting a headless run of the same name would then delete drafts/{name} there and mix the run into active/{name}. Write an explicit 'run_ready': false when the headless code creates a workspace, redo the copy only when that value is present, and otherwise stop with branch_exists."
+    },
+    {
+      "id": "S7",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "operator-experience.surfaces-specified",
+      "file": "operator-experience.md",
+      "message": "'[merge unknown]' (ADR-3) is missing from the states table. The no_base fix 'git remote set-head origin -a' also does not help when origin exists but nothing has been fetched or pushed; mention 'git fetch', or commit=false."
+    }
+  ]
+}

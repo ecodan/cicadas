@@ -1,5 +1,12 @@
 {
   "schema_version": "2.0",
-  "initiatives": {},
+  "initiatives": {
+    "run-isolation": {
+      "intent": "Isolate headless runs and make worktrees traceable",
+      "owner": "unknown",
+      "signals": [],
+      "created_at": "2026-12-26T05:56:57.597312+00:00"
+    }
+  },
   "branches": {}
 }
