@@ -87,6 +87,13 @@ def _check_review_verdict(root: Path, current_branch: str) -> int:
     return 0
 
 
+def _code_changed_since(root: Path, commit: object) -> bool:
+    """Whether code outside .cicadas/ differs from a saved commit. The value comes from a file, so anything but a hash counts as changed."""
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{7,64}", commit):
+        return True
+    return subprocess.run(["git", "diff", "--quiet", commit, "HEAD", "--", *CODE_ONLY], cwd=root, capture_output=True).returncode != 0
+
+
 def _check_changes(root: Path, branch: str) -> int:
     """Refuse a silent edit of an approved spec and, on the initiative branch, an unmet requirement. Returns 0 to proceed."""
     registered: dict = load_json(root / ".cicadas" / "registry.json").get("branches", {}).get(branch) or {}
@@ -123,7 +130,7 @@ def _check_changes(root: Path, branch: str) -> int:
         return 0
     if not changes.counted:
         print(f"[WARN] Final check: {changes.headline}.")
-    if subprocess.run(["git", "diff", "--quiet", str(record.get("commit")), "HEAD", "--", *CODE_ONLY], cwd=root, capture_output=True).returncode != 0:
+    if _code_changed_since(root, record.get("commit")):
         print("[WARN] The code changed after the final check; run it again.")
     if not changes.independent:
         print(f"[WARN] {changes.independence}.")

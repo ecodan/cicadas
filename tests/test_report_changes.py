@@ -354,6 +354,20 @@ class TestOpenPr(ChangesCase):
                      "Loosened requirement: FR-1 Export (technical brief A1)", "ux.md was added after kickoff"):
             self.assertIn(text, out)
 
+    def test_saved_commit_is_never_passed_to_git_as_an_option(self) -> None:
+        """checks.jsonl arrives with a branch, so its values must not reach git unchecked."""
+        self.check({"requirements": met("met")})
+        target: Path = self.root / "written.txt"
+        path: Path = self.folder / "checks.jsonl"
+        record: dict = json.loads(path.read_text().splitlines()[-1])
+        for value in (f"--output={target}", None, "HEAD"):
+            with self.subTest(value):
+                path.write_text(json.dumps({**record, "commit": value}) + "\n")
+                code, out = self.pr()
+                self.assertEqual(code, 0)
+                self.assertIn("code changed after the final check", out)
+                self.assertFalse(target.exists())
+
     def test_bare_count_is_a_warning(self) -> None:
         self.record("--verdict", "notes", "--by", "separate", "--model", "m", "--met", "1", "--of", "2")
         code, out = self.pr()
