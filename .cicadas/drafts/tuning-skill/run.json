@@ -21,8 +21,16 @@
   },
   "escalated_once": true,
   "failure": null,
-  "feedback_rounds": [],
-  "frozen_hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
+  "feedback_rounds": [
+    {
+      "at": "2026-12-26T21:36:40Z",
+      "files": [
+        ".cicadas/drafts/tuning-skill/feedback/round-1/review.md"
+      ],
+      "n": 1
+    }
+  ],
+  "frozen_hash": null,
   "history": [
     {
       "at": "2026-12-26T21:33:00Z",
@@ -38,6 +46,12 @@
       "at": "2026-12-26T21:36:35Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-26T21:36:40Z",
+      "event": "resume_feedback",
+      "phase": "revising",
+      "round": 1
     }
   ],
   "initiative_profile": "technical",
@@ -49,7 +63,7 @@
   "max_check_attempts": 3,
   "name": "tuning-skill",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "revising",
   "plan": [
     "intake",
     "draft:technical-brief.md",
