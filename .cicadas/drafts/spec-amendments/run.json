@@ -3,13 +3,8 @@
   "build_type": "initiative",
   "commit": true,
   "decision": {
-    "at": "2026-12-26T19:15:29Z",
+    "at": "2026-12-26T19:16:01Z",
     "reasons": [
-      {
-        "code": "reviewer_block",
-        "detail": "reviewer verdict is BLOCK or has blocking findings",
-        "kind": "hard"
-      },
       {
         "code": "previously_escalated",
         "detail": "this run was escalated before",
@@ -20,7 +15,7 @@
     "warnings": [
       {
         "code": "low_confidence",
-        "detail": "confidence 0.65 < 0.8",
+        "detail": "confidence 0.75 < 0.8",
         "kind": "soft"
       }
     ]
@@ -43,7 +38,7 @@
       "n": 2
     }
   ],
-  "frozen_hash": null,
+  "frozen_hash": "sha256:0ec5f759b5ba9eb0d16c8c771b1887cae04e6d4b82f4a44282400a019dea751b",
   "history": [
     {
       "at": "2026-12-26T19:07:40Z",
@@ -86,6 +81,11 @@
       "at": "2026-12-26T19:15:30Z",
       "event": "plan_done",
       "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T19:16:01Z",
+      "event": "escalate",
+      "phase": "needs_review"
     }
   ],
   "initiative_profile": "technical",
@@ -97,7 +97,7 @@
   "max_check_attempts": 3,
   "name": "spec-amendments",
   "outcome": null,
-  "phase": "drafted",
+  "phase": "needs_review",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -108,9 +108,9 @@
     "consistency"
   ],
   "review": {
-    "confidence": 0.65,
-    "hash": "sha256:6a1b7de7ac93cb6ea2e6b803fe6e940ded0d1487f0262827d7f20f285189ce7b",
-    "verdict": "BLOCK"
+    "confidence": 0.75,
+    "hash": "sha256:0ec5f759b5ba9eb0d16c8c771b1887cae04e6d4b82f4a44282400a019dea751b",
+    "verdict": "PASS_WITH_NOTES"
   },
   "run_id": "2026-12-26T19:07:40Z-3001",
   "schema_version": 1,

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "spec_set_hash": "sha256:6a1b7de7ac93cb6ea2e6b803fe6e940ded0d1487f0262827d7f20f285189ce7b",
-  "verdict": "BLOCK",
-  "confidence": 0.65,
+  "spec_set_hash": "sha256:0ec5f759b5ba9eb0d16c8c771b1887cae04e6d4b82f4a44282400a019dea751b",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.75,
   "reviewer": "claude-sonnet-5-6",
   "files_read": [
     "src/cicadas/emergence/spec-review.md",
@@ -39,33 +39,27 @@
   "findings": [
     {
       "id": "F1",
-      "severity": "blocking",
+      "severity": "advisory",
       "category": "consistency",
       "file": "tech-design.md",
-      "message": "ADR-4's baseline gives a permanent false failure after prune or abort and a new kickoff. It assumes 'prune deletes the initiative branch, so its kickoff is no longer in history', but nothing puts the kickoff commit on that branch. FR-1 and task 21 only say to commit original/, and headless kick() (headless_review.py) commits on the checked-out branch, after kickoff has already created the initiative branch, whenever the run is not on it. That commit stays on the default branch. No archive folder exists after prune or abort, so the reset rule does not apply: the new copies differ from the first committed ones, --check fails and open-pr refuses with no way out, against FR-1 'a new kickoff saves a new copy'. 'abort this feature only' leaves the initiative branch and its history in place too. ADR-8 has the same boundary problem for old entries. Define a build boundary that survives a commit on any branch (or require and enforce where the kickoff commit goes), and test prune-then-kickoff with the first kickoff committed on the default branch.",
-      "criterion": "tech-design.satisfies-requirements"
+      "criterion": "tech-design.satisfies-requirements",
+      "message": "ADR-4 resets the baseline whenever a commit adds the copies and its parent has no active/{name} folder, so removing the whole build folder in one commit and restoring a rewritten one in the next (or a two-commit unarchive) resets it. The restart is only a 'remark' from --check; neither open-pr's warning list nor the report is said to show it. Show the remark in both, so the tampering stays visible."
     },
     {
       "id": "F2",
       "severity": "advisory",
       "category": "consistency",
       "file": "tech-design.md",
-      "message": "--changes without --builder-model is refused and only records with a per-requirement list count, so the row 'builder's model not recorded' and its independence line can never be reached, yet task 11 asks for a test of each line."
+      "criterion": "decisions.every-assumption-recorded",
+      "message": "Allowing tags around a list item splits the rendered list, although the source says the tags do not disturb the rendered page. The design states this but decisions.md does not record it."
     },
     {
       "id": "F3",
       "severity": "advisory",
       "category": "completeness",
       "file": "tech-design.md",
-      "message": "Left over from the earlier table finding: only code fences and tables are widened. Column-0 tag and link lines around a single or nested list item split the rendered list, and approach.md only requires --check to pass for a list item."
-    },
-    {
-      "id": "F4",
-      "severity": "advisory",
-      "category": "completeness",
-      "file": "tech-design.md",
-      "message": "ADR-4, ADR-8 and ADR-9 state no rejected alternative, and ADR-9 is listed before ADR-7. The rubric marks this criterion blocking; it is reported as advisory because it does not stop a builder.",
-      "criterion": "tech-design.adr-rationale"
+      "criterion": "tech-design.adr-rationale",
+      "message": "ADR-7 names no rejected alternative, and ADR-9 is listed before it."
     }
   ]
 }
