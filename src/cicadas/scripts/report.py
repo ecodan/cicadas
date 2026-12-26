@@ -136,8 +136,7 @@ def _map(view: View, kind: str) -> str:
         '<circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/>',
         '<text x="10" y="18">default branch</text>',
         f'<text x="710" y="18" text-anchor="end">{"merged" if base.merged else "not merged yet"}</text>',
-        f'<text x="100" y="68">{esc(base.name)}</text>',
-        f'<text class="dim" x="710" y="68" text-anchor="end">{esc(base.worktree)}</text>',
+        f'<text x="100" y="68">{esc(base.name)} <tspan class="dim">· {esc(base.worktree)}</tspan></text>',
     ]
     for index, branch in enumerate(view.branches):
         y: int = 130 + 55 * index

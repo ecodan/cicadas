@@ -110,7 +110,9 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - Skill text changes no longer invalidate anything at runtime: the skill and engine hashes were removed with the acceptance record. Only the spec-set hash (`spec_hash.py`) is kept.
 
 ## Build Report
-`report {name}` renders `report.html` into the initiative's folder (drafts, active or archive) from specs, `events.jsonl`, `review.md`, the registry, the index and git; no network or model call. `report_evidence.py` holds the gate table and stage rules; `report.py` holds the HTML. Ambiguous evidence shows open or "no record", never done: a task counts only when the gate is its leading instruction, on the partition its heading names. A skip needs `— skipped: reason` on the task line.
+`record` saves what happened as it happens: test and functional runs that Cicadas executes itself (exit code, commit, JUnit counts, Cobertura or LCOV coverage of all and of newly added lines), reviews with reviewer and model as the agent reports them, skips with a reason, and the PR address. Worktree creation and removal are logged in the shared git directory, so they are never committed.
+
+`report {name}` renders `report.html` into the initiative's folder (drafts, active or archive) from those records, the specs, `events.jsonl`, `review.md` and git; no network or model call, and agent logs are not read. `report_evidence.py` holds the task and git rules, `report_view.py` decides what the page says, `report.py` renders it. A ticked task without a saved result reads `not recorded`; a result from older code reads `out of date`.
 
 ## Headless Mode
 
