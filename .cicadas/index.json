@@ -341,6 +341,13 @@
       "modules": []
     },
     {
+      "timestamp": "2026-12-26T05:31:27.394134+00:00",
+      "branch": "fix/open-pr-failures",
+      "summary": "open-pr works without a terminal, takes --title, and exits 1 with the host CLI's error instead of reporting success when no PR was opened.",
+      "decisions": "",
+      "modules": []
+    },
+    {
       "timestamp": "2026-12-26T05:31:29.357178+00:00",
       "branch": "tweak/final-pr-only-default",
       "summary": "create-lifecycle defaults to one PR at the initiative merge; --pr-features opts into a PR per feature.",

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:7ae4c59df144064d8dd2e860477827d512b0848511d47140e84ce9343a5ef4a6",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.84,
+  "reviewer": "claude-opus-5-6",
+  "files_read": [
+    ".cicadas/drafts/open-pr-failures/requirements.md",
+    ".cicadas/drafts/open-pr-failures/buglet.md",
+    ".cicadas/drafts/open-pr-failures/decisions.md",
+    ".cicadas/drafts/open-pr-failures/lifecycle.json",
+    ".cicadas/drafts/open-pr-failures/intake.json",
+    ".cicadas/drafts/open-pr-failures/emergence-config.json",
+    ".cicadas/drafts/open-pr-failures/run.json",
+    "src/cicadas/emergence/spec-review.md",
+    "src/cicadas/rubrics/buglet.md",
+    "src/cicadas/rubrics/decisions.md",
+    "src/cicadas/scripts/open_pr.py",
+    "src/cicadas/scripts/emit_event.py",
+    "tests/test_open_pr.py",
+    "tests/base.py"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "decisions.every-assumption-recorded",
+      "file": "buglet.md",
+      "message": "Proposed Fix / glab: per the glab docs, `--fill` also pushes the branch unless `--push=false` is set. The gh path uses `--head`, which skips pushing. The spec does not mention this new remote side effect or say whether it is wanted. State the choice (add `--push=false` for parity with gh, or accept and document the push) and record it in decisions.md. The docs do confirm --fill, --yes, --title and --description exist."
+    },
+    {
+      "id": "F2",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "buglet.reproducible",
+      "file": "buglet.md",
+      "message": "Proposed Fix / Order relies on Bitbucket detection, but the existing `_bitbucket_pr_url` regex returns None for `https://user@bitbucket.org/ws/repo.git` and `ssh://git@bitbucket.org/ws/repo.git` (verified by calling it). With gh installed, those remotes would now reach gh, fail and return 1 instead of printing the URL with exit 0, which misses requirement 5. Widen the regex and test these forms."
+    },
+    {
+      "id": "F3",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "buglet.reproducible",
+      "file": "buglet.md",
+      "message": "Tasks 0-1: the 'no pr.opened event' assertion passes vacuously on an unregistered branch such as `feat/x`. The initiative falls back to the branch name, emit_event rejects the slash, and emit() swallows the error, so no event is ever written. Register the branch to an initiative in the test registry, and assert in the success test that pr.opened IS written; task 1 does not list that assertion."
+    },
+    {
+      "id": "F4",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "buglet.reproducible",
+      "file": "buglet.md",
+      "message": "Task 2 gives a succeeding stub only to test_open_pr_hint_present_when_run_as_main. test_open_pr_hint_suppressed_with_no_hints_flag also uses whatever gh is on PATH; after the fix a real gh failure suppresses the hint by itself, so the test would no longer exercise --no-hints. Give it the succeeding stub too."
+    },
+    {
+      "id": "F5",
+      "severity": "advisory",
+      "category": "consistency",
+      "file": "buglet.md",
+      "message": "Task 3 updates usage lines for --title and failure behavior but not for the new host order. SKILL.md and docs/cicadas-user-manual.md describe gh, then glab, then Bitbucket URL, then fallback, as does the open_pr.py module docstring. These become wrong once Bitbucket is checked first and there is no fall-through."
+    },
+    {
+      "id": "F6",
+      "severity": "advisory",
+      "category": "consistency",
+      "file": "buglet.md",
+      "message": "Precedence is slightly ambiguous when a Bitbucket remote is combined with a missing --body-file: 'Body file' says to fail before calling any CLI, while 'Order' says to check Bitbucket first and exit 0. Requirement 6 implies the missing file is validated first; say so."
+    }
+  ]
+}

@@ -4,6 +4,8 @@
 
 **Changed: one final PR by default.** `create-lifecycle` no longer turns on a PR for every feature branch. New initiatives open one PR, when they merge to the default branch; pass `--pr-features` to get a PR per feature. Existing `lifecycle.json` files keep their settings, and `--no-pr-features` still works.
 
+**Fixed: `open-pr` no longer reports success when no PR was opened.** It now works without a terminal, takes an optional `--title`, and exits 1 with the host CLI's own error if `gh` or `glab` fails. A missing `--body-file` is an error. Bitbucket remotes always get the Bitbucket link, even with `gh` installed. With no CLI installed it still prints manual steps and exits 0.
+
 **Changed: headless mode now auto-approves clean runs by default.** The default policy is `enforce` (schema 2), shipped in the package, so `headless decide` needs no setup and no eval-earned acceptance record.
 - **Hard triggers always escalate (exit 10):** protected path, migration, new runtime dependency, suspected directive, module overlap, reviewer `BLOCK`, unresolved consistency findings, a stale or missing verdict, a required document the reviewer did not read (`unread_document`, from the new optional `files_read` in `spec-review.json`), a changed source, a previously escalated run, and random sampling (5%).
 - **Soft signals warn:** reviewer confidence, assumptions, build-time dependencies, partitions and tasks are recorded as warnings (`verify --json`, `escalation.md`, the `status` Headless line) and escalate only past a per-build-type extreme limit (a tweak is far stricter than an initiative). Dependencies in `decisions.md` may start with `build-time:` or `runtime:`; no prefix means runtime.
