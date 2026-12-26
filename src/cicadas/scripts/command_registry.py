@@ -43,6 +43,8 @@ SCRIPT_COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("install-skill", "Install the bundled skill into coding agents' skills folders (--agent NAMES|all, --project)", "install_skill.py", aliases=("install_skill",)),
     CommandSpec("abort", "Context-aware escape hatch from the current branch", "abort.py"),
     CommandSpec("history", "Generate the HTML history timeline", "history.py"),
+    CommandSpec("record", "Save a test run, review or link for the build report", "build_record.py"),
+    CommandSpec("report", "Write the HTML build report for one initiative, tweak or bug", "report.py"),
     CommandSpec("create-lifecycle", "Create lifecycle.json in drafts or active", "create_lifecycle.py", aliases=("create_lifecycle",)),
     CommandSpec("open-pr", "Open a PR from the current branch", "open_pr.py", aliases=("open_pr",)),
     CommandSpec("review", "Check code review verdict for the current initiative", "review.py"),

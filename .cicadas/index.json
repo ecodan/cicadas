@@ -374,6 +374,27 @@
       ]
     },
     {
+      "timestamp": "2026-12-26T06:12:40.436696+00:00",
+      "branch": "feat/report-command",
+      "summary": "cicadas.py report: gate and stage evidence rules, self-contained HTML page, get_events folder argument",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T06:14:49.735306+00:00",
+      "branch": "feat/report-docs",
+      "summary": "Completion steps run cicadas report and link to it; skipped: reason marker; one gate per task line; docs and release notes",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T06:18:32.014757+00:00",
+      "branch": "build-report",
+      "summary": "cicadas report: one offline HTML page per initiative with its flow, gates and evidence, built only from recorded state.",
+      "decisions": "",
+      "modules": []
+    },
+    {
       "timestamp": "2026-12-26T06:21:09.259713+00:00",
       "branch": "feat/headless-workspace",
       "summary": "Commit-enabled headless runs use a linked worktree on initiative/{name}; older runs are adopted; overlap covers every worktree",

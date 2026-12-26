@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from build_record import log_worktree
 from utils import (
     active_dir_name_for_branch,
     default_ref,
@@ -310,6 +311,8 @@ def cleanup_branches(branches: list[str], yes: bool = False, keep_branch: bool =
             for f in generated_files(Path(wt["path"])):
                 f.unlink()  # untracked auto-generated files would otherwise block `git worktree remove`
             res = _git(root, "worktree", "remove", wt["path"])  # no --force: git itself refuses if dirty
+            if res.returncode == 0:
+                log_worktree(root, "removed", Path(wt["path"]), wt.get("branch"))
             if res.returncode != 0:
                 ok = False
                 print(f"[SKIP] {branch}: git worktree remove failed: {res.stderr.strip()}")

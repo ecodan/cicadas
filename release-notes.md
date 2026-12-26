@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: a verdict and what you have to do, what was built, a map of branches and worktrees, and whether the tests, coverage and reviews can be trusted. Completion steps in `SKILL.md` run it and link to it instead of writing a long summary.
+- New: `cicadas record tests|qa|review|skip|pr`. Test runs are executed by Cicadas and saved with the commit they ran on; reviews record who reviewed (self or separate) and the model, as the agent reports it. A ticked task without a saved result shows `not recorded`, never passed.
+- Coverage (Cobertura XML or LCOV) is shown for all code and for the lines the branch added. Test counts come from JUnit XML.
+- Cicadas now notes each worktree it creates or removes, in the shared git directory, so it is not committed and a fresh clone shows `not recorded`.
+- Give each gate its own task line (the task, tweaklet and buglet templates say so). Mark a deliberately skipped gate with `— skipped: reason` on an unchecked line.
+- `get-events` no longer crashes on non-object lines, non-string timestamps or invalid UTF-8.
+
 **Changed: headless runs no longer touch your checkout.** With commits enabled, `headless start` creates a linked worktree on `initiative/{name}` and the run works there; your branch, staged changes and files stay as they were. Commands return a `workspace` path. A run started by an older version is copied into a workspace at its next command; the originals are not moved or edited. The overlap check now covers active work in every worktree of the repository.
 
 **Added: worktree owners.** Cicadas records which initiative and branch each worktree it creates belongs to. `status` and `cleanup-worktree` show owner, state and age, and flag finished or inactive ones (`worktree_stale_days`, default 14). Removal rules are unchanged: merged, pushed, clean, and named by you. `cleanup-worktree` lists ignored files such as `.env` before removing a worktree; `archive`, `prune` and `abort` still delete them without listing.

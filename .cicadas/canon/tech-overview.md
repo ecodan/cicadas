@@ -109,6 +109,11 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - Read-only modes: `--detect` lists harnesses present on the machine; `--doctor` classifies each install as current, absent, outdated, shadowed (project install overriding a different user install), legacy or foreign, with a fix command per state, and exits 2 only with `--strict` and a problem. `--uninstall --legacy` removes only Cicadas-owned legacy paths (a stamped directory, a symlink to this source, or a rule file whose frontmatter says `name: cicadas`); per-path failures are reported and exit 1, and flags it would ignore are rejected.
 - Skill text changes no longer invalidate anything at runtime: the skill and engine hashes were removed with the acceptance record. Only the spec-set hash (`spec_hash.py`) is kept.
 
+## Build Report
+`record` saves what happened as it happens: test and functional runs that Cicadas executes itself (exit code, commit, JUnit counts, Cobertura or LCOV coverage of all and of newly added lines), reviews with reviewer and model as the agent reports them, skips with a reason, and the PR address. Worktree creation and removal are logged in the shared git directory, so they are never committed.
+
+`report {name}` renders `report.html` into the initiative's folder (drafts, active or archive) from those records, the specs, `events.jsonl`, `review.md` and git; no network or model call, and agent logs are not read. `report_evidence.py` holds the task and git rules, `report_view.py` decides what the page says, `report.py` renders it. A ticked task without a saved result reads `not recorded`; a result from older code reads `out of date`.
+
 ## Headless Mode
 
 - **Driver:** `scripts/headless.py` dispatches `configure|start|next|check|scope|decide|escalate|resume|approve|verify|policy` (all `--json`; `policy` is a nested `show|init|set`). State lives in `run.json` beside the specs (`drafts/{name}` then `active/{name}`), managed by `run_state.py` (phases, transitions, flock, git preflight/commit per step). Exit codes: 0 ok, 1 failed (also abandoned), 3 check failed, 10 needs review, 20 blocked.

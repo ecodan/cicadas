@@ -27,6 +27,8 @@ scripts/status.py: report active initiatives/branches; Merged/Next when lifecycl
 scripts/check.py: detect module overlap conflicts across active branches
 scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list; default is one PR at the initiative merge (--pr-features opts into one per feature)
 scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual steps); optional --title/--body-file; exits 1 if the host CLI fails; blocks on BLOCK verdict
+scripts/report.py, report_view.py, report_evidence.py: `report {initiative}` writes one offline HTML page (verdict and to-do list, what was built, build map, checks); a ticked task without a saved result is never shown as passed
+scripts/build_record.py: `record tests|qa|review|skip|pr` saves results with their commit to `checks.jsonl` in the build folder; worktree create/remove is logged in the shared git directory
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal
 scripts/signal.py: broadcast breaking change to peer branches

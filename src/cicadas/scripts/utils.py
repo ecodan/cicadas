@@ -1007,6 +1007,9 @@ def create_worktree(repo_root: Path, branch_name: str, worktree_dir: Path, initi
         capture_output=True,  # git writes to stdout, which must stay clean for `--json` callers
         text=True,
     )
+    from build_record import log_worktree  # lazy: build_record imports utils
+
+    log_worktree(repo_root, "created", worktree_dir, branch_name)
     if not write_owner(worktree_dir, branch_name, initiative, run_ready):
         print(f"[WARN] Could not record the owner of {worktree_dir}; it will show as unowned.", file=sys.stderr)
     return worktree_dir
@@ -1043,7 +1046,12 @@ def remove_worktree(repo_root: Path, worktree_dir: Path, force: bool = False) ->
         cmd.append("--force")
     cmd.append(str(worktree_dir))
 
+    branch: str | None = next((wt.get("branch") for wt in list_worktrees(repo_root) if Path(wt["path"]).resolve() == worktree_dir), None)
     subprocess.run(cmd, cwd=repo_root, check=True)
+
+    from build_record import log_worktree  # lazy: build_record imports utils
+
+    log_worktree(repo_root, "removed", worktree_dir, branch)
 
 
 def emit(initiative: str, event_type: str, data: dict | None = None) -> None:
