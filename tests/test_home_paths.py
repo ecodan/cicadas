@@ -8,11 +8,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from base import CicadasTest
-
 import build_record
 import emit_event
 import utils
+from base import CicadasTest
 
 
 class TestHomePaths(CicadasTest):
