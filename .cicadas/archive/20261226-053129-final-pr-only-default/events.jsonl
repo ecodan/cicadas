@@ -1,0 +1,10 @@
+{"timestamp":"2026-12-26T05:17:23.655298+00:00","type":"headless.configured","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"keys":["headless","build_type","requirements","commit","intent"]}}
+{"timestamp":"2026-12-26T05:17:23.954896+00:00","type":"headless.started","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"run_id":"2026-12-26T05:17:23Z-10c2","build_type":"tweak"}}
+{"timestamp":"2026-12-26T05:17:56.568185+00:00","type":"headless.checked","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"step":"intake","ok":true}}
+{"timestamp":"2026-12-26T05:17:56.577675+00:00","type":"headless.step","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"step":"draft:tweaklet.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:17:57.171331+00:00","type":"headless.checked","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"step":"draft:tweaklet.md","ok":true}}
+{"timestamp":"2026-12-26T05:17:57.179996+00:00","type":"headless.step","initiative":"final-pr-only-default","branch":"ecodan/punchlist","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T05:23:33.309149+00:00","type":"headless.decided","initiative":"final-pr-only-default","branch":"","data":{"decision":"auto_approve","reasons":[],"warnings":[]}}
+{"timestamp":"2026-12-26T05:23:33.332748+00:00","type":"initiative.kicked_off","initiative":"final-pr-only-default","branch":"","data":{"intent":"Default to one final PR instead of a PR per partition"}}
+{"timestamp":"2026-12-26T05:23:44.517861+00:00","type":"branch.created","initiative":"final-pr-only-default","branch":"tweak/final-pr-only-default","data":{"branch":"tweak/final-pr-only-default","intent":"Default to one final PR","modules":["src/cicadas/emergence","src/cicadas/templates","src/cicadas/scripts/create_lifecycle.py"]}}
+{"timestamp":"2026-12-26T05:31:29.231794+00:00","type":"specs.archived","initiative":"final-pr-only-default","branch":"tweak/final-pr-only-default","data":{"archive_name":"20261226-053129-final-pr-only-default","type":"initiative"}}
