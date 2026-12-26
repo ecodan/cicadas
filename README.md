@@ -221,6 +221,8 @@ Review and merge the PR in your usual code review tool.
 
 Once all partitions are merged into the initiative branch, the agent synthesizes updated Canon documentation and archives the active specs on that branch, then opens a single PR to `main` containing code, Canon, and archive. Nothing is left to commit after the merge.
 
+At completion the agent also writes a build report and links to it instead of a long summary. `cicadas report {name}` writes one HTML page showing where the build stands, which gates have proof and where the documents are. Run it at any time.
+
 > 💬 **Tell your agent:** *"Complete the initiative"*
 
 ---

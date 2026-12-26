@@ -23,6 +23,23 @@
       "owner": "unknown",
       "created_at": "2026-12-26T05:59:13.023727+00:00",
       "initiative": "build-report"
+    },
+    "feat/report-docs": {
+      "intent": "report step in completion instructions, gate task lines, docs",
+      "modules": [
+        "src/cicadas/templates/buglet.md",
+        "src/cicadas/templates/tweaklet.md",
+        "src/cicadas/templates/tasks.md",
+        "src/cicadas/SKILL.md",
+        "src/cicadas/README.md",
+        "tests/test_templates.py",
+        "README.md",
+        "CLAUDE.md",
+        "release-notes.md"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:12:44.590788+00:00",
+      "initiative": "build-report"
     }
   }
 }

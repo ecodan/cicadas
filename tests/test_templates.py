@@ -104,6 +104,23 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertIn("> Deprecated:", skill_edit)
         self.assertIn("> Deprecated:", skill_template)
 
+    def test_task_templates_ask_for_one_gate_per_line(self):
+        for name in ["tasks.md", "tweaklet.md", "buglet.md"]:
+            text = (TEMPLATES / name).read_text()
+            self.assertIn("give each gate its own task line, starting with the action", text.lower(), msg=name)
+
+    def test_completion_steps_generate_the_report_between_archive_and_commit(self):
+        skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
+        initiative = skill[skill.index("### Complete an Initiative"):skill.index("### Resuming Mid-Initiative")]
+        lightweight = skill[skill.index("### Lightweight Paths"):skill.index("## Agent Operations")]
+        for section in (initiative, lightweight):
+            archive = section.index("cicadas.py archive")
+            report = section.index("cicadas.py report", archive)
+            self.assertLess(section.index("cicadas.py update-index", archive), report)
+            self.assertLess(report, section.index("git commit", archive))
+            self.assertIn("--output", section)
+        self.assertIn("skipped: reason", skill)
+
 
 if __name__ == "__main__":
     unittest.main()
