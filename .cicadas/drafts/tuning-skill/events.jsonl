@@ -10,3 +10,6 @@
 {"timestamp":"2026-12-26T21:34:20.256672+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:approach.md","phase":"drafting"}}
 {"timestamp":"2026-12-26T21:34:20.741326+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:approach.md","ok":true}}
 {"timestamp":"2026-12-26T21:34:20.750016+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:tasks.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T21:34:21.207884+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:tasks.md","ok":true}}
+{"timestamp":"2026-12-26T21:34:21.215916+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"consistency","phase":"drafting"}}
+{"timestamp":"2026-12-26T21:34:24.158195+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"consistency","ok":false,"attempts":1}}
