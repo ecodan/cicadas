@@ -43,7 +43,7 @@
   },
   "spec_set_hash": null,
   "step": {
-    "attempts": 0,
+    "attempts": 1,
     "id": "consistency",
     "index": 6
   }
