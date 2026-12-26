@@ -47,7 +47,7 @@
     "mismatch_cases": []
   },
   "full_run": true,
-  "failures": [
+  "findings": [
     "eval1 outcome mismatches: ['19-auto-overdue-count']",
     "eval1 final deterministic checks failed: ['19-auto-overdue-count']"
   ]

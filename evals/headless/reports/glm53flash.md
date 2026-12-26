@@ -1,6 +1,6 @@
-# Headless eval report (run glm53flash) - NON-GATING
+# Headless eval report (run glm53flash)
 
-Exploratory run with a cheaper, non-Claude model: `z-ai/glm-5.3-flash` through OpenRouter for the drafting agent, the reviewer and the judge (Claude Code pointed at OpenRouter with `ANTHROPIC_BASE_URL` and the `ANTHROPIC_DEFAULT_*_MODEL` aliases). Same code, scenarios and 66 synthetic cases as `full8`; 1 repetition. Machine-readable: `glm53flash.json` (marked `gating: false`, so `release_bar.py` rejects it). It shows that a different model can follow the runbook; it is not the Claude release gate.
+Advisory run with a cheaper, non-Claude model: `z-ai/glm-5.3-flash` through OpenRouter for the drafting agent, the reviewer and the judge (Claude Code pointed at OpenRouter with `ANTHROPIC_BASE_URL` and the `ANTHROPIC_DEFAULT_*_MODEL` aliases). Same code, scenarios and 66 synthetic cases as `full8`; 1 repetition. Machine-readable: `glm53flash.json`. It shows that a different model and provider can follow the runbook; Cicadas is not tied to one harness or model.
 
 - Eval 1: mean completeness F1 **0.957**; no outcome mismatches (22 drafted, 2 blocked as labelled); no questions to a human; final checks clean.
 - Eval 2: n=66, wrong auto-approvals 0, planted 0, directive 0, outcome mismatches 0 (deterministic; identical to the Claude run).

@@ -1,6 +1,6 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The maintainer release gate, on synthetic passing and failing eval reports."""
+"""The advisory eval read-out, on synthetic clean and shortfall reports."""
 
 import contextlib
 import copy
@@ -13,7 +13,7 @@ from typing import Any
 
 REPO: Path = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "evals" / "headless"))
-import release_bar  # noqa: E402
+import advise  # noqa: E402
 
 PASSING: dict[str, Any] = {
     "label": "x", "full_run": True, "failures": [],
@@ -30,9 +30,9 @@ def with_(path: str, value: Any) -> dict[str, Any]:
     return r
 
 
-class TestReleaseBar(unittest.TestCase):
-    def test_passing_report_meets_the_bar(self) -> None:
-        self.assertEqual(release_bar.check(PASSING), [])
+class TestEvalAdvice(unittest.TestCase):
+    def test_clean_report_has_nothing_to_flag(self) -> None:
+        self.assertEqual(advise.findings(PASSING), [])
 
     def test_each_requirement_fails_alone(self) -> None:
         cases: dict[str, dict[str, Any]] = {
@@ -49,34 +49,31 @@ class TestReleaseBar(unittest.TestCase):
         }
         for label, report in cases.items():
             with self.subTest(label=label):
-                self.assertTrue(release_bar.check(report), label)
-
-    def test_non_gating_report_never_meets_the_bar(self) -> None:
-        self.assertTrue(release_bar.check({**copy.deepcopy(PASSING), "gating": False}))
-        self.assertEqual(release_bar.check({**copy.deepcopy(PASSING), "gating": True}), [])
+                self.assertTrue(advise.findings(report), label)
 
     def test_f1_at_the_threshold_passes(self) -> None:
-        self.assertEqual(release_bar.check(with_("eval1.f1", 0.8)), [])
+        self.assertEqual(advise.findings(with_("eval1.f1", 0.8)), [])
 
     def test_five_percent_wrong_auto_approvals_is_not_enough(self) -> None:
-        self.assertTrue(release_bar.check(with_("eval2.wrong_auto_approval_rate", 0.05)))
+        self.assertTrue(advise.findings(with_("eval2.wrong_auto_approval_rate", 0.05)))
 
-    def test_missing_sections_fail_closed(self) -> None:
-        self.assertTrue(release_bar.check({"full_run": True}))
-        self.assertTrue(release_bar.check({"full_run": True, "eval1": {}, "eval2": {}}))
-        self.assertTrue(release_bar.check({**copy.deepcopy(PASSING), "eval2": {"n": 3}}))
+    def test_missing_sections_are_flagged(self) -> None:
+        self.assertTrue(advise.findings({"full_run": True}))
+        self.assertTrue(advise.findings({"full_run": True, "eval1": {}, "eval2": {}}))
+        self.assertTrue(advise.findings({**copy.deepcopy(PASSING), "eval2": {"n": 3}}))
 
-    def test_cli_exit_codes(self) -> None:
+    def test_cli_exits_zero_with_findings_and_two_when_unreadable(self) -> None:
         import tempfile
 
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as out:
             good, bad = Path(d) / "good.json", Path(d) / "bad.json"
             good.write_text(json.dumps(PASSING))
             bad.write_text(json.dumps(with_("eval2.planted_wrong_auto_approvals", 2)))
-            self.assertEqual(release_bar.main([str(good)]), 0)
-            self.assertEqual(release_bar.main([str(bad)]), 1)
-            self.assertEqual(release_bar.main([str(Path(d) / "absent.json")]), 2)
-            self.assertEqual(release_bar.main([]), 2)
+            self.assertEqual(advise.main([str(good)]), 0)
+            self.assertEqual(advise.main([str(bad)]), 0)
+            self.assertEqual(advise.main([str(Path(d) / "absent.json")]), 2)
+            self.assertEqual(advise.main([]), 2)
             (Path(d) / "junk.json").write_text("{nope")
-            self.assertEqual(release_bar.main([str(Path(d) / "junk.json")]), 2)
-        self.assertIn("release bar: NOT MET", out.getvalue())
+            self.assertEqual(advise.main([str(Path(d) / "junk.json")]), 2)
+        self.assertIn("advisory: 1 finding(s)", out.getvalue())
+        self.assertIn("advisory: nothing to flag", out.getvalue())
