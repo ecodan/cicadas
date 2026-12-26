@@ -77,51 +77,57 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 
 ### FR-1: Starting a run (source R1, R3)
 
-- **Requirement:** A maintainer names one or more projects and a record level; the default is level 1. Any harness can follow the instructions.
+- **Requirement:** A maintainer names one or more projects and a record level; the default is level 1. Any harness can follow the runbook.
 - **Acceptance criteria:**
-  - Without a level, no git history, pull request or transcript is read.
-  - Level 3 without a transcripts folder is an error.
+  - Without a level, no project git history, pull request or transcript is read.
+  - Level 3 without a transcripts folder is an error, and only transcript files that mention a named project are read.
 
 ### FR-2: Token use (source R4)
 
-- **Requirement:** Report words per document type and per instruction file, text repeated between a build's documents, and sections no later document cites; real token counts only at level 3.
+- **Requirement:** Words per document type and per instruction file, text repeated between a build's documents, sections no later document cites; real tokens only at level 3.
 - **Acceptance criteria:**
   - A paragraph copied from one spec into another is counted.
-  - Below level 3 the output says the figures are words, not tokens.
-  - At level 3, token totals from transcript usage records are summed once per message.
+  - Below level 3 the figures are labelled words.
+  - Level 3 token totals are summed once per message; with no usage records it says "not found", never zero.
 
 ### FR-3: Checks and round-trips (source R5)
 
-- **Requirement:** For each check and round-trip report runs, changes it caused and cost, plus skipped gates, overstated progress and overridden defaults.
+- **Requirement:** For each check and round-trip: runs, changes caused and cost (retries and words below level 3, tokens at 3); skipped gates, overstated progress, overridden defaults.
 - **Acceptance criteria:**
-  - A review recorded with no findings counts as a run that changed nothing.
-  - A check seen fewer than five times is marked as too few to judge.
-  - An archived build with no test record is listed as a skipped gate.
+  - A review with no findings is a run that changed nothing.
+  - Under five occurrences is marked too few to judge.
+  - An archived build with no test record is a skipped gate; all tasks ticked with a failed or missing test record is overstated progress; a lifecycle or review policy differing from the shipped default is an override.
 
 ### FR-4: Outside techniques (source R6)
 
-- **Requirement:** The instructions direct a web search with generic queries, a source per claim, and the queries listed in the findings.
+- **Requirement:** Web search with generic queries, a source per claim, queries listed.
 - **Acceptance criteria:**
-  - A query containing a project name is refused when the findings file is written.
+  - `check-query` refuses a query containing a project or build name, and the runbook requires it before each search.
   - A technique finding without a source link is refused.
 
 ### FR-5: Trials on request (source R7, R8, R9, R10)
 
-- **Requirement:** Compare current instructions with a leaner copy on eval scenarios, after confirming the number of agent runs; three runs per version by default; judge blind with a fresh context.
+- **Requirement:** Compare the current drafting instructions with a leaner copy on eval scenarios, after confirming the run count; three runs per version by default; judged blind with fresh context, a different judge model recommended.
 - **Acceptance criteria:**
-  - A trial without the exact confirmed run count starts no agent.
-  - Neither version's copy changes the Cicadas checkout.
-  - The judge prompt names neither version, and both versions are checked with the current rubrics.
-  - A required item covered less often by the leaner version is reported as lost.
+  - `plan` states drafting runs and judge calls; a wrong or missing confirmed count starts no agent.
+  - An identical copy, a changed file no chosen scenario reads, or a changed file outside `src/cicadas/` is refused.
+  - `prepare` snapshots both versions; neither changes the checkout.
+  - The judge is given required items and documents, never a version name.
+  - Both versions are checked with the checkout's current rubrics.
+  - Per version the result shows minimum, median and maximum of words, items covered, failed checks and contradictions.
+  - "Same results" requires no item covered less often, no more median contradictions and no more failed checks. A failed or blocked run in the current version makes that scenario inconclusive; in the lean version it covers nothing.
 
 ### FR-6: Findings output (source R2, R11, R12, R13)
 
-- **Requirement:** Write one dated file, report and ranked findings, to `.cicadas/inbox/` in the main Cicadas checkout, or locally with a carry-over message; mark likely duplicates.
+- **Requirement:** One dated file, report then findings in ranked order, to `.cicadas/inbox/` in the main Cicadas checkout, else beside the drafts with a carry-over message.
 - **Acceptance criteria:**
-  - Each finding has a problem, evidence, proposed change and expected saving.
-  - Project names, paths, email addresses, code blocks and runs of eight words copied from project text are refused.
-  - Run from a linked worktree, the file lands in the main checkout and git does not list it.
-  - A finding close to a punch list or inbox title is marked as a possible duplicate.
+  - Each finding has a title, problem, evidence, change and saving.
+  - Refused: project folder, build and branch names, git identity and remote names, paths, email addresses, inline code or fences, identifiers unknown to Cicadas, and eight consecutive words copied from project records, history or transcripts.
+  - A missing project or transcripts folder refuses the whole file.
+  - Facts, trial output and drafts inside any git work tree are refused.
+  - From a linked worktree the file lands in the main checkout and git does not list it.
+  - A title sharing half its significant words with a punch list or inbox title is marked a possible duplicate.
+  - No command writes inside a reviewed project.
 
 ## Risks and Rollback
 

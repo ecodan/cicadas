@@ -40,14 +40,15 @@ next_section: "Operator Goals and Constraints"
 |---------|---------|
 | `tools/tuner/TUNER.md` | The runbook the maintainer points an agent at |
 | `tune.py collect` | Facts and a short table |
-| `tune.py trial prepare\|plan\|run` | Lean copy, run count, comparison |
+| `tune.py check-query` | Refuses an unsafe search query |
+| `tune.py trial prepare\|plan\|run` | Version copies, run count, comparison with spread |
 | `tune.py submit` | Checks and files the findings |
 
 ## Operator Flows
 
 1. Maintainer: "Run the tuner on PATH." The agent asks which record level (default 1; level 3 also asks which transcripts folder).
 2. `collect` prints the counts; the agent reads them and the records at that level.
-3. The agent searches for current practice with generic queries.
+3. The agent checks each query with `check-query`, then searches.
 4. The agent drafts a report and findings, then runs `submit`.
 5. Only if the maintainer asks for a trial: `trial prepare`, edit the lean copy, `trial plan`, show the run count, wait for yes, `trial run`, add the result to the findings and `submit`.
 
@@ -58,6 +59,7 @@ next_section: "Operator Goals and Constraints"
 | Level 3 without a folder | `[ERR]` level 3 needs `--transcripts` |
 | Unreadable record | Listed under "not read", run continues |
 | Run count missing or wrong | `[ERR]` with the required number; nothing starts |
+| Identical or unread change in a trial | `[ERR]` names the files; nothing starts |
 | Unsafe text | `[ERR]` lists each hit and where; nothing written |
 | Filed | `[OK]` path of the file, and any possible duplicates |
 | No Cicadas checkout | `[OK]` local path, "carry this to your Cicadas checkout's .cicadas/inbox/" |

@@ -87,7 +87,7 @@
   },
   "spec_set_hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
   "step": {
-    "attempts": 0,
+    "attempts": 1,
     "id": "drafting_complete",
     "index": 7
   }

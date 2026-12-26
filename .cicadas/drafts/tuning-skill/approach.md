@@ -38,7 +38,8 @@ cli
 #### Acceptance Criteria
 - [ ] `collect` on a sample project writes facts and leaves the project unchanged.
 - [ ] `submit` refuses a finding containing a project name and files a clean one in the main checkout.
-- [ ] `trial run` with the wrong count exits 1 and starts no agent.
+- [ ] `trial run` with the wrong count, an identical copy or an unread change exits 1 and starts no agent.
+- [ ] A fake-agent trial reports spread, contradictions and lost items.
 
 #### Implementation Steps
 1. Measurements.
