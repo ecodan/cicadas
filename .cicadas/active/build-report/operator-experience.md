@@ -45,7 +45,8 @@ next_section: "Operator Goals and Constraints"
 |---------|--------|---------------------|
 | `cicadas.py report {initiative} [--output PATH]` | New command | None |
 | `report.html` in the initiative folder | New generated file | Overwritten on each run; moves with the folder on archive |
-| `SKILL.md` completion steps | Run the report, link to it, keep the chat message short | Added lines only |
+| `SKILL.md` | Run the report at completion, link to it, keep the chat message short; document `skipped: reason` and the command | Small edits to existing text and added lines |
+| `templates/tasks.md`, `tweaklet.md`, `buglet.md` | Say to give each gate its own task line | Existing task files are unaffected |
 | `get-events` | No visible change | Existing arguments and output unchanged |
 
 ### Page layout

@@ -145,6 +145,8 @@ These lines must not match the gate named:
 | "Run the tests in tests/test_x.py", "Run the tests on the new resolver" | Tests |
 | "Run `ruff check src/ tests/`" | Tests |
 
+**Narrowed test runs.** A colon, bracket or dash after the item is not read for gate names, but it is checked for a limit. A `.py` file, a path other than the test root, a module, a `-k` or `-m` filter, a `test_*` pattern, `pytest` with any argument, "only", "except" or "excluding" means the line does not prove Tests. Text after another item narrows Tests only if it quotes a test command. Lint commands are ignored. `python3 -m unittest discover -s tests/` is the full suite.
+
 **Rationale:** One rule for all gates, with no exceptions to maintain. Lines that bundle gates lose credit, which is the safe direction; the task templates will ask for one gate per line. Rejected: matching after commas and "and" (false done), and gate tags on tasks (no archive has them, and explicit records belong to `quality-gates`).
 
 **Affects:** `task` resolver, task templates, tests
@@ -178,6 +180,8 @@ With no recorded kickoff date, only the first row can link a PR. A merge that fi
 
 **Skips.** After removing only the id comment, an unchecked line ending in a dash and `skipped: reason` is a skip. This is read from the whole line, so it works after a `Done when` clause.
 
+**Outside git.** The final PR is `no record`, or skipped when `pr_boundaries.initiatives` is false. No other row applies.
+
 **Not known yet.** For an archived build in a git repository, two items are marked `pending` and listed in the page's generated line: canon, when the archive folder is not committed and no canon task is checked (state open); and the final PR, when open. For tweaks and bugs, the "Significance Check" line is quoted under canon as context. It sets the state only when it carries the skip marker (canon skipped).
 
 **Rationale:** Commits are facts, while task lines are often left unchecked. Names repeat, so a PR must be tied to this build's own commit or dates. Rejected: the newest PR with a matching name (credits a new build with an old PR), treating unmapped sections as full coverage (credits every partition with one run), and reading uncommitted canon changes as proof (they may never be committed).
@@ -200,7 +204,8 @@ With no recorded kickoff date, only the first row can link a PR. A merge that fi
 - An unchecked task never starts a stage: every new build has unchecked canon and `Open PR` tasks.
 - Live builds: started shows as current, otherwise not reached. If nothing is current, the first stage not done becomes current ("next").
 - Archived builds: started shows as open, otherwise `no record`. Review, Canon and Final PR show their gate's state, except that an open final PR shows as current, because it normally follows archiving.
-- A skipped gate shows its stage as skipped.
+- A skipped gate shows its stage as skipped, and a skipped stage is never chosen as current.
+- A partition whose tasks are all skipped, with none checked, shows skipped, not done.
 - A partition always shows its task count, so "merged, 9 of 10 tasks checked" is visible.
 - Tweaks and bugs show their one branch as the partition, with no Merges stage. A done final PR also completes that branch, since the PR merges it after archiving.
 
@@ -231,11 +236,18 @@ class Evidence:
     context: bool = False       # quoted only; never sets the state
     started: bool = False       # positive evidence that the stage began
     pending: bool = False       # could not be known yet; listed in the generated line
+    url: str | None = None      # pull request link
+    line: int | None = None     # task line this evidence quotes
 
 @dataclass(frozen=True)
 class Rule:
     kind: str                       # key in RESOLVERS
-    patterns: tuple[str, ...] = ()  # used by "task"
+    patterns: tuple[str, ...] = ()  # gate names, used by "task"
+    verbs: tuple[str, ...] = ()     # words that may lead the name
+    bare: bool = False              # the name may stand without a verb
+    commands: tuple[str, ...] = ()  # backticked commands that name the gate
+    joiners: tuple[str, ...] = ("and", "plus", "in", "on", "with", "against")
+    narrowable: bool = False        # a path, file or filter makes it a partial run
 
 @dataclass(frozen=True)
 class Gate:
@@ -249,6 +261,7 @@ class Result:                   # used for gates and stages
     label: str
     state: str                  # adds "current" and "not reached" for stages
     evidence: tuple[Evidence, ...]
+    id: str = ""
 ```
 
 `Build` holds the name, kind, location (`draft`, `active`, `archive`), folder, partitions, final branch, parsed tasks, events, registry entry or archive metadata, lifecycle, last matching index entry, merge commits, and a list of records with status `read`, `missing` or `malformed`. Tasks come from `tasks.md`; tweaks and bugs have none, so theirs come from `tweaklet.md` or `buglet.md`.
