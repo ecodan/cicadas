@@ -12,6 +12,11 @@
       "at": "2026-12-26T19:07:40Z",
       "event": "start",
       "phase": "drafting"
+    },
+    {
+      "at": "2026-12-26T19:10:59Z",
+      "event": "plan_done",
+      "phase": "drafted"
     }
   ],
   "initiative_profile": "technical",
@@ -23,7 +28,7 @@
   "max_check_attempts": 3,
   "name": "spec-amendments",
   "outcome": null,
-  "phase": "drafting",
+  "phase": "drafted",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -41,10 +46,10 @@
     "references": [],
     "sha256": "sha256:e3b0213faf18018f9597ea68ecac4a1373fe99fca1b4985c4184591395840be6"
   },
-  "spec_set_hash": null,
+  "spec_set_hash": "sha256:c0dd282e080928d4ebc226e62a376864743747bd88f464d68df52c6133beb555",
   "step": {
-    "attempts": 1,
-    "id": "consistency",
-    "index": 6
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
   }
 }
