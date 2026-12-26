@@ -199,7 +199,7 @@ Headless mode is meant to let 95% or more of runs finish with no human acting. F
 | Default ships with no protected paths | Med | Med | `policy show` and HEADLESS.md tell users to set `protected_paths` for sensitive areas | Add paths with the policy file |
 | Reviewer omits or fabricates `files_read` | Med | Med | Missing field escalates; evals include a verdict that skips a required document | Treat `files_read` problems as hard escalation only |
 | Unclassified dependencies slip through as build-time | Low | High | Unclassified means runtime | Revert to treating all dependencies as hard triggers |
-| Extreme thresholds set too loose | Med | Med | Choose thresholds from eval data and the first run's findings; per-build-type values; warnings visible in `status`; the evals advise on zero | Tighten the packaged default in a release |
+| Extreme thresholds set too loose | Med | Med | Choose thresholds from eval data and the first run's findings; per-build-type values; warnings visible in `status`; the evals track wrong auto-approvals (reference level zero) | Tighten the packaged default in a release |
 
 ## Observability and Testing Expectations
 
