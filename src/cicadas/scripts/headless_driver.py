@@ -7,9 +7,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
+import headless_workspace as hw
 import rubric
 import run_state as rs
 import spec_hash
@@ -23,6 +25,7 @@ from headless_common import (
     HeadlessError,
     rel,
     report,
+    resolve_source,
 )
 from headless_config import load_presets, spec_folder, validate_presets
 from utils import emit, get_project_root
@@ -51,19 +54,6 @@ def first_heading(text: str) -> str:
         if line.startswith("#"):
             return line.lstrip("# ").strip()
     return text.strip().splitlines()[0][:80] if text.strip() else ""
-
-
-def resolve_source(folder: Path, raw: str) -> Path:
-    root: Path = get_project_root().resolve()
-    for cand in (folder / raw, root / raw, Path(raw)):
-        if cand.is_file():
-            resolved: Path = cand.resolve()
-            try:
-                resolved.relative_to(root)
-            except ValueError as e:
-                raise HeadlessError("source_outside_repo", f"requirements source {raw} is outside the repository", "copy it into the repo") from e
-            return resolved
-    raise HeadlessError("source_missing", f"requirements source not found: {raw}", "check the `requirements` preset")
 
 
 def decisions_errors(path: Path) -> list[str]:
@@ -97,7 +87,14 @@ def _source_path(run: rs.RunState) -> Path:
 
 
 def _refs(run: rs.RunState) -> list[str]:
-    return [str(r) for r in run.data["source"].get("references", [])]
+    """Reference inputs as usable paths; one that is not a file in the repository is returned as given."""
+    out: list[str] = []
+    for ref in run.data["source"].get("references", []):
+        try:
+            out.append(rel(resolve_source(run.folder, str(ref))))
+        except HeadlessError:
+            out.append(str(ref))
+    return out
 
 
 def check_frozen(run: rs.RunState) -> None:
@@ -168,8 +165,8 @@ def _failures_json(fails: list[rubric.Failure]) -> list[dict[str, str]]:
 
 # --- start -----------------------------------------------------------------------------
 
-def cmd_start(args: argparse.Namespace) -> int:
-    name: str = args.name
+def _start_checks(name: str, restart: bool) -> tuple[Path, dict[str, Any], Path, str]:
+    """Everything `start` can refuse, without writing: (run folder, presets, source file, source text)."""
     folder: Path = spec_folder(name)
     presets: dict[str, Any] = load_presets(name)
     validate_presets(presets)
@@ -177,27 +174,41 @@ def cmd_start(args: argparse.Namespace) -> int:
         raise HeadlessError("invalid_preset", "headless must be true", f"cicadas headless configure {name} headless=true build_type=initiative requirements=FILE")
     if not presets.get("build_type") or not presets.get("requirements"):
         raise HeadlessError("invalid_preset", "build_type and requirements are required", f"cicadas headless configure {name} build_type=initiative requirements=FILE")
-    existing: Path = folder / "run.json"
+    if (folder / "run.json").exists():
+        try:
+            old: rs.RunState | None = rs.load(name)
+        except rs.RunStateError:
+            if not restart:
+                raise
+            old = None
+        if old is not None and old.phase == "kicked_off":
+            raise HeadlessError("already_kicked_off", f"{name} is already kicked off", "nothing to do")
+        if old is not None and old.phase not in rs.TERMINAL:
+            raise HeadlessError("run_live", f"a run is live in phase {old.phase}", f"cicadas headless resume {name}")
+        if not restart:
+            raise HeadlessError("run_failed", "a previous run ended; use --restart", f"cicadas headless start {name} --restart")
+    src: Path = resolve_source(folder, str(presets["requirements"]))
+    text: str = src.read_text()
+    if not text.strip():
+        raise HeadlessError("source_empty", "requirements source is empty", "write the requirements first")
+    return folder, presets, src, text
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    name: str = args.name
+    if not hw.settled():
+        _, presets, _, _ = _start_checks(name, args.restart)
+        root: Path = get_project_root()
+        if presets.get("commit", True) and hw.uses_git(root) and hw.current_branch(root) != hw.branch_name(name):
+            hw.open_workspace(name)
     with rs.locked(name):
+        folder, presets, src, text = _start_checks(name, args.restart)
+        existing: Path = folder / "run.json"
         if existing.exists():
-            try:
-                old: rs.RunState = rs.load(name)
-            except rs.RunStateError:
-                if not args.restart:
-                    raise
-                old = None  # type: ignore[assignment]
-            if old is not None and old.phase == "kicked_off":
-                raise HeadlessError("already_kicked_off", f"{name} is already kicked off", "nothing to do")
-            if old is not None and old.phase not in rs.TERMINAL:
-                raise HeadlessError("run_live", f"a run is live in phase {old.phase}", f"cicadas headless resume {name}")
-            if not args.restart:
-                raise HeadlessError("run_failed", "a previous run ended; use --restart", f"cicadas headless start {name} --restart")
             n: int = len(list(folder.glob("run.failed.*.json"))) + 1
             existing.rename(folder / f"run.failed.{n}.json")
-        src: Path = resolve_source(folder, str(presets["requirements"]))
-        text: str = src.read_text()
-        if not text.strip():
-            raise HeadlessError("source_empty", "requirements source is empty", "write the requirements first")
+        if args.restart:
+            print(f"[INFO] requirements: {src}", file=sys.stderr)
         profile: str | None = presets.get("initiative_profile") or ("product" if presets["build_type"] in ("initiative", "auto") else None)
         run = rs.RunState(name, {
             "schema_version": rs.SCHEMA_VERSION, "run_id": rs.new_run_id(), "name": name, "build_type": presets["build_type"],
@@ -241,7 +252,7 @@ def cmd_next(args: argparse.Namespace) -> int:
         raise HeadlessError("wrong_phase", f"no step in phase {phase}", f"cicadas headless verify {args.name}")
     if phase == "revising":
         rounds: list[Any] = run.data["feedback_rounds"]
-        files = rounds[-1]["files"] if rounds else []
+        files = [rel(get_project_root() / f) for f in rounds[-1]["files"]] if rounds else []
         payload = {"ok": True, "step": "revise", "phase": phase, "inputs": files, "documents": [rel(run.folder / d) for d in spec_hash.required_docs(run.build_type, run.profile)],
                    "note": "Revise the documents to address the feedback, then run `headless check`."}
         return report(args, payload, EXIT_OK)

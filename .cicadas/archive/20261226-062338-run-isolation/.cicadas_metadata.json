@@ -1,0 +1,55 @@
+{
+  "name": "run-isolation",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "Isolate headless runs and make worktrees traceable",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-26T05:56:57.597312+00:00"
+  },
+  "timestamp": "20261226-062338",
+  "associated_branches": {
+    "feat/worktree-owners": {
+      "intent": "Worktree owner records, default_ref, has_landed, registry handling in branch",
+      "modules": [
+        "src/cicadas/scripts/worktrees.py",
+        "src/cicadas/scripts/kickoff.py",
+        "src/cicadas/scripts/branch.py",
+        "src/cicadas/scripts/utils.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:00:09.642975+00:00",
+      "initiative": "run-isolation"
+    },
+    "feat/worktree-report": {
+      "intent": "Worktree report, stale reasons, owner-aware cleanup, leftovers after archive",
+      "modules": [
+        "src/cicadas/SKILL.md",
+        "src/cicadas/scripts/cleanup_worktree.py",
+        "src/cicadas/scripts/archive.py",
+        "src/cicadas/scripts/status.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:04:44.287481+00:00",
+      "initiative": "run-isolation"
+    },
+    "feat/headless-workspace": {
+      "intent": "Commit-enabled headless runs work in their own linked worktree",
+      "modules": [
+        "src/cicadas/scripts/headless_config.py",
+        "evals/headless/tools/run_scenario.py",
+        "src/cicadas/scripts/headless_workspace.py",
+        "src/cicadas/scripts/headless_driver.py",
+        "src/cicadas/scripts/headless.py",
+        "src/cicadas/scripts/review_policy.py",
+        "src/cicadas/scripts/headless_review.py",
+        "src/cicadas/headless/HEADLESS.md",
+        "src/cicadas/scripts/headless_common.py",
+        "evals/headless/tools/run_decide.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:10:11.903276+00:00",
+      "initiative": "run-isolation"
+    }
+  }
+}

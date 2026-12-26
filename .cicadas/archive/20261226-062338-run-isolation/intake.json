@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:328485b62d8081545a5127cfb089d4d5df8195db467130ffd1c56008dc5ed50a",
+  "met": true,
+  "criteria": [
+    {
+      "id": "requirements-intake.states-a-goal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Goal section: headless runs never change the checked-out branch's history or staged files; any checkout can say what a worktree is for and whether it is safe to remove."
+    },
+    {
+      "id": "requirements-intake.has-acceptance-signal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "'Done when' lists observable tests for isolation, cross-checkout ownership and each reported state."
+    },
+    {
+      "id": "requirements-intake.identifies-affected-area",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Names git_commit_step in run_state.py, worktree_path in utils.py, and the status, cleanup-worktree and archive commands."
+    },
+    {
+      "id": "requirements-intake.no-contradiction",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Requirement 2 (checkout unchanged) and 4 (commit=false keeps working) are compatible: isolation applies when commits are enabled. No other conflict found."
+    }
+  ]
+}

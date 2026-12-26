@@ -272,7 +272,7 @@ python {cicadas-dir}/scripts/cicadas.py kickoff {initiative-name} --intent "desc
 2. **Open PR** (if lifecycle has PR at features): Push branch, then open a Pull Request to `initiative/{name}` (use host CLI e.g. `gh pr create` or open in GitHub/GitLab/Bitbucket UI). Merge the PR when approved.
 3. **Or merge directly**: `git checkout initiative/{name} && git merge {branch-name}` and `git push origin initiative/{name}` if not using PRs at this boundary.
 
-4. **Clean up the worktree**: `python {cicadas-dir}/scripts/cicadas.py cleanup-worktree {branch-name}` (dry-run), then re-run with `--yes`. It removes the feature's linked worktree and `git branch -d`s the local branch, but only if the branch is merged into `initiative/{name}`, has no unpushed commits, and the worktree has no uncommitted changes (`context.md` and `.DS_Store` are ignored). Anything else is skipped with the reason.
+4. **Clean up the worktree**: `python {cicadas-dir}/scripts/cicadas.py cleanup-worktree {branch-name}` (dry-run), then re-run with `--yes`. It removes the feature's linked worktree and `git branch -d`s the local branch, but only if the branch is merged into `initiative/{name}`, has no unpushed commits, the worktree has no uncommitted changes (`context.md` and `.DS_Store` are ignored) and you are not running it from that worktree. Anything else is skipped with the reason. The dry run names ignored files (such as `.env`) that removal would delete too.
 
 **Key**: No synthesis, no archiving at this step. Active specs stay active — they are the living document for the rest of the initiative, continuously updated by Reflect.
 
@@ -319,7 +319,14 @@ python {cicadas-dir}/scripts/cicadas.py cleanup-worktree --initiative {name} --y
 git push origin --delete initiative/{name}
 ```
 
-**Worktree hygiene**: each worktree is a full checkout (often hundreds of MB with venvs/node_modules), so remove it as soon as its branch is merged. Never `rm -rf` a worktree directory by hand; that leaves a dangling `.git/worktrees/*` entry (fix with `git worktree prune`, or `cleanup-worktree` with no arguments, which lists and prunes orphaned entries). Cleanup never uses `git branch -D` or `git worktree remove --force`. `status` lists stale worktrees (merged branch still checked out, or missing directory).
+**Worktree hygiene**: each worktree is a full checkout (often hundreds of MB with venvs/node_modules), so remove it as soon as its branch is merged. Never `rm -rf` a worktree directory by hand; that leaves a dangling `.git/worktrees/*` entry (fix with `git worktree prune`, or `cleanup-worktree` with no arguments, which lists and prunes orphaned entries). Cleanup never uses `git branch -D` or `git worktree remove --force`. 
+
+`status` and `cleanup-worktree` read the same report from any checkout:
+
+- **Owner**: every worktree Cicadas creates records its initiative, branch and creation time inside the shared git directory. `owner: none` means Cicadas has no record of it.
+- **State**: `[merged]`, `[not merged]`, `[no commits yet]` or `[merge unknown]`, plus `[clean]` or `[dirty]`. Merged work is checked against the default branch, or `origin/{default}` when it is ahead (run `git fetch` first).
+- **Stale reasons**: `merged`, `missing`, and, only for owned worktrees, `initiative merged`, `archived` and `inactive Nd`. Inactive means no commit and no creation for more than `worktree_stale_days` days (`.cicadas/config.json`, default 14).
+- Each stale line says `removable` or `blocked: ...`. `cleanup-worktree` without names removes no worktree directory; name the branch to remove one.
 
 ### Resuming Mid-Initiative
 

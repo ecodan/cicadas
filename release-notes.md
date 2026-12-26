@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Changed: headless runs no longer touch your checkout.** With commits enabled, `headless start` creates a linked worktree on `initiative/{name}` and the run works there; your branch, staged changes and files stay as they were. Commands return a `workspace` path. A run started by an older version is copied into a workspace at its next command; the originals are not moved or edited. The overlap check now covers active work in every worktree of the repository.
+
+**Added: worktree owners.** Cicadas records which initiative and branch each worktree it creates belongs to. `status` and `cleanup-worktree` show owner, state and age, and flag finished or inactive ones (`worktree_stale_days`, default 14). Removal rules are unchanged: merged, pushed, clean, and named by you. `cleanup-worktree` lists ignored files such as `.env` before removing a worktree; `archive`, `prune` and `abort` still delete them without listing.
+
 **Changed: one final PR by default.** `create-lifecycle` no longer turns on a PR for every feature branch. New initiatives open one PR, when they merge to the default branch; pass `--pr-features` to get a PR per feature. Existing `lifecycle.json` files keep their settings, and `--no-pr-features` still works.
 
 **Fixed: `open-pr` no longer reports success when no PR was opened.** It now works without a terminal, takes an optional `--title`, and exits 1 with the host CLI's own error if `gh` or `glab` fails. A missing `--body-file` is an error. Bitbucket remotes always get the Bitbucket link, even with `gh` installed. With no CLI installed it still prints manual steps and exits 0.
