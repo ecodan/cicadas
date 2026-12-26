@@ -1,0 +1,47 @@
+{
+  "approval": null,
+  "build_type": "initiative",
+  "commit": true,
+  "decision": null,
+  "escalated_once": false,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": null,
+  "history": [
+    {
+      "at": "2026-12-26T19:07:40Z",
+      "event": "start",
+      "phase": "drafting"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": null,
+  "intent": "Spec amendments: design",
+  "max_check_attempts": 3,
+  "name": "spec-amendments",
+  "outcome": null,
+  "phase": "drafting",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": null,
+  "run_id": "2026-12-26T19:07:40Z-3001",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:e3b0213faf18018f9597ea68ecac4a1373fe99fca1b4985c4184591395840be6"
+  },
+  "spec_set_hash": null,
+  "step": {
+    "attempts": 0,
+    "id": "intake",
+    "index": 0
+  }
+}
