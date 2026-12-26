@@ -13,3 +13,6 @@
 {"timestamp":"2026-12-26T19:10:55.752683+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:tasks.md","ok":true}}
 {"timestamp":"2026-12-26T19:10:55.763255+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"consistency","phase":"drafting"}}
 {"timestamp":"2026-12-26T19:10:56.077153+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"consistency","ok":false,"attempts":1}}
+{"timestamp":"2026-12-26T19:10:59.524501+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"consistency","ok":true}}
+{"timestamp":"2026-12-26T19:10:59.532363+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T19:12:52.643575+00:00","type":"headless.escalated","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"reasons":["reviewer_block"]}}
