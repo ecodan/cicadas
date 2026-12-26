@@ -17,6 +17,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from amendments import LIGHTWEIGHT, problems, sentence
+from build_record import CHECKS_FILE, CODE_ONLY, read_lines
+from report_changes import Changes, collect, final_check
+from report_evidence import find_folder
 from review import parse_verdict
 from utils import emit, get_default_branch, get_project_root, load_config, load_json, print_hint
 
@@ -83,6 +87,54 @@ def _check_review_verdict(root: Path, current_branch: str) -> int:
     return 0
 
 
+def _check_changes(root: Path, branch: str) -> int:
+    """Refuse a silent edit of an approved spec and, on the initiative branch, an unmet requirement. Returns 0 to proceed."""
+    registered: dict = load_json(root / ".cicadas" / "registry.json").get("branches", {}).get(branch) or {}
+    final: bool = branch.startswith("initiative/")
+    name: str = branch.split("/", 1)[1] if final else str(registered.get("initiative") or "")
+    folder: Path | None = find_folder(name, root) if name else None
+    if folder is None or any((folder / doc).exists() for doc in LIGHTWEIGHT):
+        return 0
+    failures, remarks = problems(folder, root)
+    if failures:
+        print(f"[BLOCK] Approved specs of '{name}' were changed without an amendment:")
+        for problem in failures:
+            print(f"  - {problem}")
+        print("  Restore the original wording and record the change with `cicadas amend`.")
+        emit(name, "pr.blocked", {"reason": "specs changed without an amendment", "branch": branch})
+        return 1
+    for remark in remarks:
+        print(f"[WARN] {sentence(remark)}")
+    if not final:
+        return 0
+
+    records: list[dict] = read_lines(folder / CHECKS_FILE)
+    record: dict | None = final_check(records)
+    changes: Changes = collect(folder, root, records)
+    if changes.unmet:
+        print(f"[BLOCK] The final check of '{name}' found requirements that are not met:")
+        for item in changes.unmet:
+            print(f"  - {item}")
+        print("  Finish them, or record an amendment, then run the final check again.")
+        emit(name, "pr.blocked", {"reason": "requirements not met", "branch": branch})
+        return 1
+    if record is None or record.get("type") == "skip":
+        print("[WARN] No final check against the original request was saved. See emergence/final-check.md.")
+        return 0
+    if not changes.counted:
+        print(f"[WARN] Final check: {changes.headline}.")
+    if subprocess.run(["git", "diff", "--quiet", str(record.get("commit")), "HEAD", "--", *CODE_ONLY], cwd=root, capture_output=True).returncode != 0:
+        print("[WARN] The code changed after the final check; run it again.")
+    if not changes.independent:
+        print(f"[WARN] {changes.independence}.")
+    for row in changes.rows:
+        if not row.recorded:
+            print(f"[WARN] The builder did not record this difference: {' '.join(row.original.split())}")
+        elif row.looser:
+            print(f"[WARN] Loosened requirement: {row.title} ({row.source})")
+    return 0
+
+
 def _create_with_cli(name: str, cmd: list[str], root: Path, initiative: str, base: str, head: str) -> int:
     """Run a host CLI, leaving its output visible. Returns 0 if it opened the PR, 1 if it failed."""
     code: int = subprocess.run(cmd, cwd=root).returncode
@@ -105,7 +157,7 @@ def open_pr(base_branch: str | None = None, body_file: str | None = None, title:
         print(f"Current branch is already {base}. Switch to a feature branch first.")
         return 1
 
-    if _check_review_verdict(root, current) != 0:
+    if _check_review_verdict(root, current) != 0 or _check_changes(root, current) != 0:
         return 1
 
     # Check if this is an initiative branch and suggest archiving first for 1-PR flow
