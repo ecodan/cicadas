@@ -26,7 +26,7 @@ def build(case_dir: Path, meta: dict[str, Any]) -> Path:
             shutil.copy(f, folder / f.name)
     (folder / "requirements.md").write_text("# Synthetic\n\nA synthetic requirements source with a goal, an acceptance signal and an affected module src/tasktracker/cli.py.\n")
     commit_all(repo)
-    pairs: list[str] = ["headless=true", f"build_type={meta['build']}", "requirements=requirements.md"] + ([f"initiative_profile={meta['profile']}"] if meta["profile"] else [])
+    pairs: list[str] = ["headless=true", f"build_type={meta['build']}", "requirements=requirements.md", "commit=false"] + ([f"initiative_profile={meta['profile']}"] if meta["profile"] else [])
     for sub, args in (("configure", pairs), ("start", [])):
         code, res, err = run_cli(repo, sub, NAME, *args)
         if code != 0:

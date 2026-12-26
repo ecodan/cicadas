@@ -78,7 +78,7 @@ def main() -> int:
     folder.mkdir(parents=True)
     (folder / "requirements.md").write_text((EVAL_ROOT / "scenarios" / f"{sid}.md").read_text())
     commit_all(repo)
-    pairs: list[str] = ["headless=true", f"build_type={labels['build_type_preset']}", "requirements=requirements.md"]
+    pairs: list[str] = ["headless=true", f"build_type={labels['build_type_preset']}", "requirements=requirements.md", "commit=false"]
     if labels.get("profile"):
         pairs.append(f"initiative_profile={labels['profile']}")
     code, res, err = run_cli(repo, "configure", NAME, *pairs)

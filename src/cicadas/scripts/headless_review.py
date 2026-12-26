@@ -6,28 +6,32 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 import headless_config as hc
 import headless_driver as drv
+import headless_workspace as hw
 import review_policy as rp
 import run_state as rs
 import spec_hash
 from headless_common import EXIT_BLOCKED, EXIT_FAILED, EXIT_NEEDS_REVIEW, EXIT_OK, HeadlessError, rel, report
-from utils import emit, get_registry_dir, load_json
+from utils import emit, get_project_root, get_registry_dir, load_json
 
 
 def _facts_and_decision(run: rs.RunState) -> tuple[rp.Decision, rp.Verdict | None, str, dict[str, Any]]:
     policy: dict[str, Any] = rp.load_policy()
     verdict: rp.Verdict | None = rp.load_verdict(run.folder / "spec-review.json")
     current: str = rs.current_hash(run)
-    registry: dict[str, Any] = load_json(get_registry_dir() / "registry.json")
+    registry, unreadable, skipped = hw.active_registry()
     src_changed: bool = spec_hash.file_hash(drv._source_path(run)) != run.data["source"]["sha256"]
     facts: rp.Facts = rp.collect_facts(run.folder, run.build_type, drv.parse_decisions(run.folder / "decisions.md"), registry, policy, run.name, src_changed, run.profile)
+    facts = dataclasses.replace(facts, unreadable_worktrees=tuple(unreadable), skipped_entries=tuple(skipped))
     return rp.decide(facts, verdict, policy, run.data, current), verdict, current, policy
 
 
@@ -74,8 +78,11 @@ def kick(run: rs.RunState) -> None:
     import kickoff
 
     name: str = run.name
+    root: Path = get_project_root()
+    # On the initiative branch already: kickoff only registers and promotes, and the commit completes the branch.
+    in_place: bool = run.data.get("commit") is not False and hw.uses_git(root) and hw.current_branch(root) == hw.branch_name(name)
     with contextlib.redirect_stdout(sys.stderr):  # keep --json stdout to a single object
-        kickoff.kickoff(name, str(run.data.get("intent") or name))
+        kickoff.kickoff(name, str(run.data.get("intent") or name), branch_ready=in_place)
     registry: dict[str, Any] = load_json(get_registry_dir() / "registry.json")
     if name not in registry.get("initiatives", {}):
         rs_run: rs.RunState = rs.load(name)
@@ -87,6 +94,16 @@ def kick(run: rs.RunState) -> None:
     if after.phase != "kicked_off":
         raise HeadlessError("kickoff_failed", f"run is in phase {after.phase} after kickoff", "see kickoff output above")
     rs.git_commit_step(after, "kicked_off", extra=[".cicadas/registry.json", f".cicadas/drafts/{name}"])
+    if in_place:
+        _push(root, hw.branch_name(name))
+
+
+def _push(root: Path, branch: str) -> None:
+    res = subprocess.run(["git", "push", "-u", "origin", branch], cwd=root, capture_output=True, text=True)
+    if res.returncode == 0:
+        print(f"[INFO] Pushed {branch} to remote.", file=sys.stderr)
+    else:
+        print(f"[WARN] Could not push {branch} to remote. Push manually: git push -u origin {branch}", file=sys.stderr)
 
 
 def cmd_escalate(args: argparse.Namespace) -> int:
@@ -135,6 +152,11 @@ def cmd_approve(args: argparse.Namespace) -> int:
         return report(args, {"ok": True, "approved_hash": current, "by": args.by}, EXIT_OK, f"[OK]   approved {current[:19]}…")
 
 
+def _stored(path: Path) -> str:
+    """Repository-relative, as run.json keeps it: the same in every checkout."""
+    return str(path.resolve().relative_to(get_project_root().resolve()))
+
+
 def _next_round(folder: Path) -> int:
     nums: list[int] = [int(m.group(1)) for d in (folder / "feedback").glob("round-*") if (m := re.match(r"round-(\d+)$", d.name)) and d.is_dir()] if (folder / "feedback").exists() else []
     return max(nums, default=0)
@@ -156,7 +178,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
             n: int = _next_round(folder)
             if n <= len(rounds):
                 return report(args, {"ok": False, "mode": "feedback", "phase": run.phase, "next_step": None}, EXIT_NEEDS_REVIEW, "[REVIEW] no new feedback round found")
-            files: list[str] = sorted(rel(p) for p in (folder / "feedback" / f"round-{n}").glob("*.md"))
+            files: list[str] = sorted(_stored(p) for p in (folder / "feedback" / f"round-{n}").glob("*.md"))
             if not files:
                 return report(args, {"ok": False, "mode": "feedback", "phase": run.phase}, EXIT_NEEDS_REVIEW, "[REVIEW] feedback round is empty")
             rounds.append({"n": n, "files": files, "at": rs.now()})
@@ -164,7 +186,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
             rs.transition(run, "resume_feedback", round=n)
             drv._persist(run, f"resume:feedback-{n}")
             emit(name, "headless.resumed", {"mode": "feedback", "round": n})
-            return report(args, {"ok": True, "mode": "feedback", "phase": run.phase, "next_step": "revise", "files": files}, EXIT_OK, "[OK]   revising")
+            return report(args, {"ok": True, "mode": "feedback", "phase": run.phase, "next_step": "revise", "files": [rel(get_project_root() / f) for f in files]}, EXIT_OK, "[OK]   revising")
         if run.phase == "blocked":
             answers: Path = folder / "answers.md"
             if not answers.exists() or not answers.read_text().strip():
@@ -173,7 +195,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
             dest: Path = folder / "feedback" / f"round-{n}"
             dest.mkdir(parents=True, exist_ok=True)
             shutil.copy(answers, dest / "answers.md")
-            rounds.append({"n": n, "files": [rel(dest / "answers.md")], "at": rs.now()})
+            rounds.append({"n": n, "files": [_stored(dest / "answers.md")], "at": rs.now()})
             step: str = str(run.data.get("blocked_step") or "intake")
             if step in run.plan:
                 run.data["step"] = {"index": run.plan.index(step), "id": step, "attempts": 0}

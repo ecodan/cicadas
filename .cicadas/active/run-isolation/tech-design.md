@@ -130,6 +130,8 @@ The cost is a full extra checkout. A separate `headless/{name}` branch was rejec
 | No `origin`, and no local default branch | `HEAD`, with a warning |
 | No commits | `no_base` |
 
+The fix printed for `no_base` with an `origin` is `git fetch origin`, then `git remote set-head origin -a` (`set-head` alone fails when nothing was fetched), or push the default branch to an empty origin, or `commit=false`.
+
 `start` always prints the base it used. `default_ref()` returns nothing in the last three cases, and reports then show `[merge unknown]` and are blocked. The branch is created with `--no-track`, so that `origin/{default}` does not become its upstream and break the "unpushed" check.
 
 **Removal when only origin has the merge:** the worktree is removed. `git branch -d` may still refuse; the branch is then kept, and the command exits 1 as today and says to update the local default branch and try again. `-D` is never used.
@@ -138,7 +140,7 @@ The cost is a full extra checkout. A separate `headless/{name}` branch was rejec
 
 ### ADR-4: Copy the drafts, then mark the workspace ready
 
-**Decision:** The draft folder (without `run.lock`) is copied into the workspace. Requirements and reference files outside it are copied to `source/<path>` inside the run folder, and the workspace's presets and `run.json` point there. Only then does the owner record get `"run_ready": true`. Without that mark, the next attempt deletes the workspace's draft folder and copies again. The original is never changed.
+**Decision:** A new workspace is recorded with `"run_ready": false`. The draft folder (without `run.lock`) is copied into the workspace. Requirements and reference files outside it are copied to `source/<path>` inside the run folder, and the workspace's presets and `run.json` point there. Only then does the owner record get `"run_ready": true`. With an explicit `false`, the next attempt deletes the workspace's draft folder and copies again. A worktree whose record has no `run_ready` at all (for example from `kickoff --worktree`) is never copied into: the run stops with `branch_exists`, so no interactive drafts are deleted. The original is never changed.
 
 **Rationale:** Input files may be uncommitted, so they would not exist in the workspace. Finding a `run.json` proves nothing, because the default branch may contain an old one. Moving the folder was rejected because it would delete files from the person's checkout.
 
@@ -172,12 +174,12 @@ The cost is a full extra checkout. A separate `headless/{name}` branch was rejec
 
 ### ADR-8: Overlap looks at every worktree
 
-**Decision:** `decide` combines the registries on disk of all worktrees, owned or not. Entries in the calling checkout count as today. An entry found only elsewhere is skipped if its branch no longer exists, locally or on origin, or if `has_landed` says it is merged into `default_ref()`. If a registry cannot be read, or a worktree's directory is missing, the run escalates (exit 10) with the hard reason `module_overlap`. The detail names the worktree and the fix:
+**Decision:** `decide` combines the registries on disk of all worktrees, owned or not. A branch listed in several registries gets the union of their module lists. Entries in the calling checkout always count. An entry found only elsewhere is skipped if its branch no longer exists, locally or on origin, or if `has_landed` says it is merged into `default_ref()`, but never while the branch is checked out in a worktree with uncommitted changes (or one git cannot read). An entry skipped because the branch is missing is reported as a `module_overlap` warning, since it may only never have been fetched or pushed. If a registry cannot be read, or a worktree's directory is missing, the run escalates (exit 10) with the hard reason `module_overlap`. The detail names the worktree and the fix:
 
 - Broken file: repair it.
 - Missing directory: restore it, or run `git worktree unlock PATH` if it is locked and then `git worktree prune` (tested: `prune` alone keeps a locked entry).
 
-The approver can also approve the run as it is. A worktree without a registry file adds nothing.
+These fixes help later runs. The run that escalated has `escalated_once` and still needs an approver, who can approve it as it is; the printed detail says so. A worktree without a registry file adds nothing.
 
 **Rationale:** Features are now registered in workspaces, so one checkout no longer shows all active work. Failing with exit 1 was rejected because one unrelated worktree would stop every run.
 
@@ -202,7 +204,7 @@ The approver can also approve the run as it is. A worktree without a registry fi
 ```
 
 - `initiative` is null for a standalone fix, tweak or skill branch.
-- `run_ready` is only present on a headless workspace whose copy is complete.
+- `run_ready` is only present on a headless workspace: `false` while the copy is unfinished, `true` after.
 - The path is not stored, since worktrees can move.
 - A missing or unreadable file means unowned. For worktrees made before this change, a matching `worktree_path` in the current checkout's registry also counts as an owner.
 
@@ -226,6 +228,7 @@ No new commands or flags. `operator-experience.md` defines the output.
 | `branch_exists` | `initiative/{name}` exists, has no workspace, is not checked out here, and its tip is not the base commit | Restore it with `git worktree add` and run the commands inside it, or delete the branch |
 | `wrong_branch` | The workspace of an unfinished run is on another branch | Check out `initiative/{name}` there |
 | `git_failed` | Any git call fails, for example because the target directory exists | git's own message |
+| `name_in_use` | The base already has `active/{name}` or a registry entry for it; checked before anything is created | Use another name, or archive that initiative |
 
 All exit 1. If creating the worktree fails, the branch just created is deleted; it has no commits of its own.
 
@@ -253,8 +256,10 @@ def find(name: str) -> Path | None: ...
 def create(name: str) -> Path: ...              # branch, worktree, copy, mark ready; redoes an unfinished copy
 def entered(args: argparse.Namespace) -> Iterator[None]: ...   # context manager used by headless.main
 def caller_root() -> Path: ...                  # the checkout where the command was run
-def active_registry() -> tuple[dict[str, Any], list[str]]: ...   # combined registry, unreadable worktrees (ADR-8)
+def active_registry() -> tuple[dict[str, Any], list[str], list[str]]: ...   # combined registry, unreadable worktrees, skipped entries (ADR-8)
 ```
+
+`caller_root()` and `resolve_source()` live in `headless_common.py`, so `headless_config.py` and the workspace can use them without an import cycle.
 
 **Finding the workspace.** It is the worktree whose owner record names `initiative/{name}` and has `run_ready`. If the calling checkout is itself on `initiative/{name}`, the command stays there. If nothing is found, it also stays there, which covers `commit=false`, a folder without git, and `start`.
 
