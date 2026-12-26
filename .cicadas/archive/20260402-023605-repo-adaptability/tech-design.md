@@ -92,7 +92,7 @@ Classification should use explicit scale floors plus structural promotion. The f
 
 ### Brownfield Notes
 
-This touches the existing bootstrap guidance in [bootstrap.md](/Users/dcripe/dev/code/thirdparty/cicadas/src/cicadas/emergence/bootstrap.md), scan and classification plumbing in [scan_repo.py](/Users/dcripe/dev/code/thirdparty/cicadas/src/cicadas/scripts/scan_repo.py), synthesis plumbing in [synthesize.py](/Users/dcripe/dev/code/thirdparty/cicadas/src/cicadas/scripts/synthesize.py), canon templates under [templates](/Users/dcripe/dev/code/thirdparty/cicadas/src/cicadas/templates), and downstream documentation/canon conventions. It must preserve the compact-context contract around `canon/summary.md`, keep top-level canon docs stable, and avoid breaking current repos while richer strategy-driven canon is added.
+This touches the existing bootstrap guidance in [bootstrap.md](~/dev/code/thirdparty/cicadas/src/cicadas/emergence/bootstrap.md), scan and classification plumbing in [scan_repo.py](~/dev/code/thirdparty/cicadas/src/cicadas/scripts/scan_repo.py), synthesis plumbing in [synthesize.py](~/dev/code/thirdparty/cicadas/src/cicadas/scripts/synthesize.py), canon templates under [templates](~/dev/code/thirdparty/cicadas/src/cicadas/templates), and downstream documentation/canon conventions. It must preserve the compact-context contract around `canon/summary.md`, keep top-level canon docs stable, and avoid breaking current repos while richer strategy-driven canon is added.
 
 ---
 
@@ -120,7 +120,7 @@ This touches the existing bootstrap guidance in [bootstrap.md](/Users/dcripe/dev
 ## Project / Module Structure
 
 ```text
-/Users/dcripe/dev/code/thirdparty/cicadas/
+~/dev/code/thirdparty/cicadas/
 ├── src/cicadas/emergence/
 │   ├── bootstrap.md                 # [MODIFIED] Add adaptive classification, canon-mode planning, and parking-lot guidance
 │   └── tech-design.md               # [MODIFIED] Document new canon artifacts and data contracts

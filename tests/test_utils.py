@@ -168,19 +168,19 @@ class TestGitVersionCheck(unittest.TestCase):
 
 class TestWorktreePath(unittest.TestCase):
     def test_basic_slug(self):
-        root = Path("/home/dan/cicadas")
+        root = Path("/home/u/cicadas")
         result = utils.worktree_path(root, "feat/api")
-        self.assertEqual(result, Path("/home/dan/cicadas-feat-api"))
+        self.assertEqual(result, Path("/home/u/cicadas-feat-api"))
 
     def test_nested_slug(self):
-        root = Path("/home/dan/myrepo")
+        root = Path("/home/u/myrepo")
         result = utils.worktree_path(root, "feat/auth/core")
-        self.assertEqual(result, Path("/home/dan/myrepo-feat-auth-core"))
+        self.assertEqual(result, Path("/home/u/myrepo-feat-auth-core"))
 
     def test_underscore_replaced(self):
-        root = Path("/home/dan/myrepo")
+        root = Path("/home/u/myrepo")
         result = utils.worktree_path(root, "feat/some_feature")
-        self.assertEqual(result, Path("/home/dan/myrepo-feat-some-feature"))
+        self.assertEqual(result, Path("/home/u/myrepo-feat-some-feature"))
 
 
 class TestParsePartitionsDag(CicadasTest):

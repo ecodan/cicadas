@@ -60,7 +60,7 @@ This initiative touches the existing script surface in `src/cicadas/scripts/`, t
 ## Project / Module Structure
 
 ```text
-/Users/dcripe/dev/code/thirdparty/cicadas/
+~/dev/code/thirdparty/cicadas/
 ├── src/cicadas/
 │   ├── scripts/
 │   │   ├── cicadas.py              # New common CLI entrypoint and parser bootstrap

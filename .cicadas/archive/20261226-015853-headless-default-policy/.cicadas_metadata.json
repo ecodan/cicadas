@@ -20,7 +20,7 @@
       ],
       "owner": "unknown",
       "created_at": "2026-12-25T15:55:56.102467+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-policy-engine",
+      "worktree_path": "~/dev/code/ai/cicadas-kickoff-wt-feat-policy-engine",
       "initiative": "headless-default-policy"
     },
     "feat/policy-cli": {
@@ -32,7 +32,7 @@
       ],
       "owner": "unknown",
       "created_at": "2026-12-25T16:07:37.490634+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-policy-cli",
+      "worktree_path": "~/dev/code/ai/cicadas-kickoff-wt-feat-policy-cli",
       "initiative": "headless-default-policy"
     },
     "feat/evals-docs": {
@@ -48,7 +48,7 @@
       ],
       "owner": "unknown",
       "created_at": "2026-12-25T16:11:08.897869+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-evals-docs",
+      "worktree_path": "~/dev/code/ai/cicadas-kickoff-wt-feat-evals-docs",
       "initiative": "headless-default-policy"
     }
   }

@@ -3,10 +3,12 @@
 
 import importlib.metadata
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from worktrees import list_worktrees, write_owner
 
@@ -83,11 +85,37 @@ def default_ref(root: Path) -> str | None:
     return name if has_local else None
 
 
+def shorten_home(value: Any) -> Any:
+    """Replace the home directory with `~` in every string, so committed files carry no username."""
+    if isinstance(value, dict):
+        return {key: shorten_home(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [shorten_home(item) for item in value]
+    if not isinstance(value, (str, Path)):
+        return value
+    home: str = os.path.expanduser("~").rstrip(os.sep)
+    if not home:
+        return str(value)
+    return re.sub(re.escape(home) + r"(?![\w-]|\.\w)", "~", str(value))
+
+
+def _expand_worktree_paths(value: Any) -> Any:
+    """Undo `shorten_home` for `worktree_path`, the one saved path that scripts open."""
+    if isinstance(value, dict):
+        return {
+            key: os.path.expanduser(item) if key == "worktree_path" and isinstance(item, str) and item.startswith("~/") else _expand_worktree_paths(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_expand_worktree_paths(item) for item in value]
+    return value
+
+
 def load_json(path):
     if not path.exists():
         return {}
     with open(path) as f:
-        return json.load(f)
+        return _expand_worktree_paths(json.load(f))
 
 
 def save_json(path, data):
@@ -101,7 +129,7 @@ def save_json(path, data):
         raise TypeError(f"Type {type(obj)} not serializable")
 
     with open(path, "w") as f:
-        json.dump(data, f, indent=2, default=path_serializer)
+        json.dump(shorten_home(data), f, indent=2, default=path_serializer)
 
 
 def load_config() -> dict:
