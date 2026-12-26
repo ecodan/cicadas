@@ -27,7 +27,7 @@ next_section: "## Partition: feat/amend-command"
 ## Partition: feat/amend-command
 
 - [ ] Write `amendments.py` parsing and comparison with tests. Done when each FR-3 case has a passing test, including example tags in fenced and indented code. (FR-3) <!-- id: 1 -->
-- [ ] Add the history checks: saved copies and append-only entries. Done when real-git tests cover an edit, delete and re-add, archive-edit-unarchive, a missing folder, a reused build name and a renumbered merge. (FR-3) <!-- id: 7 -->
+- [ ] Add the history checks: saved copies and append-only entries. Done when real-git tests cover an edit, delete and re-add, archive-edit-unarchive, a missing folder, a reused build name, a kickoff committed on the default branch then pruned and kicked off again, and a renumbered merge. (FR-3) <!-- id: 7 -->
 - [ ] Add entries and tags with tests. Done when every block type, `--new`, `--replaces` and each refusal in FR-2 has a passing test. (FR-2) <!-- id: 2 -->
 - [ ] Write the `amend` command and register it. Done when `cicadas.py amend --help` exits 0 and the command round-trips through `--check`. (FR-2, FR-3) <!-- id: 3 -->
 - [ ] Save `original/` at kickoff and remove it in `prune` and `abort`. Done when tests cover an initiative, a tweak, a copy failure that leaves drafts untouched, and kickoff after prune. (FR-1) <!-- id: 4 -->

@@ -97,6 +97,7 @@ Acceptance:
 - In amendable documents only well-formed tags, links and entries, front matter, blank lines and trailing spaces may differ. Any other difference exits 1 and names the document and line.
 - Any change to `requirements.md` fails, including front matter and added tags.
 - Text in the Amendments section that is not an entry, a section that is not closed or not last, a tag without an entry, an entry whose tag is missing, and a repeated number fail.
+- After `prune` or `abort`, a new kickoff starts a new baseline, on whichever branch the earlier one was committed, and the check reports the restart.
 - An entry that was committed and later changed or removed fails. Renumbering after a merge does not.
 - A saved copy that differs from the version this build first committed fails, also after it was deleted and added again, or archived, edited and unarchived. A saved copy or document that is missing now but was saved fails.
 - An uncommitted saved copy, and an amendable document added after kickoff, are reported and do not fail.

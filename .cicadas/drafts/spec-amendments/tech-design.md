@@ -70,15 +70,15 @@ Python 3.11 standard library and git.
 
 **ADR-3: The Amendments section has its own start and end markers.** A document may already have a heading with that name. The section must be the last thing in the document, be closed, and hold only entries; anything else is a problem, so text cannot hide there.
 
-**ADR-4: Tampering with a saved copy is judged against the commit that added it.** The baseline is the first version of each file committed under `active/{name}/original/` in this build's history. Any other current content fails, and so does a file that history has and the folder lacks. Deleting and adding again, or archiving, editing and unarchiving, does not reset it. It resets only where the whole build folder was absent from the parent commit and an archive folder of the same name still exists in the adding commit, which means an older build reused the name. `prune` deletes the initiative branch, so its kickoff is no longer in history. Without git or a commit, the check reports that and does not fail.
+**ADR-4: Tampering with a saved copy is judged against the commit that added it.** The baseline is the first version of each file committed under `active/{name}/original/` in this build's history. Any other current content fails, and so does a file that history has and the folder lacks. Deleting and adding a copy again does not reset it. A commit that adds the copies while its parent has no `active/{name}` folder at all is a new kickoff and does reset it, on whichever branch it was committed: this covers `prune`, `abort` and a reused name. The exception is an unarchive, recognised because an archive folder of this build's name in the parent is gone in that commit; it does not reset. When a kickoff replaced an earlier one, the check says so as a remark. Without git or a commit, the check reports that and does not fail. Rejected: the newest commit that added the file, which any delete and re-add would reset.
 
 **ADR-5: A block already inside an amendment is changed only with `--replaces`.** Nested or overlapping tags would leave no single current version. The new entry restates the whole block. Rejected: nested tags.
 
 **ADR-6: The final check extends the existing requirements record.** Readers and the PR prep script already use it. Rejected: a new file with its own staleness rules.
 
-**ADR-8: Entries are append-only, judged by history.** Every entry ever committed for the document in this build must still be present with the same text, ignoring its number and its `Replaces` line, because a merge of two partitions may renumber them.
+**ADR-8: Entries are append-only, judged by history.** Every entry ever committed for the document in this build must still be present with the same text, ignoring its number and its `Replaces` line, because a merge of two partitions may renumber them. The history starts at the same kickoff as in ADR-4. Rejected: a checksum in each entry, which the same edit could rewrite.
 
-**ADR-9: Originals are copied inside drafts before the move.** Kickoff writes `drafts/{name}/original/` first and removes it if a copy fails, so a failure leaves everything as it was.
+**ADR-9: Originals are copied inside drafts before the move.** Kickoff writes `drafts/{name}/original/` first and removes it if a copy fails, so a failure leaves everything as it was. Rejected: copying after the move, which would leave a half-finished kickoff.
 
 **ADR-7: The report joins sources, it does not trust one.** Amendments come from the documents, unrecorded differences and views from the check, integrity from the comparison. An amendment the reviewer omitted is still shown.
 
@@ -130,13 +130,13 @@ Final check file and record. `--changes` reads the first form; the record stores
 
 `amended` means met as amended; `not met` means neither the original nor its amendments are met. `amendments` judges recorded changes, and `effect` is the reviewer's own judgment. `differences` holds only what nobody recorded; `why` may be empty, shown as "not explained", and `scope` defaults to `request`. An amendment in `tech-design.md` belongs to the design list, others to the request. A judgment that names an amendment that does not exist is shown as a problem.
 
-Which record counts: the newest requirements record with a per-requirement list. A later skip or `--met`/`--of` record does not replace it.
+Which record counts: the newest requirements record with a per-requirement list. A later skip or `--met`/`--of` record does not replace it. When only a `--met`/`--of` record exists, the report shows its count and says that no list of differences was saved; it never says "Built as requested".
 
 | `--by` | Models | Independence line |
 |---|---|---|
 | separate | differ | Checked by a different model with a fresh context |
 | separate | same | Checked by a separate agent with a fresh context, using the same model |
-| separate | builder's model not recorded | Checked by a separate agent with a fresh context |
+| separate | builder's model not recorded (the `--met`/`--of` form) | Checked by a separate agent with a fresh context |
 | self | any | Checked by the same agent that built it |
 
 `separate` is defined in the help and instructions as an agent that started without the builder's conversation.
@@ -150,7 +150,7 @@ cicadas amend NAME --doc DOC (--text T | --text-file F | --section HEADING | --r
 cicadas amend NAME --check [--json]
 ```
 
-- `--text` must match whole lines. Front matter and the Amendments section are never matched. A match inside a code fence or a table is widened to the whole of it. `--section` takes a heading's text and covers it to the next heading of the same or higher level, or to the Amendments section.
+- `--text` must match whole lines. Front matter and the Amendments section are never matched. A match inside a code fence or a table is widened to the whole of it. Tags around a list item are allowed: the document stays valid, and the list renders as separate lists around the item. `--section` takes a heading's text and covers it to the next heading of the same or higher level, or to the Amendments section.
 - `--new` is for an addition and requires `--title` and `--effect adds`. For an entry without tags, `--replaces` writes no tags either, whatever its effect; the check follows `Replaces` back to the entry that added it.
 - `--model` is required with `--by agent`, `--approver-model` with `--approved-by separate`. `same` uses `--model` and requires `--by agent`.
 - A value containing a Cicadas marker is refused.
