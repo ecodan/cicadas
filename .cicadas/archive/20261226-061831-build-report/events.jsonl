@@ -54,3 +54,4 @@
 {"timestamp":"2026-12-26T06:14:49.456050+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"25","summary":"feat/report-docs task 25"}}
 {"timestamp":"2026-12-26T06:14:49.527016+00:00","type":"task.complete","initiative":"build-report","branch":"feat/report-docs","data":{"task_id":"26","summary":"feat/report-docs task 26"}}
 {"timestamp":"2026-12-26T06:14:49.597675+00:00","type":"partition.complete","initiative":"build-report","branch":"feat/report-docs","data":{"partition":"feat/report-docs","summary":"completion steps run report; skip marker and one-gate-per-line guidance; docs","canon_entry":"SKILL.md completion steps generate report.html after archive"}}
+{"timestamp":"2026-12-26T06:18:31.875258+00:00","type":"specs.archived","initiative":"build-report","branch":"initiative/build-report","data":{"archive_name":"20261226-061831-build-report","type":"initiative"}}

@@ -360,6 +360,13 @@
       "summary": "Completion steps run cicadas report and link to it; skipped: reason marker; one gate per task line; docs and release notes",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T06:18:32.014757+00:00",
+      "branch": "build-report",
+      "summary": "cicadas report: one offline HTML page per initiative with its flow, gates and evidence, built only from recorded state.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
