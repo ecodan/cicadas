@@ -76,7 +76,10 @@ Python 3.11 standard library and git.
 
 **ADR-6: The final check extends the existing requirements record.** Readers and the PR prep script already use it. Rejected: a new file with its own staleness rules.
 
+<!-- amended: A1 -->
 **ADR-8: Entries are append-only, judged by history.** Every entry ever committed for the document in this build must still be present with the same text, ignoring its number and its `Replaces` line, because a merge of two partitions may renumber them. The history starts at the same kickoff as in ADR-4. Rejected: a checksum in each entry, which the same edit could rewrite.
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
 
 **ADR-9: Originals are copied inside drafts before the move.** Kickoff writes `drafts/{name}/original/` first and removes it if a copy fails, so a failure leaves everything as it was. Rejected: copying after the move, which would leave a half-finished kickoff.
 
@@ -189,3 +192,18 @@ Documents, entries and the check file are data and are never run. Paths are fixe
 1. `amendments.py`, `amend.py`, kickoff and prune.
 2. The record, the report and `open-pr`.
 3. Instructions, PR prep and docs.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: ADR-8 what history compares
+- Date and stage: 2026-12-26, on initiative/spec-amendments at 890af8c
+- Now: As before, and also: a Replaces line must be `none` or one amendment number, a committed entry must still replace the same entry, and its tags must still enclose the same original wording. Numbers may change in a merge, so the replaced entry is identified by its text. A number used twice, as in an unfinished merge, is not used as evidence.
+- Why: The final check found that a committed Replaces line could be rewritten without the check noticing, and that moving an entry's tags to another block would change the original wording the report shows.
+- By: builder agent (claude-opus-5-6)
+- Approved by: same agent that built it (claude-opus-5-6)
+- Effect: tightens
+- Replaces: none
+<!-- amendments:end -->

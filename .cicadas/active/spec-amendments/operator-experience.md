@@ -34,6 +34,7 @@ A builder records a change in one command. A reader sees in one place how the re
 
 ## Affected Surfaces
 
+<!-- amended: A1 -->
 | Surface | Input | Output | Failure |
 |---|---|---|---|
 | `cicadas kickoff` | unchanged | also writes `original/` | a copy that fails stops kickoff before anything is registered |
@@ -43,6 +44,8 @@ A builder records a change in one command. A reader sees in one place how the re
 | `cicadas report NAME` | none | the page with the new section | malformed entries are listed under "Records used" |
 | `cicadas report NAME --changes` | none | Markdown on standard output, no file | unknown name: exit 1 |
 | `cicadas open-pr` | unchanged | warnings | `[BLOCK]` and the reason, exit 1 |
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
 
 ## Operator Flows
 
@@ -70,3 +73,18 @@ Independence wording:
 - Checked by the same agent that built it
 
 The last one is styled as a warning. Models are labelled "as reported by the agent". The reviewer's view is one of: reasonable, questionable, written after the code, not reviewed.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Where the report shows malformed entries
+- Date and stage: 2026-12-26, on initiative/spec-amendments at 890af8c
+- Now: The table is unchanged except for `cicadas report NAME`: malformed entries are listed as warnings in the section "What changed from the original request", not under "Records used".
+- Why: A malformed entry can hide a change, so it belongs beside the other silent edits, where it is a warning. The list of record files is folded away at the end of the page.
+- By: builder agent (claude-opus-5-6)
+- Approved by: same agent that built it (claude-opus-5-6)
+- Effect: replaces
+- Replaces: none
+<!-- amendments:end -->
