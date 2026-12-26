@@ -43,7 +43,6 @@
     "mismatch_cases": []
   },
   "full_run": true,
-  "failures": [],
-  "gating": false,
-  "model": "z-ai/glm-5.3-flash via OpenRouter (drafter, reviewer and judge)"
+  "model": "z-ai/glm-5.3-flash via OpenRouter (drafter, reviewer and judge)",
+  "findings": []
 }

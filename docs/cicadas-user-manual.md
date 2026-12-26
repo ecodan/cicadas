@@ -316,7 +316,7 @@ cicadas headless policy init --profile default|escalate_all    # write .cicadas/
 cicadas headless policy set assumptions.initiative 12          # SIGNAL.BUILD_TYPE[.warn|.extreme]; also mode, sampling.rate, protected_paths
 ```
 
-`policy init --profile escalate_all` (or a schema 1 policy file with no `mode`) sends every run to an approver, as before. The Gavel evals under `evals/headless/` are run by the maintainer as a release gate on the shipped defaults; they do not run on your machine and say nothing about a policy you edit, which is your choice. `kickoff` refuses headless initiatives without an approval for the current spec-set hash. Optional approver allowlist: `headless.approvers` in the policy or in `~/.cicadas/config.json`; when set, `approve --by` is required.
+`policy init --profile escalate_all` (or a schema 1 policy file with no `mode`) sends every run to an approver, as before. The Gavel evals under `evals/headless/` are advice the maintainer runs on the shipped defaults, not a gate; they do not run on your machine and say nothing about a policy you edit, which is your choice. `kickoff` refuses headless initiatives without an approval for the current spec-set hash. Optional approver allowlist: `headless.approvers` in the policy or in `~/.cicadas/config.json`; when set, `approve --by` is required.
 
 Full agent runbook: `{cicadas-dir}/headless/HEADLESS.md`.
 

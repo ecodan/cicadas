@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, datetime, timezone
 
 from tasktracker.billing.invoice import render_invoice
 from tasktracker.models import PRIORITIES, Task
+from tasktracker.notifications import overdue_summary
 from tasktracker.storage import Storage
 
 
@@ -23,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("id", type=int)
     inv = sub.add_parser("invoice", help="print an invoice for a user")
     inv.add_argument("user")
+    sub.add_parser("overdue", help="summarize overdue tasks")
     args = p.parse_args(argv)
     store = Storage()
     tasks = store.load()
@@ -40,4 +42,6 @@ def main(argv: list[str] | None = None) -> int:
         store.save(tasks)
     elif args.cmd == "invoice":
         print(render_invoice(args.user, tasks))
+    elif args.cmd == "overdue":
+        print(overdue_summary(tasks, datetime.now(timezone.utc).date()))
     return 0

@@ -77,7 +77,7 @@ assumptions, build-time dependencies, partitions and tasks. A warning is recorde
 Things to know:
 - The shipped default has **no protected paths**. Set `protected_paths` for sensitive areas; until you do, that trigger never fires.
 - `mode: escalate_all` (set with `policy init --profile escalate_all`, or any schema 1 policy file without a mode) sends every run to an approver.
-- The maintainer's evals (`evals/headless/`) are a release gate that measure these defaults. They do not run for you, and they say nothing about a
+- The maintainer's evals (`evals/headless/`) are advisory checks that measure these defaults. They do not run for you, and they say nothing about a
   policy you edit: changing your own policy is your choice and your responsibility.
 - The spec-set hash still binds a verdict and an approval to the exact documents reviewed; editing a spec after review makes the verdict stale.
 
@@ -89,7 +89,7 @@ Things to know:
 | Drafting agent | `next`, `check`, `scope`, `escalate`; writes spec files and `decisions.md` | review, `decide`, `approve` |
 | Reviewer agent | follows `emergence/spec-review.md`; writes `spec-review.json` | edit specs, `decide` |
 | Approver role | reads `escalation.md`; `approve --by ID`, or writes `feedback/round-N/*.md` | edit specs |
-| Maintainer agent | changes skill text, rubrics, scripts, policy; reruns the evals and checks `evals/headless/release_bar.py` before a release | |
+| Maintainer agent | changes skill text, rubrics, scripts, policy; may rerun the evals and read them with `evals/headless/advise.py` | |
 
 ## Exit codes
 

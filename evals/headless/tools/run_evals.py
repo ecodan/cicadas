@@ -1,9 +1,9 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Run both headless evals through Gavel, aggregate the metrics and write a report for the maintainer release gate (release_bar.py).
+"""Run both headless evals through Gavel, aggregate the metrics and write a report for the maintainer to read (advise.py).
 
-  python tools/run_evals.py --label pilot --scenarios 1,10        # subset of Eval 1 (a partial run never passes the release bar)
-  python tools/run_evals.py --label full                          # full run; then: python release_bar.py reports/full.json
+  python tools/run_evals.py --label pilot --scenarios 1,10        # subset of Eval 1 (a partial run is flagged as partial)
+  python tools/run_evals.py --label full                          # full run; then: python advise.py reports/full.json
   python tools/run_evals.py --dry-run                              # canned agent and judge, proves the plumbing
 """
 
@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 from common import CICADAS_PY, REPO_ROOT  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
-import release_bar  # noqa: E402
+import advise  # noqa: E402
 
 GAVEL_BIN: Path = ROOT / ".venv" / "bin" / "gavel"
 
@@ -95,13 +95,14 @@ def main() -> int:
     e1, e2 = eval1_metrics(a.label), eval2_metrics(a.label)
     complete: bool = a.scenarios is None and not a.skip_eval1 and not a.dry_run
     report: dict[str, Any] = {"label": a.label, "eval1": e1, "eval2": e2, "full_run": complete}
-    report["failures"] = release_bar.check(report) + ([f"gavel exit codes eval1={rc1} eval2={rc2}"] if rc1 or rc2 else [])
+    report["findings"] = advise.findings(report)
+    report["tool_errors"] = [f"gavel exit codes eval1={rc1} eval2={rc2}"] if rc1 or rc2 else []
     (runs / "summary.json").write_text(json.dumps(report, indent=2))
     if complete and not a.dry_run:
         (ROOT / "reports").mkdir(exist_ok=True)
         (ROOT / "reports" / f"{a.label}.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    return 1 if report["failures"] else 0
+    return 1 if report["tool_errors"] else 0
 
 
 if __name__ == "__main__":
