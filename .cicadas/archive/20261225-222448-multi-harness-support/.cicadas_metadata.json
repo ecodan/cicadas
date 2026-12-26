@@ -1,0 +1,57 @@
+{
+  "name": "multi-harness-support",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "Data-driven harness registry and full multi-harness Agent Skills installation: registry, grouped installs, project scope, detect/doctor, corrected Cursor/Codex/Antigravity paths, docs",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-25T05:47:31.980707+00:00"
+  },
+  "timestamp": "20261225-222448",
+  "associated_branches": {
+    "feat/harness-registry": {
+      "intent": "Typed harness registry with vendor-verified skill paths",
+      "modules": [
+        "tests/test_harness_registry.py",
+        "src/cicadas/scripts/harness_registry.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-25T05:49:05.867706+00:00",
+      "initiative": "multi-harness-support"
+    },
+    "feat/install-resolution": {
+      "intent": "Registry-driven resolution, grouped installs, project scope, native Cursor and Codex paths",
+      "modules": [
+        "tests/test_install_skill.py",
+        "src/cicadas/scripts/install_skill.py",
+        "src/cicadas/scripts/command_registry.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-25T05:53:40.806691+00:00",
+      "initiative": "multi-harness-support"
+    },
+    "feat/detect-doctor": {
+      "intent": "Read-only detect and doctor modes, detected selector, strict exit code, legacy removal",
+      "modules": [
+        "src/cicadas/scripts/install_skill.py",
+        "tests/test_install_skill.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-25T05:57:20.393375+00:00",
+      "initiative": "multi-harness-support"
+    },
+    "feat/docs-release": {
+      "intent": "Supported-harness docs table, flag docs, registry-vs-README test, release notes",
+      "modules": [
+        "docs",
+        "src/cicadas/README.md",
+        "tests/test_install_skill.py",
+        "release-notes.md",
+        "README.md"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-25T06:01:22.426974+00:00",
+      "initiative": "multi-harness-support"
+    }
+  }
+}

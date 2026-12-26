@@ -16,6 +16,8 @@ Cicadas is a sustainable **spec-driven development** methodology designed for hi
 The system is split between the **Skill** (logic) and the **Institutional Memory** (data).
 
 ### 0. The Installer (`install.sh` — project root)
+For installing the skill into agent harnesses globally, `cicadas install-skill` supports every harness with a vendor-documented skills folder, plus `--project`, `--detect` and `--doctor`; see the "Supported agent harnesses" table in the repository README.
+
 A portable bash script for zero-friction setup. Run once to download Cicadas, check Python 3.11+, initialize `.cicadas/`, and optionally wire up agent integrations (`claude-code`, `antigravity`, `cursor`, `rovodev`, `codex`). Initialization is idempotent and preserves existing registry, index, config, and active state on rerun.
 
 ```bash

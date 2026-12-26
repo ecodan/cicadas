@@ -1,0 +1,14 @@
+# Decisions
+
+- kind: scope — Orca (both stablyai/orca and okikorg/orca-harness) is out of scope per the Builder's instruction after intake; requirements.md still mentions it and is left unedited to preserve the intake hash. Treated as a non-goal.
+- kind: assumption — Antigravity current global path is ~/.gemini/config/skills with workspace .agents/skills; legacy ~/.gemini/antigravity/skills kept as an explicit secondary target. Sources conflict.
+- kind: assumption — Harnesses not confirmed by vendor docs (Windsurf, Goose, Cline, Roo Code, Kiro, Junie, Copilot, Amp) ship as experimental and are excluded from `--agent all`.
+- kind: assumption — Doctor is delivered as an install-skill flag (or subcommand) in the same module, not a new top-level command, to keep the change in one module.
+- kind: other — Initial research confirmed Gemini CLI and OpenCode from vendor docs. During drafting, Codex (learn.chatgpt.com/docs/build-skills: user path ~/.agents/skills, repo .agents/skills, admin /etc/codex/skills) and Cursor (cursor.com/docs/skills: .cursor/skills and ~/.cursor/skills) were also confirmed; the Cursor details came from search-result excerpts of the official page, not a full page read, so re-verify during implementation.
+- kind: scope — Cursor's rule-file install is retired in favor of native skills; Codex's ~/.codex/skills becomes a legacy location. Both change existing behavior and need a migration note in release notes.
+- kind: migration — Existing installs at ~/.codex/skills and .cursor/rules/cicadas.mdc are reported by doctor and migrated only through an explicit command, never silently.
+- kind: other — Implementation correction (partition 1): Antigravity's vendor page lists ~/.agents/skills as a valid global path for the App and CLI, so the original installer target was not wrong; ~/.gemini/config/skills is documented as taking precedence and as the only global path common to the App, CLI and IDE, so it is the new primary target. Older installs at ~/.agents/skills stay valid and are not legacy.
+- kind: scope — Cursor ships as experimental: cursor.com/docs/skills redirects to an unrelated domain (docs.grok.com), so the page could not be read in full. Explicit --agent cursor still works; --agent all and detected skip it until the page is verified.
+- kind: other — Claude Code (code.claude.com/docs/en/skills), Codex (learn.chatgpt.com/docs/build-skills), Gemini CLI (geminicli.com/docs/cli/skills), OpenCode (opencode.ai/docs/skills) and Antigravity (antigravity.google/docs/skills.md) were read in full on 2026-12-24 and are supported.
+- kind: scope — --dest keeps its existing rule of exactly one --agent name (stricter than "one resulting directory", needed for backward compatibility with an existing test).
+- kind: other — resolve_targets does not yet accept the detected selector; it arrives with partition 3 together with detection.

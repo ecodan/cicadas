@@ -1,0 +1,97 @@
+{
+  "approval": {
+    "at": "2026-12-25T05:47:17Z",
+    "by": "builder",
+    "hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
+    "path": "human"
+  },
+  "build_type": "initiative",
+  "commit": true,
+  "decision": {
+    "at": "2026-12-25T05:47:17Z",
+    "reasons": [
+      {
+        "code": "unresolved_findings",
+        "detail": "4 unresolved consistency findings"
+      },
+      {
+        "code": "migration",
+        "detail": "requires a migration"
+      },
+      {
+        "code": "missing_verdict",
+        "detail": "no spec-review.json"
+      },
+      {
+        "code": "policy_escalate_all",
+        "detail": "policy mode is escalate_all"
+      }
+    ],
+    "value": "escalate"
+  },
+  "escalated_once": true,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
+  "history": [
+    {
+      "at": "2026-12-24T23:46:26Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-25T00:16:51Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-25T05:47:17Z",
+      "event": "escalate",
+      "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-25T05:47:17Z",
+      "by": "builder",
+      "event": "approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-25T05:47:31Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "Requirements: Multi-harness skill installation",
+  "max_check_attempts": 3,
+  "name": "multi-harness-support",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": null,
+  "run_id": "2026-12-24T23:46:26Z-8e55",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:dabf3bbc426fc3e881f7dade757fbaf376a66ce20639ead6b01641d52f2244e8"
+  },
+  "spec_set_hash": "sha256:277664a8bf2a50d2a832ff74cf0e94cc803b107cde795405aa184582c0c88a13",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
+  }
+}

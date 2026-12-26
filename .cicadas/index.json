@@ -325,6 +325,13 @@
       "summary": "Global install: hatchling wheel, cicadas console command, install-skill for every agent, v1.3.0",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-25T22:24:48.612471+00:00",
+      "branch": "multi-harness-support",
+      "summary": "Multi-harness skill installation: typed harness registry with vendor-verified paths, registry-driven install with project scope and grouped directories, read-only detect and doctor, legacy removal, corrected Codex, Cursor and Antigravity paths, docs and release notes",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
