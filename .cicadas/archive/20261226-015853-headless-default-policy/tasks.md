@@ -57,5 +57,5 @@ next_section: "## Partition: feat/policy-engine"
 
 ## Initiative Boundary
 
-- [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
+- [x] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
 - [ ] Open PR: initiative/headless-default-policy -> master and await merge approval before continuing <!-- id: 100 -->

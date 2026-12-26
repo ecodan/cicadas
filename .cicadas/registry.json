@@ -1,55 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "headless-default-policy": {
-      "intent": "Make headless enforce the default policy: hard triggers always escalate, soft signals warn; drop runtime acceptance hashes; evals become a maintainer release gate",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-25T15:54:54.359751+00:00"
-    }
-  },
-  "branches": {
-    "feat/policy-engine": {
-      "intent": "Policy engine: schema-selected default policy, hard triggers vs soft signals, files_read, dependency classes, remove runtime acceptance hashes",
-      "modules": [
-        "src/cicadas/emergence/spec-review.md",
-        "src/cicadas/templates/decisions.md",
-        "src/cicadas/scripts/run_state.py",
-        "src/cicadas/scripts/review_policy.py",
-        "src/cicadas/headless/default-policy.json"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-25T15:55:56.102467+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-policy-engine",
-      "initiative": "headless-default-policy"
-    },
-    "feat/policy-cli": {
-      "intent": "Policy CLI: headless policy show|init|set, status and verify show warnings",
-      "modules": [
-        "src/cicadas/scripts/headless.py",
-        "src/cicadas/scripts/headless_driver.py",
-        "src/cicadas/scripts/headless_policy.py"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-25T16:07:37.490634+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-policy-cli",
-      "initiative": "headless-default-policy"
-    },
-    "feat/evals-docs": {
-      "intent": "Evals as maintainer release gate and docs for the default enforce policy",
-      "modules": [
-        "agents.md",
-        "CLAUDE.md",
-        "README.md",
-        "src/cicadas/README.md",
-        "release-notes.md",
-        "evals/headless",
-        "src/cicadas/headless/HEADLESS.md"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-25T16:11:08.897869+00:00",
-      "worktree_path": "/Users/dan/dev/code/ai/cicadas-kickoff-wt-feat-evals-docs",
-      "initiative": "headless-default-policy"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }
