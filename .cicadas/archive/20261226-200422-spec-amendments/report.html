@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spec-amendments build report</title>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1e293b; --dim: #475569; --line: #cbd5e1;
+  --good: #166534; --warn: #9a3412; --bad: #b91c1c; --link: #1d4ed8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f172a; --fg: #e2e8f0; --dim: #b6c2d2; --line: #334155;
+    --good: #86efac; --warn: #fdba74; --bad: #fca5a5; --link: #93c5fd; }
+}
+body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg);
+  max-width: 52rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+h3 { font-size: .95rem; margin: 1rem 0 .5rem; }
+section { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+section.verdict { border-left: .4rem solid var(--warn); }
+section.verdict.ok { border-left-color: var(--good); }
+a { color: var(--link); }
+.dim { color: var(--dim); font-size: .9rem; }
+ol.flow li { margin: .15rem 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-top: 1px solid var(--line); text-align: left; vertical-align: top; padding: .45rem .5rem; }
+th { overflow-wrap: normal; font-size: .95rem; }
+.state { font-weight: 600; white-space: nowrap; }
+.s-passed { color: var(--good); } .s-notes, .s-out-of-date, .s-not-recorded { color: var(--warn); }
+.s-failed, .s-not-run { color: var(--bad); }
+.warn { color: var(--warn); }
+.changes td, .changes th { width: 20%; font-size: .9rem; }
+.changes .text { white-space: pre-line; }
+pre { white-space: pre-wrap; font-size: .85rem; border-left: 2px solid var(--line); padding-left: .6rem; }
+svg { width: 100%; height: auto; }
+svg path { fill: none; stroke: var(--fg); stroke-width: 2; }
+svg circle { fill: var(--fg); }
+svg text { fill: var(--fg); font-size: 12px; }
+svg .dim { fill: var(--dim); font-size: 11px; }
+svg .warn { fill: var(--warn); font-size: 11px; }
+</style>
+</head>
+<body>
+<section class="verdict">
+<h1>spec-amendments: not ready to merge</h1>
+<p class="dim">Initiative</p>
+<h2>What you need to do</h2><ol><li>Decide whether to accept a difference the builder did not record: requirements.md: front matter is not covered by the freeze.</li><li>Run this again, the code changed since: Code review.</li><li>Read the notes and decide whether to accept them: Meets requirements.</li><li>Decide whether to merge without these: Lint.</li></ol>
+</section>
+<section>
+<h2>What was built</h2>
+<p>Without a requirements.md, the original wording of the PRD or brief is the original request. Front matter is not covered by the freeze.</p>
+<ol class="flow"><li>A builder finds that a requirement needs to change and runs cicadas amend with the reason.</li><li>If the change affects work that is not built, the builder corrects approach.md and tasks.md.</li><li>When all partitions are merged, a reviewer runs the final check and saves it with cicadas record review.</li><li>cicadas report shows the result, and the pull request carries the same list.</li></ol>
+<p>Pull request: not recorded · <a href="requirements.md">requirements</a> · <a href="technical-brief.md">technical brief</a> · <a href="operator-experience.md">operator experience</a> · <a href="tech-design.md">tech design</a> · <a href="approach.md">approach</a> · <a href="tasks.md">tasks</a> · <a href="decisions.md">decisions</a></p>
+</section>
+<section>
+<h2>What changed from the original request</h2>
+<p><strong>9 requirements: 9 met as written</strong></p><p class="dim">Checked by a different model with a fresh context. Models, as reported by the agent: builder claude-opus-5-6, reviewer claude-sonnet-5-6.</p><table class="changes"><thead><tr><th scope="col">Original</th><th scope="col">Built</th><th scope="col">Why</th><th scope="col">Source</th><th scope="col">Reviewer’s view</th></tr></thead><tbody><tr><td class="text">requirements.md: front matter is not covered by the freeze.</td><td class="text">Any change to requirements.md fails the check, front matter included.</td><td class="text">The technical brief FR-3 asks for this.</td><td>Found in review<br><span class="warn">! Not recorded by the builder</span></td><td><span class="">reasonable</span></td></tr><tr><td class="text">| Surface | Input | Output | Failure |
+|---|---|---|---|
+| `cicadas kickoff` | unchanged | also writes `original/` | a copy that fails stops kickoff before anything is registered |
+| `cicadas amend NAME --doc D ...` | the text to change and the entry fields | `[OK]   prd.md: A1 recorded` | `[ERR]` and the reason, exit 1, nothing written |
+| `cicadas amend NAME --check [--json]` | none | `[OK]` or…</td><td class="text">The table is unchanged except for `cicadas report NAME`: malformed entries are listed as warnings in the section &quot;What changed from the original request&quot;, not under &quot;Records used&quot;.</td><td class="text">A malformed entry can hide a change, so it belongs beside the other silent edits, where it is a warning. The list of record files is folded away at the end of the page.</td><td><a href="operator-experience.md#a1">operator experience A1</a><br><span class="dim">Replaces the original</span><br><span class="warn">! Approved by: same agent that built it (claude-opus-5-6)</span></td><td><span class="warn">! written after the code</span><br><span class="dim">Showing malformed entries in the changes section was built in 15ac9ff, before this entry was committed in b22d9a7. The reason itself is sound.</span></td></tr></tbody></table><h3>Design decisions that changed</h3><table class="changes"><thead><tr><th scope="col">Original</th><th scope="col">Built</th><th scope="col">Why</th><th scope="col">Source</th><th scope="col">Reviewer’s view</th></tr></thead><tbody><tr><td class="text">**ADR-8: Entries are append-only, judged by history.** Every entry ever committed for the document in this build must still be present with the same text, ignoring its number and its `Replaces` line, because a merge of two partitions may renumber them. The history starts at the same kickoff as in ADR-4. Rejected: a checksum in each entry, which the same edit could rewrite.</td><td class="text">As before, and also: a Replaces line must be `none` or one amendment number, a committed entry must still replace the same entry, and its tags must still enclose the same original wording. Numbers may change in a merge, so the replaced entry is identified by its text. A number used twice, as in an unfinished merge, is not used as evidence.</td><td class="text">The final check found that a committed Replaces line could be rewritten without the check noticing, and that moving an entry&#x27;s tags to another block would change the original wording the report shows.</td><td><a href="tech-design.md#a1">tech design A1</a><br><span class="dim">Tightens the original</span><br><span class="warn">! Approved by: same agent that built it (claude-opus-5-6)</span></td><td><span class="">reasonable</span><br><span class="dim">Committed in b22d9a7 (11:45:13), before the code it covers in ac8506f (11:48:31). Both gaps it names were reproducible.</span></td></tr></tbody></table>
+</section>
+<section>
+<h2>Build map</h2>
+<svg viewBox="0 0 720 295" role="img" aria-label="initiative/spec-amendments: feat/amend-command merged, worktree removed, feat/final-check merged, worktree not recorded, feat/one-way-specs merged, worktree not recorded"><path d="M10 30H710" opacity=".35"/><path d="M40 30C70 30 70 80 100 80H600"/><path d="M600 80C640 80 640 30 680 30" stroke-dasharray="5 5"/><circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/><text x="10" y="18">default branch</text><text x="710" y="18" text-anchor="end">not merged yet</text><text x="100" y="68">initiative/spec-amendments <tspan class="dim">· worktree still there</tspan></text><path d="M110 80C140 80 120 130 160 130H470C500 130 500 80 530 80"/><circle cx="530" cy="80" r="5"/><text x="330" y="124" text-anchor="middle">feat/amend-command</text><text class="dim" x="330" y="146" text-anchor="middle">✓ merged · worktree removed</text><path d="M122 80C152 80 132 185 172 185H482C512 185 512 80 542 80"/><circle cx="542" cy="80" r="5"/><text x="330" y="179" text-anchor="middle">feat/final-check</text><text class="dim" x="330" y="201" text-anchor="middle">✓ merged · worktree not recorded</text><path d="M134 80C164 80 144 240 184 240H494C524 240 524 80 554 80"/><circle cx="554" cy="80" r="5"/><text x="330" y="234" text-anchor="middle">feat/one-way-specs</text><text class="dim" x="330" y="256" text-anchor="middle">✓ merged · worktree not recorded</text></svg>
+</section>
+<section>
+<h2>Can you trust it?</h2>
+<table><tbody><tr><th scope="row">Tests pass</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> 956 of 956 passed</span></td><td>Run on commit c674a38.<details><summary>Command</summary><pre>python3 /tmp/partest.py . 6</pre></details></td></tr><tr><th scope="row">New code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 89%</span></td><td>116 of 1032 new lines not tested.<details><summary>Which lines</summary><pre>src/cicadas/companions/cicadas-pr-prep/scripts/pr_prep.py: 546, 554, 555, 556, 584, 585, 586, 587, 588, 589, 590, 591, 592, 593, 594, 595, 596, 597, 598, 599, 663, 680
+src/cicadas/scripts/amend.py: 28, 29, 33, 34, 35, 39, 40, 41, 42, 43, 44, 49, 50, 51, 52, 53, 54, 55, 56, 61, 68, 70, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 93, 94, 95, 96, 97, 98, 108, 109, 110, 111, 112, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 164, 165, 169
+src/cicadas/scripts/amendments.py: 246, 309, 463, 479
+src/cicadas/scripts/kickoff.py: 151
+src/cicadas/scripts/report.py: 270, 277, 278, 279, 280, 281
+src/cicadas/scripts/report_changes.py: 239, 240, 241, 245, 246, 247, 248, 249, 250, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267</pre></details></td></tr><tr><th scope="row">All code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 79%</span></td><td></td></tr><tr><th scope="row">Functional (QA) test</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> Passed (count not recorded)</span></td><td>Run on commit c674a38.<details><summary>Command</summary><pre>python3 /tmp/qa_spec_amendments.py .</pre></details></td></tr><tr><th scope="row">Lint</th><td><span class="state s-not-recorded"><span aria-hidden="true">?</span> Not recorded</span></td><td>Nothing was saved about this check.</td></tr><tr><th scope="row">Code review</th><td><span class="state s-out-of-date"><span aria-hidden="true">!</span> Out of date</span></td><td>The code changed after this review. Self-review: the author checked their own work. Model (as reported by the agent): claude-opus-5-6.</td></tr><tr><th scope="row">Security review</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> Passed</span></td><td>Self-review: the author checked their own work. Model (as reported by the agent): claude-opus-5-6.</td></tr><tr><th scope="row">Meets requirements</th><td><span class="state s-notes"><span aria-hidden="true">!</span> 9 of 9 met</span></td><td>Separate reviewer, not the author. Model (as reported by the agent): claude-sonnet-5-6.</td></tr></tbody></table>
+<p class="dim">Docs: updated. Project reference (canon): updated.</p>
+</section>
+<p class="dim">Generated 2026-12-26 20:04 UTC from commit 8da10f0. Not known yet: final PR (not merged). Run the command again after the merge.</p>
+<details><summary>Records used</summary><ul><li>registry.json: read</li><li>index.json: read</li><li>.cicadas_metadata.json: read</li><li>tasks.md: read</li><li>review.md: missing</li><li>lifecycle.json: missing (PR boundaries not recorded)</li><li>events.jsonl: read</li><li>approach.md: read</li><li>git: read</li></ul></details>
+</body>
+</html>
