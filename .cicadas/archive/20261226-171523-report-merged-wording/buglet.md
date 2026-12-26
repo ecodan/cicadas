@@ -17,4 +17,4 @@ After a merge, list what was merged without or with, under "Still open after the
 - [x] Run the full suite <!-- id: 2 -->
 - [x] Run lint <!-- id: 3 -->
 - [x] Run Code Review <!-- id: 5 -->
-- [ ] Significance Check: canon update? — skipped: wording only, no behavior or design change
+- [x] Significance Check: no canon update, this is wording only <!-- id: 4 -->
