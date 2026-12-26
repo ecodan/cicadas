@@ -1,8 +1,8 @@
-## Code Review: feat/report-command
+## Code Review: feat/report-command, feat/report-docs
 
 **Scope:** Full — Feature Branch
 **Spec files read:** tasks.md, tech-design.md, approach.md, decisions.md
-**Diff:** report.py and report_evidence.py (new), get_events.py, command_registry.py, three test files
+**Diff:** command: report.py and report_evidence.py (new), get_events.py, command_registry.py, tests. Docs: SKILL.md, three templates, README files, CLAUDE.md, release notes, test_templates.py
 
 ---
 
@@ -14,6 +14,7 @@
 - Every value from a file or git is escaped at output; no script or external resource. Only host, owner and repository are taken from `origin`.
 - Git is read only: rev-parse, remote get-url, log, show, merge-base, cat-file. No shell.
 - Existing get_events tests pass unchanged.
+- Docs partition: both completion sections run `report` after `archive` and `update-index` and before the commit, with the link, short-message and after-merge instructions; `skipped: reason` and the command rows are in `SKILL.md`; the three templates ask for one gate per line; `validate-skill` passes and the edits stay within the declared modules.
 
 ### 🔶 Advisory
 

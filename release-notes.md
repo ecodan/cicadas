@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: where it is, what needs attention, the flow, eleven gates with their evidence, and links to the documents and PR. A gate with no record shows `no record`, never done. Completion steps in `SKILL.md` now run it and link to it instead of writing a long summary.
+- Give each gate its own task line (the task, tweaklet and buglet templates say so). Mark a deliberately skipped gate with `— skipped: reason` on an unchecked line.
+- `get-events` no longer crashes on non-object lines, non-string timestamps or invalid UTF-8.
+
 **Fixed: `open-pr` no longer reports success when no PR was opened.** It now works without a terminal, takes an optional `--title`, and exits 1 with the host CLI's own error if `gh` or `glab` fails. A missing `--body-file` is an error. Bitbucket remotes always get the Bitbucket link, even with `gh` installed. With no CLI installed it still prints manual steps and exits 0.
 
 **Changed: headless mode now auto-approves clean runs by default.** The default policy is `enforce` (schema 2), shipped in the package, so `headless decide` needs no setup and no eval-earned acceptance record.

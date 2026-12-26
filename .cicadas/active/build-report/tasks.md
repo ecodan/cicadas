@@ -43,13 +43,13 @@ next_section: "## Partition: feat/report-command"
 
 ## Partition: feat/report-docs
 
-- [ ] Add the report step to both completion sections of `SKILL.md`, after `archive` and `update-index` and before the commit, with the instruction to link to the page, keep the message short, and generate it again after the merge. Done when both sections contain it. (FR-9) <!-- id: 20 -->
-- [ ] Document `skipped: reason` in the Reflect section, and add the `report` command rows, in `SKILL.md`. Done when both are present. (FR-9) <!-- id: 21 -->
-- [ ] Add "give each gate its own task line, starting with the action" to `templates/tasks.md`, `tweaklet.md` and `buglet.md`. Done when a check in `tests/test_templates.py` and `validate-skill src/cicadas` pass. (FR-9) <!-- id: 22 -->
-- [ ] Update documentation: `README.md`, `src/cicadas/README.md`, `CLAUDE.md` and `release-notes.md`. Done when each names the command. (FR-9) <!-- id: 23 -->
-- [ ] Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-9) <!-- id: 24 -->
-- [ ] Reflect: update active specs to match the docs. Done when they agree. (FR-9) <!-- id: 25 -->
-- [ ] Run Code Review on the branch. Done when `review.md` has no blocking finding. (FR-9) <!-- id: 26 -->
+- [x] Add the report step to both completion sections of `SKILL.md`, after `archive` and `update-index` and before the commit, with the instruction to link to the page, keep the message short, and generate it again after the merge. Done when both sections contain it. (FR-9) <!-- id: 20 -->
+- [x] Document `skipped: reason` in the Reflect section, and add the `report` command rows, in `SKILL.md`. Done when both are present. (FR-9) <!-- id: 21 -->
+- [x] Add "give each gate its own task line, starting with the action" to `templates/tasks.md`, `tweaklet.md` and `buglet.md`. Done when a check in `tests/test_templates.py` and `validate-skill src/cicadas` pass. (FR-9) <!-- id: 22 -->
+- [x] Update documentation: `README.md`, `src/cicadas/README.md`, `CLAUDE.md` and `release-notes.md`. Done when each names the command. (FR-9) <!-- id: 23 -->
+- [x] Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-9) <!-- id: 24 -->
+- [x] Reflect: update active specs to match the docs. Done when they agree. (FR-9) <!-- id: 25 -->
+- [x] Run Code Review on the branch. Done when `review.md` has no blocking finding. (FR-9) <!-- id: 26 -->
 
 ## Initiative Boundary
 

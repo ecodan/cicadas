@@ -23,6 +23,7 @@ next_section: "## Partition: feat/{branch-name-1}"
 
 <!-- Add one section per partition defined in approach.md. -->
 <!-- Use the format shown below for task lines, with unique numeric ids. -->
+<!-- Give each gate its own task line, starting with the action, e.g. "Run the full suite", "Run lint", "Run Code Review". -->
 <!-- Inject Open PR tasks only at the lifecycle boundaries configured for this initiative. -->
 
 ## Partition: feat/{branch-name-1}

@@ -13,6 +13,7 @@
 {High-level strategy for addressing the bug.}
 
 ## Tasks
+<!-- Give each gate its own task line, starting with the action, e.g. "Run the full suite", "Run lint", "Run Code Review". -->
 - [ ] Reproduce bug with a test case <!-- id: 0 -->
 - [ ] Implement fix <!-- id: 1 -->
 - [ ] Verify fix with the test case <!-- id: 2 -->
