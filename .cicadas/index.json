@@ -341,6 +341,13 @@
       "modules": []
     },
     {
+      "timestamp": "2026-12-26T05:31:27.394134+00:00",
+      "branch": "fix/open-pr-failures",
+      "summary": "open-pr works without a terminal, takes --title, and exits 1 with the host CLI's error instead of reporting success when no PR was opened.",
+      "decisions": "",
+      "modules": []
+    },
+    {
       "timestamp": "2026-12-26T05:51:07.968355+00:00",
       "branch": "feat/pr-prep-companion",
       "summary": "Companion skill cicadas-pr-prep: checks a branch, runs its gates, measures changed-line coverage and computes a readiness verdict from evidence bound to a commit",

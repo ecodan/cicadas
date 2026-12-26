@@ -65,7 +65,7 @@ python src/cicadas/scripts/cicadas.py signal "message"
 python src/cicadas/scripts/cicadas.py archive {name} --type {branch|initiative}
 python src/cicadas/scripts/cicadas.py update-index --branch {name} --summary "..."
 python src/cicadas/scripts/cicadas.py create-lifecycle {name}  # optional: --pr-specs, --no-pr-initiatives, etc.
-python src/cicadas/scripts/cicadas.py open-pr [--base branch]   # open PR from current branch (gh/glab/URL/fallback); blocks on BLOCK verdict
+python src/cicadas/scripts/cicadas.py open-pr [--base branch] [--title T] [--body-file F]   # open PR from current branch (Bitbucket URL/gh/glab/manual); exit 1 if the host CLI fails; blocks on BLOCK verdict
 python src/cicadas/scripts/cicadas.py review [--initiative name]  # check review.md verdict (exit 0=PASS, 1=BLOCK, 2=not found)
 python src/cicadas/scripts/cicadas.py prune {name} --type {branch|initiative}
 python src/cicadas/scripts/cicadas.py abort

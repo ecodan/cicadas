@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:c7f9ace152660e66025bba83029840252edfd96384567144b0cabf6fb72ec2d3",
+  "met": true,
+  "criteria": [
+    {
+      "id": "requirements-intake.states-a-goal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Goal: open-pr works without a terminal and failures are visible to callers."
+    },
+    {
+      "id": "requirements-intake.has-acceptance-signal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "'Done when' lists stub-gh test outcomes and a passing suite."
+    },
+    {
+      "id": "requirements-intake.identifies-affected-area",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Names src/cicadas/scripts/open_pr.py and its gh, glab and Bitbucket paths."
+    },
+    {
+      "id": "requirements-intake.no-contradiction",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Requirement 4 (CLI failure is an error) and 5 (Bitbucket and no-CLI keep exit 0) cover separate cases; no conflict."
+    }
+  ]
+}

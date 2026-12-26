@@ -1,0 +1,76 @@
+{
+  "approval": {
+    "at": "2026-12-26T05:23:30Z",
+    "hash": "sha256:7ae4c59df144064d8dd2e860477827d512b0848511d47140e84ce9343a5ef4a6",
+    "path": "auto",
+    "reasons": [],
+    "verdict_confidence": 0.84,
+    "warnings": []
+  },
+  "build_type": "bug",
+  "commit": false,
+  "decision": {
+    "at": "2026-12-26T05:23:30Z",
+    "reasons": [],
+    "value": "auto_approve",
+    "warnings": []
+  },
+  "escalated_once": false,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": null,
+  "history": [
+    {
+      "at": "2026-12-26T05:17:23Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-26T05:17:56Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T05:23:30Z",
+      "event": "auto_approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T05:23:30Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": null,
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "open-pr must not report success when no PR was opened",
+  "max_check_attempts": 3,
+  "name": "open-pr-failures",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:buglet.md"
+  ],
+  "review": {
+    "confidence": 0.84,
+    "hash": "sha256:7ae4c59df144064d8dd2e860477827d512b0848511d47140e84ce9343a5ef4a6",
+    "verdict": "PASS_WITH_NOTES"
+  },
+  "run_id": "2026-12-26T05:17:23Z-a1cf",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:c7f9ace152660e66025bba83029840252edfd96384567144b0cabf6fb72ec2d3"
+  },
+  "spec_set_hash": "sha256:7ae4c59df144064d8dd2e860477827d512b0848511d47140e84ce9343a5ef4a6",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 2
+  }
+}
