@@ -26,6 +26,7 @@ STALE: str = "out of date"
 MEASURED: str = "measured"
 
 FLOW_LIMIT: int = 8
+DESCRIPTION_HEADINGS: tuple[str, ...] = ("summary", "what", "goal", "why", "intent")
 KNOWN_GATES: frozenset[str] = frozenset(
     ("tests", "lint", "code-review", "security", "alignment", "qa", "reflect", "docs", "manual", "canon", "final-pr")
 )
@@ -79,12 +80,17 @@ def _read(path: Path) -> str:
 
 
 def _paragraph(text: str) -> str:
-    """The first prose paragraph of a Markdown document."""
+    """The first prose paragraph of the section that says what and why, else of the document."""
     text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.DOTALL)
     text = re.sub(r"<!--.*?-->|```.*?```", "", text, flags=re.DOTALL)
-    for block in re.split(r"\n\s*\n", text):
+    sections: list[str] = re.split(r"(?m)^(?=#{2,} )", text)
+    for wanted in DESCRIPTION_HEADINGS:
+        sections.sort(key=lambda s: 0 if re.match(rf"#+ +{wanted}\b", s, re.IGNORECASE) else 1)
+        if re.match(rf"#+ +{wanted}\b", sections[0], re.IGNORECASE):
+            break
+    for block in re.split(r"\n\s*\n", "\n\n".join(sections)):
         lines: list[str] = [line.strip() for line in block.splitlines() if line.strip() and not line.startswith("#")]
-        if lines and not re.match(r"[-*|>]|\d+\.|\{", lines[0]):
+        if lines and not re.match(r"[-*|>{]|\d+\.|Source:", lines[0]):
             return clean(" ".join(lines))
     return ""
 
@@ -115,8 +121,8 @@ def user_flow(build: Build) -> list[str]:
                     inside = False
                 continue
             item: re.Match[str] | None = re.match(r"\s?\d+\.\s+(.*\S)", line)
-            if inside and item and "{" not in item.group(1):
-                steps.append(clean(item.group(1)))
+            if inside and item and not item.group(1).startswith("{"):
+                steps.append(re.split(r"(?<=[.!?])\s+(?=[A-Z])", clean(item.group(1)))[0])
         if steps:
             return steps[:FLOW_LIMIT]
     return []
@@ -149,7 +155,7 @@ def _changed_since(build: Build, root: Path, record: dict) -> bool:
 def _fallback(label: str, gate: Result | None) -> Check:
     """A row for a check with no saved result."""
     if gate and gate.state == SKIPPED:
-        return Check(label, NOT_RUN, "Skipped", clean(gate.evidence[0].text))
+        return Check(label, NOT_RUN, "Not run", clean(gate.evidence[0].text))
     if gate and gate.state == DONE:
         return Check(label, UNRECORDED, "Not recorded", "A task is ticked, but no result was saved.")
     if gate and gate.state == OPEN:
@@ -162,16 +168,17 @@ def _run_checks(build: Build, root: Path, records: list[dict], kind: str, label:
     if record is None:
         return _fallback(label, gate)
     if record.get("type") == "skip":
-        return Check(label, NOT_RUN, "Skipped", str(record.get("reason", "")))
+        return Check(label, NOT_RUN, "Not run", str(record.get("reason", "")))
     tests: dict = record.get("tests") if isinstance(record.get("tests"), dict) else {}
     counts: str = f"{tests.get('passed')} of {tests.get('total')} passed" if tests else ""
-    detail: str = f"Ran: {record.get('command', '')}" + (" (with uncommitted changes)" if record.get("dirty") else "")
+    command: str = str(record.get("command", ""))
+    detail: str = f"Run on commit {str(record.get('commit'))[:7]}" + (", with uncommitted changes." if record.get("dirty") else ".")
     failures: str = "\n".join(str(f) for f in tests.get("failures") or [])
     if record.get("exit_code") != 0 or tests.get("failed"):
-        return Check(label, FAILED, counts or "Failed", detail, "Failing tests" if failures else "", failures)
+        return Check(label, FAILED, counts or "Failed", detail, "Failing tests" if failures else "Command", failures or command)
     if _changed_since(build, root, record):
         return Check(label, STALE, "Out of date", "The code changed after this result was saved.")
-    return Check(label, PASSED, counts or "Passed (count not recorded)", detail)
+    return Check(label, PASSED, counts or "Passed (count not recorded)", detail, "Command", command)
 
 
 def _coverage_checks(build: Build, root: Path, records: list[dict]) -> list[Check]:
@@ -205,7 +212,7 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
             return Check(label, status, headline, "Reviewer and model not recorded.", "Review", build.review)
         return _fallback(label, gate)
     if record.get("type") == "skip":
-        return Check(label, NOT_RUN, "Skipped", str(record.get("reason", "")))
+        return Check(label, NOT_RUN, "Not run", str(record.get("reason", "")))
     verdict: object = record.get("verdict")
     status: str = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
     headline: str = {PASSED: "Passed", NOTES: "Passed with notes", FAILED: "Blocked"}[status]
@@ -243,9 +250,9 @@ def _worktree_note(build: Build, root: Path, branch: str, live: list[dict], log:
     """(what happened to the branch's worktree, whether it is still on disk)."""
     for entry in live[1:]:
         if entry.get("branch") == branch and Path(entry["path"]).is_dir():
-            changes: str = _git(Path(entry["path"]), "status", "--porcelain") or ""
+            changes: str = _git(Path(entry["path"]), "status", "--porcelain", "--", *CODE_ONLY) or ""
             count: int = len(changes.splitlines())
-            return ("worktree still there" + (f", {count} uncommitted files" if count else "")), True
+            return ("worktree still there" + (f", {count} uncommitted file{'s' if count > 1 else ''}" if count else "")), True
     for entry in reversed(log):
         when = _time(entry.get("timestamp"))
         if entry.get("branch") != branch or (build.kickoff and when and when < build.kickoff):
@@ -283,7 +290,8 @@ def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], bra
             items.append(f"Read the notes and decide whether to accept them: {row.label}.")
     manual: Result | None = next((g for g in gates if g.id == "manual"), None)
     if manual and manual.state == OPEN:
-        items += [f"Check by hand: {clean(e.text.partition(': ')[2]).removeprefix('Manual verification: ')}" for e in manual.evidence if e.state == OPEN and e.line is not None]
+        unticked: list[str] = [clean(e.text.partition(': ')[2]) for e in manual.evidence if e.state == OPEN and e.line is not None]
+        items += [f"Check by hand: {text.removeprefix('Manual verification: ')}" for text in unticked]
     items += [f"Unfinished task: {clean(t.text)}" for t in other if split_skip(t.text)[1] is None]
     items += [f"{r.name} is malformed and was not fully read: {r.note}" for r in build.records if r.status == "malformed"]
     missing: list[str] = [row.label for row in rows if row.status in (UNRECORDED, NOT_RUN)]

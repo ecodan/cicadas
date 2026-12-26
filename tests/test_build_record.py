@@ -148,7 +148,7 @@ class TestWorktrees(RecordCase):
         target: Path = self.root.parent / f"{self.root.name}-wt"
         create_worktree(self.root, "feat/a", target)
         (target / "new.txt").write_text("x")
-        self.assertEqual(self.note(), "worktree still there, 1 uncommitted files")
+        self.assertEqual(self.note(), "worktree still there, 1 uncommitted file")
         remove_worktree(self.root, target, force=True)
         self.assertEqual(self.note(), "worktree removed")
         create_worktree(self.root, "feat/a", target)
@@ -164,6 +164,12 @@ class TestSpecText(RecordCase):
         view = self.view()
         self.assertEqual(view.description, "People need exports.")
         self.assertEqual(view.flow, ["Open a list", "Choose export"])
+
+    def test_source_line_is_skipped_and_named_section_preferred(self):
+        (self.folder / "requirements.md").write_text("# T\n\nSource: a list.\n\n## Problem\nHard.\n\n## Goal\nOne page.\n")
+        (self.folder / "ux.md").write_text("## User flow\n1. Run `report {name}`. Then wait.\n")
+        view = self.view()
+        self.assertEqual((view.description, view.flow), ("One page.", ["Run report {name}."]))
 
     def test_template_placeholders_are_not_content(self):
         (self.folder / "ux.md").write_text("## User flow\n1. {what the user does first}\n")

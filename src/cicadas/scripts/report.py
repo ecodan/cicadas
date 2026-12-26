@@ -59,9 +59,7 @@ section.verdict { border-left: .4rem solid var(--warn); }
 section.verdict.ok { border-left-color: var(--good); }
 a { color: var(--link); }
 .dim { color: var(--dim); font-size: .9rem; }
-ol.flow { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
-ol.flow li { border: 1px solid var(--line); border-radius: .4rem; padding: .3rem .6rem; max-width: 14rem; }
-ol.flow li + li::before { content: "→ "; color: var(--dim); }
+ol.flow li { margin: .15rem 0; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border-top: 1px solid var(--line); text-align: left; vertical-align: top; padding: .45rem .5rem; }
 th { overflow-wrap: normal; font-size: .95rem; }
@@ -139,7 +137,7 @@ def _map(view: View, kind: str) -> str:
         '<text x="10" y="18">default branch</text>',
         f'<text x="710" y="18" text-anchor="end">{"merged" if base.merged else "not merged yet"}</text>',
         f'<text x="100" y="68">{esc(base.name)}</text>',
-        f'<text class="dim" x="710" y="100" text-anchor="end">{esc(base.worktree)}</text>',
+        f'<text class="dim" x="710" y="68" text-anchor="end">{esc(base.worktree)}</text>',
     ]
     for index, branch in enumerate(view.branches):
         y: int = 130 + 55 * index
