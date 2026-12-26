@@ -33,3 +33,4 @@
 {"timestamp":"2026-12-26T21:53:27.482328+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"document":"technical-brief.md","amendment":"A2","effect":"tightens"}}
 {"timestamp":"2026-12-26T21:53:27.653714+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"document":"technical-brief.md","amendment":"A3","effect":"tightens"}}
 {"timestamp":"2026-12-26T21:53:27.831451+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"document":"tech-design.md","amendment":"A3","effect":"tightens"}}
+{"timestamp":"2026-12-26T21:59:00.053886+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"document":"tech-design.md","amendment":"A4","effect":"loosens"}}

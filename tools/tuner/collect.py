@@ -103,12 +103,14 @@ def repeated_in(docs: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def spellings(project: Path) -> set[str]:
-    """The ways a transcript may write a project's path."""
-    full: str = str(project)
-    out: set[str] = {full, full.removeprefix("/private")}
+    """The ways a transcript may write the path of a project or of one of its worktrees."""
+    listed: str = git(project, "worktree", "list", "--porcelain") or ""
     home: str = str(Path.home())
-    if full.startswith(home + "/"):
-        out.add("~" + full[len(home) :])
+    out: set[str] = set()
+    for full in {str(project), *re.findall(r"^worktree (.+)$", listed, flags=re.M)}:
+        out |= {full, full.removeprefix("/private")}
+        if full.startswith(home + "/"):
+            out.add("~" + full[len(home) :])
     return out
 
 

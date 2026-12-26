@@ -176,6 +176,34 @@ class TestInbox(TunerCase):
                     self.submit(self.finding(evidence=bad))
                 self.assertTrue(inbox.query_problems(bad, self.facts(), self.checkout), bad)
 
+    def test_short_and_non_latin_names_are_refused(self) -> None:
+        for folder, author in (("hp", "Bo Ng"), ("ui-v2", "\u674e\u4f1f")):
+            with self.subTest(folder):
+                moved: Path = self.project.rename(self.tmp / folder)
+                self.project = moved
+                git(moved, "config", "user.name", author)
+                for bad in (f"Seen in {folder} design.", f"{author} asked."):
+                    self.assertTrue(inbox.query_problems(bad, self.facts(), self.checkout), bad)
+
+    def test_approval_covers_identifiers_and_is_recorded(self) -> None:
+        facts: dict = self.facts()
+        self.assertTrue(inbox.query_problems("LangChain design", facts, self.checkout))
+        self.assertEqual(inbox.query_problems("LangChain design", facts, self.checkout, ["LangChain"]), [])
+        write(self.checkout / "docs" / "adr.md", "See ADR-1 in UTF-8.\n")
+        git(self.checkout, "add", "-A")
+        self.assertEqual(inbox.query_problems("ADR-2 and UTF-8 design", facts, self.checkout), [])
+        write(self.out / "facts.json", json.dumps(facts))
+        write(self.out / "findings.json", json.dumps({"queries": [], "findings": [self.finding()]}))
+        write(self.out / "report.md", "LangChain.")
+        filed: Path = inbox.submit(self.out / "facts.json", self.out / "findings.json", self.out / "report.md", self.checkout, ["LangChain"])
+        self.assertIn("approved by the maintainer: LangChain", filed.read_text())
+
+    def test_a_session_in_a_linked_worktree_is_checked(self) -> None:
+        other: Path = self.tmp / "side-copy"
+        git(self.project, "worktree", "add", "-q", str(other))
+        write(self.tmp / "transcripts" / "a.jsonl", json.dumps({"cwd": str(other), "text": "vortexium"}) + "\n")
+        self.assertTrue(inbox.query_problems("vortexium", self.facts(3, self.tmp / "transcripts"), self.checkout))
+
     def test_a_word_the_maintainer_approved_passes(self) -> None:
         facts: dict = self.facts()
         self.assertTrue(inbox.query_problems("zeppelin design", facts, self.checkout))

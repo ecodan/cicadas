@@ -98,7 +98,11 @@ Type hints, imports at the top, `[OK]`/`[ERR]` lines, `unittest` on real tempora
 ## Security & Performance
 
 ### Security
+<!-- amended: A4 -->
 "Cicadas's own text" means git-tracked files under `src/cicadas/`.
+<!-- /amended: A4 -->
+> Amended: see [A4](#a4)
+
 - **Names:** project folder, git identity, remote, build and branch names are refused. The only exemption is a name that is itself a Cicadas command or document name, and project folder, identity and remote names are exempt only when the project is the Cicadas checkout. History authors are refused at level 2 and up.
 - **Identifiers** (snake, camel, dotted) and relative paths must exist in Cicadas's own text or checkout. Absolute paths, emails, inline code and fences are always refused.
 <!-- amended: A3 -->
@@ -159,5 +163,16 @@ Records are read once; transcripts are streamed line by line.
 - By: builder agent (claude-sonnet-5-6)
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: tightens
+- Replaces: none
+
+<a id="a4"></a>
+### A4
+- Changes: Public docs count as own text
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e6fbaaa
+- Now: "Cicadas's own text" means git-tracked files under `src/cicadas/`, `tools/tuner/`, `docs/` and `README.md`, all of them public.
+- Why: Those files are already public, and without their vocabulary ordinary English is refused. Written after the code.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: loosens
 - Replaces: none
 <!-- amendments:end -->

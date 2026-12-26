@@ -98,7 +98,7 @@ def private_names(projects: list[Path], level: int, checkout: Path) -> set[str]:
         work |= set(data.get("initiatives", {}))
         work |= {part for branch in data.get("branches", {}) for part in (branch, branch.split("/", 1)[-1])}
     public: set[str] = {"github.com", "gitlab.com", "bitbucket.org", "origin", "upstream"}
-    return {n for n in identity - public if len(n) > 2} | {n for n in work - vocabulary(checkout) if len(n) > 2}
+    return {n for n in identity - public if len(n) > 1} | {n for n in work - vocabulary(checkout) if len(n) > 2}
 
 
 def shingles(text: str) -> set[str]:
@@ -114,7 +114,10 @@ def material(projects: list[Path], level: int, transcripts: Path | None) -> list
         out += [read(path, not_read) for path in record_files(project)]
         out += [str(path.relative_to(project)) for path in record_files(project)]
         if level >= 2 and git(project, "rev-parse", "--git-dir") is not None:
-            out.append(git(project, "log", "--all", "--format=%B") or "")
+            log: str | None = git(project, "log", "--all", "--format=%B")
+            if log is None:
+                not_read.append(f"{project}: git history")
+            out.append(log or "")
             if git(project, "remote"):
                 pulls: list[dict] | None = pull_requests(project, not_read)
                 for pull in pulls or []:
@@ -126,7 +129,7 @@ def material(projects: list[Path], level: int, transcripts: Path | None) -> list
             raise Refused("no transcript mentions these projects, so their text cannot be checked; use a lower level")
         out += [s for _, text in matched for s in _transcript_strings(text)]
     if not_read:
-        raise Refused("cannot check against records that cannot be read: " + "; ".join(not_read))
+        raise Refused("cannot check against records that cannot be read (a lower level may avoid them): " + "; ".join(not_read))
     return out
 
 
@@ -152,10 +155,12 @@ def _transcript_strings(text: str) -> list[str]:
     return out
 
 
-def text_problems(text: str, names: set[str], own: str, checkout: Path) -> list[str]:
+def text_problems(text: str, names: set[str], own: str, checkout: Path, allowed: set[str]) -> list[str]:
     found: list[str] = [f"private name '{n}'" for n in sorted(names) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I)]
     found += [f"email address '{m}'" for m in EMAIL.findall(text)]
-    found += [f"ticket number '{m}'" for m in TICKET.findall(text)]
+    for ticket in TICKET.findall(text):  # ADR-2 and UTF-8 look like tickets; a prefix Cicadas uses is not one
+        if ticket.lower() not in allowed and ticket.rsplit("-", 1)[0] + "-" not in own:
+            found.append(f"ticket number '{ticket}'")
     if "`" in text or "~~~" in text:
         found.append("inline code or a code fence")
     bare: str = EMAIL.sub(" ", URL.sub(" ", text))
@@ -164,7 +169,7 @@ def text_problems(text: str, names: set[str], own: str, checkout: Path) -> list[
         looks_like_path: bool = "." in match.rsplit("/", 1)[-1].rstrip(".") or match.count("/") > 1
         if looks_like_path and match.rstrip(".") not in own and not (checkout / match.rstrip(".")).exists():
             found.append(f"path '{match}'")
-    found += [f"identifier '{m}' is not in Cicadas" for m in IDENTIFIER.findall(bare) if m not in own]
+    found += [f"identifier '{m}' is not in Cicadas" for m in IDENTIFIER.findall(bare) if m not in own and m.lower() not in allowed]
     return found
 
 
@@ -187,7 +192,10 @@ class Gate:
         self.own: str = own_text(checkout)
         own_words: set[str] = words_of(self.own)
         allowed: set[str] = words_of(" ".join(allow))
-        self.names: set[str] = {n for n in private_names(projects, level, checkout) if not words_of(n) <= allowed}
+        self.allowed: set[str] = {a.lower() for a in allow}
+        self.names: set[str] = {
+            n for n in private_names(projects, level, checkout) if n.lower() not in self.allowed and not (words_of(n) and words_of(n) <= allowed)
+        }
         texts: list[str] = material(projects, level, transcripts)
         self.copied: set[str] = shingles("\n".join(texts)) - shingles(self.own)
         outside: list[Path] = [p for p in projects if not is_checkout(p, checkout)]
@@ -196,7 +204,7 @@ class Gate:
         self.words: set[str] = words_of("\n".join(theirs)) - own_words - allowed
 
     def problems(self, text: str) -> list[str]:
-        found: list[str] = text_problems(text, self.names, self.own, self.checkout)
+        found: list[str] = text_problems(text, self.names, self.own, self.checkout, self.allowed)
         private: list[str] = sorted(words_of(text) & self.words)
         if private:
             found.append(f"words from the project that Cicadas never uses: {', '.join(private)}")
@@ -264,6 +272,7 @@ def submit(facts_file: Path, findings_file: Path, report_file: Path, checkout: P
         f"# Cicadas tuner, {now:%Y-%m-%d}",
         "",
         f"Record level {level}, {len(projects)} project(s).",
+        *([f"Words approved by the maintainer: {', '.join(allow)}"] if allow else []),
         "",
         report.strip(),
         "",
