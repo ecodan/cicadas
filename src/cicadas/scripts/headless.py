@@ -12,6 +12,7 @@ from typing import Callable
 import headless_driver as drv
 import headless_policy as pol
 import headless_review as rev
+import headless_workspace as hw
 from headless_common import EXIT_OK, HeadlessError, report, report_error
 from headless_config import LOG_FORMAT, ConfigError, check_name, write_presets
 from run_state import RunStateError
@@ -95,7 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if hasattr(args, "name"):
             check_name(args.name)
-        return HANDLERS[args.sub](args)
+        with hw.entered(args):
+            return HANDLERS[args.sub](args)
     except (HeadlessError, ConfigError, RunStateError) as e:
         return report_error(args, e)
     except Exception as e:  # last resort: fail closed, never exit 0

@@ -32,6 +32,24 @@
       "owner": "unknown",
       "created_at": "2026-12-26T06:04:44.287481+00:00",
       "initiative": "run-isolation"
+    },
+    "feat/headless-workspace": {
+      "intent": "Commit-enabled headless runs work in their own linked worktree",
+      "modules": [
+        "src/cicadas/scripts/headless_config.py",
+        "evals/headless/tools/run_scenario.py",
+        "src/cicadas/scripts/headless_workspace.py",
+        "src/cicadas/scripts/headless_driver.py",
+        "src/cicadas/scripts/headless.py",
+        "src/cicadas/scripts/review_policy.py",
+        "src/cicadas/scripts/headless_review.py",
+        "src/cicadas/headless/HEADLESS.md",
+        "src/cicadas/scripts/headless_common.py",
+        "evals/headless/tools/run_decide.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:10:11.903276+00:00",
+      "initiative": "run-isolation"
     }
   }
 }

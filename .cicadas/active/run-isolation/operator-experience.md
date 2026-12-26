@@ -45,12 +45,12 @@ next_section: "Operator Goals and Constraints"
 
 | Surface | Input | Output | Failure |
 |---------|-------|--------|---------|
-| `headless start` | Name; presets in the current checkout | Adds `workspace` (absolute path). Prints the base used, and that the original draft folder is now an unused copy | `no_base`, `branch_exists` or `git_failed`, exit 1. Invalid presets fail before anything is created |
+| `headless start` | Name; presets in the current checkout | Adds `workspace` (absolute path). Prints the base used, and that the original draft folder is now an unused copy | `no_base`, `branch_exists`, `name_in_use` or `git_failed`, exit 1. Invalid presets fail before anything is created |
 | Other `headless` commands | Name; run from any checkout | Same payload plus `workspace`; paths into the workspace are absolute | `wrong_branch`, exit 1, if an unfinished run's workspace is on another branch |
 | `status` | None | `Worktrees` section covers every linked worktree | A worktree git cannot read shows `[unknown]`; the command still succeeds |
 | `cleanup-worktree` (no names) | Optional `--yes`, as today | One `[STALE]` line per flagged worktree with reasons and `removable` or `blocked: ...` | An invalid `worktree_stale_days` prints `[WARN]` and uses 14 |
 | `cleanup-worktree NAME` / `--initiative` | As today | As today; also finds feature branches from owner records and notes ignored files in the dry run | Existing `[SKIP]` lines, plus one when run from the worktree being removed. If git keeps the branch, `[WARN]` with the next step, exit 1 |
-| `headless decide` | As today | As today; overlap covers every worktree | An unreadable or missing worktree registry escalates, exit 10, with the path and the fix |
+| `headless decide` | As today | As today; overlap covers every worktree | An unreadable or missing worktree registry escalates, exit 10, with the path and the fix. The fix helps later runs; this one still needs an approver |
 | `archive` | As today | Lists the remaining worktrees and one cleanup command | Unchanged |
 | `branch` | As today | Unchanged. If the initiative is only known in a workspace, prints where to run it to use the partition plan | In that case, stops before the checkout if `registry.json` here is modified, untracked or ignored |
 | `.cicadas/config.json` | `worktree_stale_days`: whole number, 1 or more | Default 14 | See `cleanup-worktree` |
@@ -87,6 +87,8 @@ next_section: "Operator Goals and Constraints"
 | **Stale, safe** | Flagged, no blockers | `[STALE] merged, archived: /path (feat/a, owner: a) removable` |
 | **Stale, blocked** | Flagged, has blockers | `[STALE] inactive 20d: /path (feat/b, owner: b) blocked: not merged into initiative/b` |
 | **New** | No commits of its own | `[no commits yet]` in place of `[merged]` |
+| **Merge unknown** | No ref for the default branch | `[merge unknown]` in place of `[merged]`; removal is blocked |
+| **Skipped in overlap** | A branch registered only elsewhere is not found locally or on origin | `decide` warning `module_overlap`: `skipped feat/x (registered in /path): ...` |
 | **Ignored files** | Dry run of a named branch | `[NOTE] ignored files would be deleted too: .env, .venv/, data/` |
 | **Branch kept** | Merged on origin, local default behind | `[WARN] feat/a: worktree removed, branch kept; update your local master, then run git branch -d feat/a` |
 | **Stale, initiative done** | Initiative merged, this branch not | `[STALE] initiative merged: /path (feat/c, owner: a) blocked: feat/c is not merged into initiative/a` |

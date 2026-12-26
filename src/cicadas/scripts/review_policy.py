@@ -82,6 +82,8 @@ class Facts:
     build_dependencies: tuple[str, ...] = ()
     build_type: str = "initiative"
     doc_profile: str | None = None  # which document profile (product|technical|mixed); distinct from the policy file's `profile`
+    unreadable_worktrees: tuple[str, ...] = ()  # worktrees whose active work cannot be seen
+    skipped_entries: tuple[str, ...] = ()  # registered work left out of the overlap check
 
 
 # --- policy ----------------------------------------------------------------------------
@@ -336,8 +338,14 @@ def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_da
             r["too_many_assumptions"] = Reason("too_many_assumptions", f"{facts.assumptions} assumptions > {th['max_assumptions']}")
         if facts.partitions > th["max_partitions"] or facts.task_count > th["max_tasks"]:
             r["too_large"] = Reason("too_large", f"{facts.partitions} partitions, {facts.task_count} tasks exceed limits")
-    if facts.overlaps:
-        r["module_overlap"] = Reason("module_overlap", "overlaps modules of other work: " + ", ".join(facts.overlaps))
+    if facts.overlaps or facts.unreadable_worktrees:
+        parts: list[str] = ["overlaps modules of other work: " + ", ".join(facts.overlaps)] if facts.overlaps else []
+        if facts.unreadable_worktrees:
+            parts.append("active work cannot be checked: " + "; ".join(facts.unreadable_worktrees)
+                         + ". The fix helps later runs; this run still needs an approver")
+        r["module_overlap"] = Reason("module_overlap", ". ".join(parts))
+    if facts.skipped_entries:
+        warn["module_overlap"] = Reason("module_overlap", "skipped " + "; ".join(facts.skipped_entries), "soft")
     if facts.source_changed:
         r["source_changed"] = Reason("source_changed", "requirements source changed after start")
     if run_data.get("escalated_once"):
