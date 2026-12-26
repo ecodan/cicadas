@@ -1,5 +1,10 @@
 {
-  "approval": null,
+  "approval": {
+    "at": "2026-12-26T21:39:00Z",
+    "by": "separate-reviewer",
+    "hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+    "path": "human"
+  },
   "build_type": "initiative",
   "commit": true,
   "decision": {
@@ -63,6 +68,12 @@
       "at": "2026-12-26T21:38:55Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-26T21:39:00Z",
+      "by": "separate-reviewer",
+      "event": "approve",
+      "phase": "approved"
     }
   ],
   "initiative_profile": "technical",
@@ -74,7 +85,7 @@
   "max_check_attempts": 3,
   "name": "tuning-skill",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "approved",
   "plan": [
     "intake",
     "draft:technical-brief.md",

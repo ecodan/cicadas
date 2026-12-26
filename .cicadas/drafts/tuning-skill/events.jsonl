@@ -22,3 +22,4 @@
 {"timestamp":"2026-12-26T21:37:07.610444+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"revise","ok":true}}
 {"timestamp":"2026-12-26T21:37:07.618979+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-26T21:38:55.184535+00:00","type":"headless.escalated","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"reasons":["previously_escalated"]}}
+{"timestamp":"2026-12-26T21:38:55.303522+00:00","type":"headless.decided","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"decision":"escalate","reasons":["previously_escalated"],"warnings":["too_many_assumptions"]}}
