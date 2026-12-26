@@ -355,6 +355,16 @@
       "modules": [
         "src/cicadas/scripts"
       ]
+    },
+    {
+      "timestamp": "2026-12-26T06:10:07.779819+00:00",
+      "branch": "feat/worktree-report",
+      "summary": "Worktree report with owners and stale reasons in status and cleanup-worktree; leftovers after archive",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts",
+        "src/cicadas/SKILL.md"
+      ]
     }
   ]
 }
