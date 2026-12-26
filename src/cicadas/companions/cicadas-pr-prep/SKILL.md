@@ -13,6 +13,10 @@ One script does what can be observed. You do what needs judgment. Below, `pr_pre
 
 Every command accepts `--json` and `--base REF`. Exit codes: 0 good, 1 bad, 2 could not evaluate. Run the commands one at a time. The evidence is in `.pr-prep/{branch}/`, which git ignores.
 
+## Results you already have
+
+On a Cicadas branch, test, coverage, QA and code review results saved with `cicadas record` are read automatically while the code is unchanged since they were saved. Do not run or judge them again; run `verdict` and see what is still missing.
+
 ## Steps
 
 ### 1. Check the branch
@@ -76,14 +80,15 @@ Run `pr_prep.py verdict`. It checks the branch again and prints the verdict, wha
 
 ### 6. Write the description
 
-Write `.pr-prep/{branch}/description.md`. The repository's own template wins. Look in `.github/`, `.gitlab/`, `docs/`, the root, `CONTRIBUTING.md` and the agent instructions. Without one, use:
+Write `.pr-prep/{branch}/description.md`. The repository's own template wins. Look in `.github/`, `.gitlab/`, `docs/`, the root, `CONTRIBUTING.md` and the agent instructions. Without one, write to the size `verdict` printed. Do not add sections a smaller size does not have.
 
-1. **What changes for users**, in one or two sentences.
-2. **What was built**, by behavior, not file by file.
-3. **Out of scope**, when a reader might expect it.
-4. **Riskiest places**: where, why, and what breaks if it is wrong.
-5. **How to try it**: commands that work.
-6. **Evidence**: the content of `evidence.md`.
+| Size | When | Sections |
+|---|---|---|
+| small | up to 80 changed lines and 6 files | **What changes for users** (one or two sentences), **Checks** (the lines from `evidence.md`) |
+| medium | up to 500 lines and 20 files | add **What was built** (by behavior) and **Riskiest places** (where, why, what breaks) |
+| large | anything bigger | add **Out of scope** and **How to try it** (commands that work); offer the reviewer page |
+
+A change to dependencies, CI, migrations, authentication or secrets is treated one size up. `verdict --size` overrides the choice.
 
 Use plain sentences. No praise, no retelling of the diff. Say what is not done. Check that quoted text holds no secrets.
 

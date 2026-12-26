@@ -43,6 +43,15 @@ SCHEMA: int = 1
 FOLDER: str = ".pr-prep"
 TAIL_LINES: int = 40
 TRIVIAL_LINES: int = 20
+SIZES: tuple[str, ...] = ("small", "medium", "large")
+SMALL_LIMIT: tuple[int, int] = (80, 6)  # changed lines, changed files
+MEDIUM_LIMIT: tuple[int, int] = (500, 20)
+# A change here is read more closely however small it is.
+RISKY_RE: re.Pattern[str] = re.compile(
+    r"(^|/)(migrations?|auth\w*|security|secrets?|permissions?)(/|\.|_|$)|(^|/)(package\.json|pyproject\.toml|requirements[\w-]*\.txt|go\.mod|Cargo\.toml|Dockerfile)$|^\.github/",
+    re.IGNORECASE,
+)
+SKIP_RE: re.Pattern[str] = re.compile(r"\s*(?:—|–|--|-)\s*skipped:\s*(\S.*?)\s*$", re.IGNORECASE)
 DEFAULT_TIMEOUT: int = 1800
 STATUSES: tuple[str, ...] = ("pass", "fail", "not-run", "n/a")
 SPEC_FILES: tuple[str, ...] = ("tasks.md", "tweaklet.md", "buglet.md")
@@ -257,6 +266,21 @@ def added_lines(ctx: Context) -> dict[str, dict[int, str]]:
     return out
 
 
+def size_of(ctx: Context) -> tuple[str, str]:
+    """(size, why): how much a reader needs, from the lines, files and places changed."""
+    paths: list[str] = code_paths(git(ctx.root, "diff", "--name-only", "--no-ext-diff", "--no-renames", ctx.merge_base, "HEAD"))
+    lines: int = changed_line_count(ctx)
+    size: int = 0 if lines <= SMALL_LIMIT[0] and len(paths) <= SMALL_LIMIT[1] else 1
+    if lines > MEDIUM_LIMIT[0] or len(paths) > MEDIUM_LIMIT[1]:
+        size = 2
+    why: str = f"{lines} changed lines in {len(paths)} file{'' if len(paths) == 1 else 's'}"
+    risky: list[str] = [p for p in paths if RISKY_RE.search(p)]
+    if risky:
+        size = min(size + 1, 2)
+        why += f"; touches {short_list(risky, 3)}"
+    return SIZES[size], why
+
+
 def changed_line_count(ctx: Context) -> int:
     """Lines added plus lines removed outside .cicadas/."""
     total: int = 0
@@ -435,7 +459,13 @@ def task_findings(ctx: Context, specs: Path) -> list[Finding]:
         lines = lines if own is None else own
     for line in lines:
         m = TASK_RE.match(line)
-        if m and m.group(1) == " " and not m.group(2).startswith("Open PR"):
+        if not (m and m.group(1) == " " and not m.group(2).startswith("Open PR")):
+            continue
+        task: str = COMMENT_RE.sub("", m.group(2)).strip()
+        skipped = SKIP_RE.search(task)
+        if skipped:
+            out.append(Finding(NOTE, f"Skipped task: {task[: skipped.start()]} ({skipped.group(1)})"))
+        else:
             out.append(Finding(BLOCK, f"Unfinished task: {m.group(2).strip()}; finish it or correct {present[0]}"))
     return out
 
@@ -507,9 +537,77 @@ def review_age(ctx: Context, path: Path) -> Finding | None:
     return None
 
 
+def saved_record(ctx: Context, kind: str) -> dict[str, Any] | None:
+    """The latest thing `cicadas record` saved about a check, from the build's checks.jsonl."""
+    if ctx.spec_dir is None or not (ctx.spec_dir / "checks.jsonl").is_file():
+        return None
+    found: dict[str, Any] | None = None
+    for line in (ctx.spec_dir / "checks.jsonl").read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            item: Any = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(item, dict) and (item.get("type") == kind or (item.get("type") in ("review", "skip") and item.get("kind") == kind)):
+            found = item
+    return found
+
+
+def unchanged_since(ctx: Context, record: dict[str, Any]) -> bool:
+    """Whether the code outside .cicadas/ is what it was when the result was saved."""
+    commit: str = str(record.get("commit") or "")
+    if not re.fullmatch(r"[0-9a-f]{7,64}", commit) or record.get("dirty"):
+        return False
+    return run_git(ctx.root, "diff", "--quiet", commit, "HEAD", "--", ".", ":(exclude).cicadas").returncode == 0
+
+
+def saved_review(ctx: Context, record: dict[str, Any], level: str) -> list[Finding]:
+    if record.get("type") == "skip":
+        return [Finding(level, f"Code review was not run: {record.get('reason')}")]
+    out: list[Finding] = []
+    if not unchanged_since(ctx, record):
+        out.append(Finding(level, "The code review is older than the code; run it again"))
+    if record.get("verdict") == "block":
+        out.append(Finding(BLOCK, "The code review verdict is BLOCK; resolve its blocking findings and review again"))
+    elif record.get("verdict") == "notes":
+        out.append(Finding(NOTE, "The code review passed with notes; read its findings"))
+    if record.get("by") == "self":
+        out.append(Finding(NOTE, "Code review was a self-review by the author"))
+    return out
+
+
+def with_saved(ctx: Context, items: dict[str, Any]) -> dict[str, Any]:
+    """Fill in results already saved for this code, so nothing is run or judged twice."""
+    out: dict[str, Any] = dict(items)
+    tests: dict[str, Any] | None = saved_record(ctx, "tests")
+    if tests and tests.get("type") == "tests" and unchanged_since(ctx, tests):
+        passed: bool = tests.get("exit_code") == 0
+        out.setdefault(
+            "gate:tests",
+            {"status": "pass" if passed else "fail", "command": str(tests.get("command", "")), "source": "checks.jsonl", "reason": "",
+             "attribution": "" if passed else "unknown", **mark(ctx, False)},
+        )
+        coverage: Any = tests.get("coverage")
+        if isinstance(coverage, dict) and "coverage" not in out:
+            missed: dict[str, list[int]] = coverage.get("missed") or {}
+            total: int = int(coverage.get("new_lines") or 0)
+            out["coverage"] = {
+                "status": "pass", "total": total, "covered": total - sum(map(len, missed.values())), "uncovered": missed,
+                "not_measured": coverage.get("unmeasured") or [], **mark(ctx, False),
+            }
+    qa: dict[str, Any] | None = saved_record(ctx, "qa")
+    if qa and "qa" not in out and (qa.get("type") == "skip" or unchanged_since(ctx, qa)):
+        skipped: bool = qa.get("type") == "skip"
+        status: str = "not-run" if skipped else "pass" if qa.get("exit_code") == 0 else "fail"
+        out["qa"] = {"status": status, "evidence": str(qa.get("reason") if skipped else qa.get("command", "")), **mark(ctx, False)}
+    return out
+
+
 def review_findings(ctx: Context, specs: Path) -> list[Finding]:
     path: Path = specs / "review.md"
     level: str = BLOCK if ctx.branch.startswith(STRICT_REVIEW) else NOTE
+    record: dict[str, Any] | None = saved_record(ctx, "code")
+    if record:
+        return saved_review(ctx, record, level)
     if not path.is_file():
         return [Finding(level, f"No code review: {ctx.rel(path)} does not exist; run the code review")]
     text: str = path.read_text(encoding="utf-8", errors="replace")
@@ -975,22 +1073,24 @@ def open_pr_command(ctx: Context, title: str | None) -> str:
     return " ".join(parts)
 
 
-def cmd_verdict(ctx: Context, _: argparse.Namespace, say: Callable[[str], None]) -> tuple[int, dict[str, Any]]:
+def cmd_verdict(ctx: Context, args: argparse.Namespace, say: Callable[[str], None]) -> tuple[int, dict[str, Any]]:
     data: dict[str, Any] = load_evidence(ctx)
-    items: dict[str, Any] = data["items"]
+    items: dict[str, Any] = with_saved(ctx, data["items"])
     required: dict[str, str] = required_items(ctx)
+    size, why = (args.size, "set by hand") if args.size else size_of(ctx)
     findings: list[Finding] = run_check(ctx)[1] + judge_gates(ctx, items) + judge_recorded(ctx, required, items) + judge_coverage(ctx, items)
-    if not data.get("risks"):
+    if size != "small" and not data.get("risks"):
         findings.append(Finding(NOTE, "No risks were recorded; name the riskiest places for the reviewer"))
     if not data.get("title"):
         findings.append(Finding(NOTE, "No title was recorded; put one in the command below"))
     blockers: list[str] = [f.message for f in findings if f.level == BLOCK]
     notes: list[str] = [f.message for f in findings if f.level == NOTE]
     result: str = NOT_READY if blockers else READY_NOTES if notes else READY
-    verdict: dict[str, Any] = {"result": result, "head": ctx.head, "merge_base": ctx.merge_base, "blockers": blockers, "notes": notes}
+    verdict: dict[str, Any] = {"result": result, "head": ctx.head, "merge_base": ctx.merge_base, "blockers": blockers, "notes": notes, "size": size, "why": why}
     data = save_evidence(ctx, lambda d: d.update({"verdict": verdict}), keep_verdict=True)
-    (ctx.folder / "evidence.md").write_text(evidence_markdown(ctx, data, required), encoding="utf-8")
+    (ctx.folder / "evidence.md").write_text(evidence_markdown(ctx, {**data, "items": items}, required), encoding="utf-8")
     say(result)
+    say(f"Size: {size} ({why})")
     for text in blockers:
         say(f"[BLOCK] {text}")
     for text in notes:
@@ -1055,17 +1155,38 @@ def markdown_table(head: list[str], rows: list[list[str]]) -> str:
     return "\n".join([f"| {' | '.join(head)} |", f"|{' --- |' * len(head)}", *body])
 
 
+def summary_lines(ctx: Context, items: dict[str, Any], required: dict[str, str]) -> list[str]:
+    """One short line per thing a reader checks."""
+    out: list[str] = []
+    for name, result, *_ in gate_rows(ctx, items):
+        out.append(f"{name.capitalize()}: {result.lower().replace('not run', 'not run')}")
+    coverage: dict[str, Any] = items.get("coverage", {})
+    if coverage and not outdated(ctx, coverage) and coverage["status"] == "pass":
+        out.append(coverage_lines(ctx, items)[0].rstrip("."))
+    else:
+        out.append("Coverage: not measured")
+    for key, _, result, evidence in judged_rows(ctx, required, items):
+        if result not in ("MET", "N/A"):
+            out.append(f"{key}: {result.lower()} ({evidence})")
+    return [" ".join(html.escape(line, quote=False).split()) for line in out]
+
+
 def evidence_markdown(ctx: Context, data: dict[str, Any], required: dict[str, str]) -> str:
+    """What goes under Evidence in the description: a few lines, with tables folded away for bigger changes."""
     verdict: dict[str, Any] = data["verdict"]
     items: dict[str, Any] = data["items"]
-    gates: list[list[str]] = gate_rows(ctx, items)
     parts: list[str] = [f"**{verdict['result']}** at commit {ctx.head[:12]}, compared with {ctx.base}."]
     for title, texts in (("Blockers", verdict["blockers"]), ("Notes", verdict["notes"])):
         if texts:
             parts.append(f"**{title}**\n\n" + "\n".join(f"- {' '.join(html.escape(t, quote=False).split())}" for t in texts))
-    parts.append("**Gates**\n\n" + (markdown_table(GATE_HEAD, gates) if gates else "NOT RUN"))
-    parts.append("**Coverage**\n\n" + "\n".join(html.escape(t, quote=False) for t in coverage_lines(ctx, items)))
-    parts.append("**Judged by the agent**\n\n" + markdown_table(JUDGED_HEAD, judged_rows(ctx, required, items)))
+    parts.append("\n".join(f"- {line}" for line in summary_lines(ctx, items, required)))
+    if verdict.get("size") != "small":
+        gates: list[list[str]] = gate_rows(ctx, items)
+        tables: list[str] = [
+            markdown_table(GATE_HEAD, gates) if gates else "No gate was run.",
+            markdown_table(JUDGED_HEAD, judged_rows(ctx, required, items)),
+        ]
+        parts.append("<details><summary>Full evidence</summary>\n\n" + "\n\n".join(tables) + "\n\n</details>")
     return "\n\n".join(parts) + "\n"
 
 
@@ -1087,7 +1208,7 @@ def page_html(ctx: Context, data: dict[str, Any], required: dict[str, str], desc
     def bullets(texts: list[str], empty: str) -> str:
         return "<ul>" + "".join(f"<li>{esc(t)}</li>" for t in texts) + "</ul>" if texts else f"<p>{esc(empty)}</p>"
 
-    items: dict[str, Any] = data["items"]
+    items: dict[str, Any] = with_saved(ctx, data["items"])
     verdict: dict[str, Any] = data["verdict"]
     title: str = esc(data.get("title") or ctx.branch)
     risks: list[list[str]] = [[r["where"], r["why"], r["breaks"]] for r in data.get("risks", [])]
@@ -1191,7 +1312,9 @@ def build_parser() -> argparse.ArgumentParser:
     record = commands.add_parser("record", parents=[common], help="store title, risks and judged results")
     record.add_argument("--from", dest="source_file", type=Path, required=True, metavar="FILE", help="JSON file")
     record.set_defaults(func=cmd_record)
-    commands.add_parser("verdict", parents=[common], help="compute the verdict").set_defaults(func=cmd_verdict)
+    verdict = commands.add_parser("verdict", parents=[common], help="compute the verdict")
+    verdict.add_argument("--size", choices=SIZES, help="how much detail to write; worked out from the change by default")
+    verdict.set_defaults(func=cmd_verdict)
     commands.add_parser("page", parents=[common], help="write one HTML page for reviewers").set_defaults(func=cmd_page)
     return parser
 

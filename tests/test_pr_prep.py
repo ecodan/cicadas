@@ -865,7 +865,7 @@ class TestVerdict(PrepTest):
         expect("Coverage NOT RUN")
         self.prep("coverage", "--report", self.report(self.lcov(("app.py", {1: 1}))), code=0)
         self.record(risks=[])
-        expect("No risks")
+        self.assertIn("No risks", "\n".join(self.prep("verdict", "--size", "medium", code=0)["notes"]))
 
     def test_missing_evidence(self) -> None:
         shutil.rmtree(self.root / ".pr-prep")
@@ -873,7 +873,7 @@ class TestVerdict(PrepTest):
         self.assertEqual(result, "NOT READY")
         for needle in ("No gate was observed", "ac-1", "ac-2", "reflect", "docs"):
             self.assertIn(needle, blockers)
-        for needle in ("qa", "Coverage NOT RUN", "No risks", "No title"):
+        for needle in ("qa", "Coverage NOT RUN", "No title"):
             self.assertIn(needle, notes)
 
     def test_repository_without_gates(self) -> None:
@@ -903,6 +903,10 @@ class TestVerdict(PrepTest):
     def test_evidence_file_has_commands_but_no_output(self) -> None:
         self.gate("echo s3cret-output | cat")
         self.prep("verdict", code=0)
+        small = (self.root / ".pr-prep" / "feat-one" / "evidence.md").read_text()
+        self.assertNotIn("s3cret-output", small)
+        self.assertNotIn("<details>", small)
+        self.prep("verdict", "--size", "medium", code=0)
         text = (self.root / ".pr-prep" / "feat-one" / "evidence.md").read_text()
         self.assertIn("READY", text)
         self.assertIn("| `echo s3cret-output \\| cat` |", text)
@@ -917,6 +921,59 @@ class TestVerdict(PrepTest):
         out = self.prep("verdict", code=0)
         self.assertEqual(out["result"], "READY WITH NOTES")
         self.assertIn("no spec to check against", "\n".join(out["notes"]))
+
+
+class TestSizeAndSavedResults(PrepTest):
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("checkout", "-q", "-b", "fix/small")
+        self.folder: Path = self.cicadas_dir / "active" / "small"
+
+    def change(self, path: str = "app.py", lines: int = 3) -> None:
+        self.commit_file(path, "".join(f"x{i} = {i}\n" for i in range(lines)))
+        self.commit_file(".cicadas/active/small/buglet.md", "- [x] fix\n")
+
+    def save(self, *records: dict) -> None:
+        head: str = self.git("rev-parse", "HEAD")
+        self.commit_file(".cicadas/active/small/checks.jsonl", "".join(json.dumps({"commit": head, **r}) + "\n" for r in records))
+
+    def size(self) -> str:
+        self.prep("verdict", "--base", "main")
+        return json.loads((self.root / ".pr-prep" / "fix-small" / "evidence.json").read_text())["verdict"]["size"]
+
+    def test_size_grows_with_the_change_and_with_risk(self) -> None:
+        self.change()
+        self.assertEqual(self.size(), "small")
+        self.change("pyproject.toml")
+        self.assertEqual(self.size(), "medium")
+        self.change("big.py", 600)
+        self.assertEqual(self.size(), "large")
+
+    def test_skipped_task_is_a_note_not_a_blocker(self) -> None:
+        self.change()
+        self.commit_file(".cicadas/active/small/buglet.md", "- [ ] Security review — skipped: wording only <!-- id: 1 -->\n")
+        out = self.prep("check", "--base", "main")
+        self.assertIn("Skipped task: Security review (wording only)", self.levels(out, "note"))
+        self.assertNotIn("Security review", self.levels(out, "block"))
+
+    def test_saved_results_are_reused_until_the_code_changes(self) -> None:
+        self.change()
+        self.save(
+            {"type": "tests", "exit_code": 0, "command": "make test", "coverage": {"new_lines": 3, "missed": {}, "unmeasured": []}},
+            {"type": "review", "kind": "code", "verdict": "pass", "by": "self"},
+        )
+        _, blockers, notes = self.verdict_on_main()
+        self.assertNotIn("No gate was observed", blockers)
+        self.assertNotIn("No code review", notes)
+        self.assertIn("self-review", notes)
+        self.commit_file("app.py", "y = 1\n")
+        _, blockers, notes = self.verdict_on_main()
+        self.assertIn("No gate was observed", blockers)
+        self.assertIn("older than the code", notes)
+
+    def verdict_on_main(self) -> tuple[str, str, str]:
+        out = self.prep("verdict", "--base", "main")
+        return out["result"], "\n".join(out["blockers"]), "\n".join(out["notes"])
 
 
 class TestPage(PrepTest):
@@ -983,8 +1040,9 @@ class TestSkillFile(unittest.TestCase):
         self.assertRegex(self.text, r"(?i)only after a person (explicitly )?approves")
         self.assertRegex(self.text, r"(?i)squash.*run the code review again")
         script = SCRIPT.read_text()
-        for word in ("rebase", "filter-branch", '"reset"', '"push"', '"commit"', '"fetch"'):
+        for word in ("rebase", "filter-branch"):
             self.assertNotIn(word, script)
+        self.assertNotRegex(script, r'git\([^()]*"(reset|push|commit|fetch)"')
 
     def test_template_precedence_and_places(self) -> None:
         self.assertRegex(self.text, r"(?i)template (always )?wins")
