@@ -31,3 +31,15 @@
 {"timestamp":"2026-12-26T05:30:58.964931+00:00","type":"headless.step","initiative":"pr-prep-skill","branch":"","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-26T05:33:28.065389+00:00","type":"headless.decided","initiative":"pr-prep-skill","branch":"","data":{"decision":"auto_approve","reasons":[],"warnings":["too_many_assumptions"]}}
 {"timestamp":"2026-12-26T05:33:28.079395+00:00","type":"initiative.kicked_off","initiative":"pr-prep-skill","branch":"","data":{"intent":"PR prep skill"}}
+{"timestamp":"2026-12-26T05:34:10.743133+00:00","type":"branch.created","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"branch":"feat/pr-prep-companion","intent":"Add the cicadas-pr-prep companion skill: branch checks, gate evidence, changed-line coverage, verdict and reviewer page","modules":["tests/test_pr_prep.py","src/cicadas/companions/cicadas-pr-prep"]}}
+{"timestamp":"2026-12-26T05:49:04.213295+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"1","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:04.358575+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"2","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:04.509102+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"3","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:04.652567+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"4","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:04.801658+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"5","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:04.942248+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"6","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:05.095079+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"7","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:05.243284+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"8","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:05.414001+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"9","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:05.558287+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"10","summary":"done on feat/pr-prep-companion"}}
+{"timestamp":"2026-12-26T05:49:05.725646+00:00","type":"task.complete","initiative":"pr-prep-skill","branch":"feat/pr-prep-companion","data":{"task_id":"11","summary":"done on feat/pr-prep-companion"}}

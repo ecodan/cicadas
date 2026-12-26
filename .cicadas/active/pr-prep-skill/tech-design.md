@@ -64,7 +64,7 @@ next_section: "Overview & Context"
 | Category | Selection | Rationale |
 |----------|-----------|-----------|
 | **Language/Runtime** | Python 3.11+, standard library | Existing minimum; the source requires it |
-| **External tools** | `git` | Already required. `git merge-tree --write-tree` needs 2.38; older versions report the conflict check as NOT RUN |
+| **External tools** | `git` | Already required. `git merge-tree --write-tree` needs 2.38; on older versions the conflict check is NOT RUN, which is a note |
 | **Testing** | `unittest` on real repositories | Project convention |
 
 **New dependencies introduced:**
@@ -145,9 +145,13 @@ tests/
 
 ### ADR-7: Review age is judged by history, not clocks
 
-**Decision:** Find the first branch commit that introduced the current `review.md` content (`git log --find-object`). The review is stale if any later commit touches paths outside `.cicadas/`. If no branch commit introduced it, the review belongs to earlier work and is stale. An uncommitted review is already a hygiene blocker and is treated as current. When the review's heading names a different branch, `check` adds a note that it may cover only part of this work.
+**Decision:** Find the first branch commit `R` that introduced the current `review.md` content (`git log --find-object`). Look at the commits reachable from HEAD but not from `R` or from the base. The review is stale if one of them touches a path outside `.cicadas/`. A merge commit counts only when its result differs from the automatic merge (`git show --remerge-diff`, or files changed against every parent on git older than 2.35). If no branch commit introduced it, the review belongs to earlier work and is stale. An uncommitted review is already a hygiene blocker and is treated as current. When the review's heading names a different branch or none, `check` adds a note that it may cover only part of this work. When git ignores `review.md`, its age cannot be known and that is a note.
+
+So merging the base after the review does not age it, code changed while resolving a conflict does, and a partition merged after the review does.
 
 **Rationale:** Moving the file to `archive/` keeps its content, so archiving does not make an old review look new. Timestamps were rejected because rebases and checkouts change them.
+
+**Limit:** Squashing can put later code into the review's own commit, and then an old review looks current. Git keeps no trace of this, so `SKILL.md` requires a new code review after any rewrite.
 
 **Affects:** `check`.
 
@@ -162,20 +166,28 @@ tests/
 ```json
 {
   "schema": 1,
-  "branch": "feat/x", "base": "origin/initiative/y", "merge_base": "<sha>",
+  "branch": "feat/x", "base": "origin/initiative/y", "merge_base": "<sha>", "explicit_base": null,
   "title": "...", "risks": [{"where": "path:line", "why": "...", "breaks": "..."}],
   "items": {
-    "gate:tests": {"status": "fail", "head": "<sha>", "dirty": false, "source": "CLAUDE.md",
-                   "command": "...", "exit": 1, "attribution": "introduced", "log": "gate-tests.log"},
-    "ac-1": {"status": "pass", "head": "<sha>", "dirty": false, "text": "...", "evidence": "..."}
+    "gate:tests": {"status": "fail", "source": "CLAUDE.md", "command": "...", "exit": 1, "log": "gate-tests.log",
+                   "attribution": "fails-at-base", "accepted": "why it is the same failure"},
+    "gate:slow": {"status": "not-run", "timed_out": true, "exit": null, "reason": "timed out after 1800 seconds"},
+    "gate:e2e": {"status": "not-run", "source": "package.json", "reason": "needs a device"},
+    "gates": {"status": "n/a", "text": "...", "evidence": "the project has no checks"},
+    "coverage": {"status": "pass", "report": "lcov.info", "covered": 41, "total": 45,
+                 "uncovered": {"src/a.py": [12, 13]}, "not_measured": ["src/b.py"]},
+    "ac-1": {"status": "pass", "text": "...", "evidence": "..."}
   },
-  "verdict": {"result": "NOT READY", "head": "<sha>", "blockers": [], "notes": []}
+  "verdict": {"result": "NOT READY", "head": "<sha>", "merge_base": "<sha>", "blockers": [], "notes": []}
 }
 ```
 
 **Key field decisions:**
 - `status` is `pass`, `fail`, `not-run` or `n/a`. `n/a` and `not-run` need a reason.
-- `head` and `dirty` are taken when the item is stored. If `head` differs from HEAD or `dirty` is true, the item no longer counts and `verdict` lists it as needing a new run.
+- Every item also has `head`, `merge_base` and `dirty`, left out above. If `head` or `merge_base` is not the current one or `dirty` is true, the item no longer counts and `verdict` lists it as needing a new run. For a gate, `dirty` covers the time before and after the run.
+- A coverage item that is `not-run` has a `reason` and no numbers.
+- `title` and `risks` are not tied to a commit; they are text, not evidence.
+- Storing anything removes `verdict`, so a verdict always describes the evidence beside it.
 
 ### Modified Models
 
@@ -197,8 +209,10 @@ None. Old installs are recognised by their existing stamp.
 Syntax, output and exit codes are in `operator-experience.md`. Behavior:
 
 **`check`** (read-only)
-- **Base:** `--base`; else `initiative/{name}` for a `feat/` branch in `registry.json`; else the default branch. The `origin/` version is used when it exists, because that is what the PR targets.
+- **Base:** `--base`; else `initiative/{name}` for a `feat/` branch in `registry.json`; else the default branch. For the last two, the `origin/` version is used when it exists, because that is what the PR targets. An explicit `--base` is used exactly as given and remembered in `evidence.json`; that is the only thing `check` ever writes. Every command accepts it.
+- **Target:** the base as a branch name without `origin/`. `verdict` prints it as `open-pr --base`. A base that is not a branch has no target: the command then has no `--base`, and a note says so. If the target is the current branch, the script exits 2.
 - **Commits** are `merge_base..HEAD` without merges.
+- **Archive names** are `YYYYMMDD-HHMMSS-name` or `YYYYMMDDHHMMSS-name`; both occur and both are read.
 
 | Finding | How | Level |
 |---------|-----|-------|
@@ -207,10 +221,14 @@ Syntax, output and exit codes are in `operator-experience.md`. Behavior:
 | Already in base | `git cherry` marks it `-` | note |
 | Also on another initiative's branch | Contained in a registered branch of a different initiative | note |
 | Conflict with base | `git merge-tree --write-tree` | block |
-| Uncommitted files | `git status --porcelain` | block |
+| Conflict check could not run | git older than 2.38, and the base has moved since the branch started | note |
+| Local base ahead of `origin/` | `git rev-list --count`; its commits would count as this branch's | note |
+| Base is not a branch | No local or `origin/` branch of that name | note |
+| No commits | HEAD is the merge base | block |
+| Uncommitted files | `git status --porcelain`, without untracked `.DS_Store` and the root `context.md` that `branch.py` writes (recognised by its first line) | block |
 | Conflict markers | Added lines starting `<<<<<<< ` or `>>>>>>> ` | block |
 
-- **Cicadas:** the initiative comes from the registry, else from the branch name when `active/{name}` or `archive/*-{name}` exists. On `feat/`, only that partition's tasks and criteria count; on `initiative/`, all of them. Task lines starting `Open PR` are ignored. Specs are `tasks.md`, or `tweaklet.md` / `buglet.md`. Criteria come from `#### Acceptance Criteria` in `approach.md`; if there are none, the single criterion is that the stated intent is met.
+- **Cicadas:** the initiative comes from the registry, else from the branch name when `active/{name}` or `archive/*-{name}` exists. A folder without a spec file is used only if there is no other, because events can recreate `active/{name}` after archiving. Specs that cannot be found block; specs without a task list are a note. On `feat/`, only that partition's tasks and criteria count (all tasks, with a note, when no heading names the branch); on `initiative/`, all of them. Task lines starting `Open PR` are ignored. Specs are `tasks.md`, or `tweaklet.md` / `buglet.md`. Criteria come from `#### Acceptance Criteria` in `approach.md`; if there are none, the single criterion is that the stated intent is met.
 - **Required ids:** `ac-N`, `reflect`, `docs`, `qa`. Without an initiative: `docs` and `qa`.
 
 **`gate`** runs the command through the shell at the repository root and saves the full log. On failure it adds a detached temporary worktree at the merge base, runs `--setup` if given, runs the command there, and removes the worktree in a `finally` block.
@@ -221,25 +239,26 @@ Syntax, output and exit codes are in `operator-experience.md`. Behavior:
 | Fails | `fails-at-base` |
 | Setup fails, times out, or exit 126/127 | `unknown` |
 
-A timeout in the branch run is `not-run`. For `fails-at-base`, `record` may add `gate:NAME` with status `n/a` and evidence that the failure is the same; it is refused for the other two.
+`--source` must be an existing file. A timeout in the branch run is `not-run` with `timed_out`, and it blocks: a hang may come from this branch. `--not-run` is refused when the same gate already failed or timed out on this commit, unless the command was not found (exit 126/127). For `fails-at-base`, `record` may add `gate:NAME` with status `n/a` and evidence that the failure is the same; it is refused for the other two.
 
-**`coverage`** intersects the report with added lines from `git diff --unified=0 merge_base HEAD`. Report paths are matched as repository-relative, then through Cobertura `<source>`, then by a unique path suffix. A report older than the HEAD commit, or one that matches no changed file, is `not-run`. Changed files missing from the report are listed as not measured.
+**`coverage`** intersects the report with added lines from `git diff --unified=0 merge_base HEAD`. Report paths are matched through Cobertura `<source>`, then as repository-relative, then by a unique path suffix. The source comes first because a file of the same name may exist at the root. A report older than the HEAD commit, or one that matches no changed file, is `not-run`. Changed files missing from the report are listed as not measured, except documentation and data files (by suffix), which no coverage tool measures.
 
-**`record --from FILE`** takes `{"title", "risks", "items": {id: {"status", "evidence"}}}`. The file is checked completely before anything is stored.
+**`record --from FILE`** takes `{"title", "risks", "items": {id: {"status", "evidence"}}}`. The file is checked completely before anything is stored. `gates` accepts only `n/a`. `reflect` accepts no `n/a`, since it always applies when there are specs.
 
 **`verdict`** repeats `check`, then applies:
 
 | Blocks | Notes |
 |--------|-------|
 | Any `check` blocker | Any `check` note |
-| Unfinished task in scope; a gate result from another commit or a dirty tree | Gate `not-run` with a reason, or accepted as pre-existing |
+| Unfinished task in scope; a gate result from another commit, another base or a dirty tree | Gate `not-run` with a reason, or accepted as pre-existing |
+| Gate timed out | `gates` recorded `n/a` |
 | Gate `introduced`, `unknown`, or `fails-at-base` without a record | Coverage absent, uncovered lines, files not measured |
 | No gate observed, unless `gates` is recorded `n/a` | QA missing, failed or `n/a` |
 | `ac-N`, `reflect` or `docs` failed, absent or `not-run` | `docs` or `ac-N` recorded `n/a` |
 | Review BLOCK; review missing or stale on `feat/` and `initiative/` | PASS WITH NOTES; review names another branch; review missing or stale on other branches |
-| | No Cicadas initiative; no risks recorded |
+| | No Cicadas initiative; no risks or title recorded |
 
-**`page`** renders the verdict, risks, gates, coverage, criteria and `description.md` (as preformatted text) through `html.escape`. It declines when the verdict is absent or for another commit, `description.md` is absent, or fewer than 20 lines changed outside `.cicadas/`.
+**`page`** renders the verdict, risks, gates, coverage, criteria and `description.md` (as preformatted text) through `html.escape`. It declines when the verdict is absent, for another commit, or older than the last change to the evidence or the files, `description.md` is absent, or fewer than 20 lines changed outside `.cicadas/`.
 
 ### Interface Contracts
 
@@ -290,7 +309,7 @@ Existing flags, exit codes and main-skill rows are unchanged. JSON output gains 
 
 ### Testing Pattern
 
-`tests/test_pr_prep.py` uses `CicadasTest.init_git()` and runs the script as a subprocess. Existing single-skill tests in `test_install_skill.py` run with an empty companion tuple; new tests use the shipped tuple and an invented second companion.
+`tests/test_pr_prep.py` uses `CicadasTest.init_git()` and runs the script as a subprocess. Old git is tested with a wrapper that rejects `merge-tree` and passes everything else to the real git. Existing single-skill tests in `test_install_skill.py` run with an empty companion tuple; new tests use the shipped tuple and an invented second companion.
 
 **Coverage expectations:** every row of the hygiene, attribution and verdict tables has a test.
 **Mocking strategy:** none for git and files.

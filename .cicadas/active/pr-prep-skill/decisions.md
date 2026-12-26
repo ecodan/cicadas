@@ -14,3 +14,6 @@
 - kind: scope — `install.sh` is included although the source names only `install-skill`, because its users would otherwise get the companion on disk but never see it in their agent.
 - kind: scope — Main skill only, on request, is not offered. Install and uninstall always treat the main skill and its companions as one set.
 - kind: other — No new dependency and no data migration. Existing installs gain the companion on the next `install-skill` run.
+- kind: assumption — On git older than 2.38 the conflict check cannot run. It is then a note, so the verdict is at best READY WITH NOTES. When the base has not moved since the branch started no conflict is possible, and no check is needed.
+- kind: assumption — A gate that times out blocks, because the hang may come from this branch. `--not-run` cannot replace a result that was observed on the same commit.
+- kind: assumption — The age of a review counts only commits that are not in the base, plus merges changed by hand. After a history rewrite the review must be run again, because git cannot show that code was squashed into the review's commit.
