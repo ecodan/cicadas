@@ -106,6 +106,15 @@ Things to know:
   policy you edit: changing your own policy is your choice and your responsibility.
 - The spec-set hash still binds a verdict and an approval to the exact documents reviewed; editing a spec after review makes the verdict stale.
 
+## Building after kickoff
+
+The same rules hold with no human present, and no step waits for one:
+
+- Commit `original/` with the specs at kickoff. Never reword an approved document; record a change with `cicadas amend`.
+- An amendment does not stop the run. Best is approval by a different model with a fresh context (`--approved-by separate`). If you cannot start one, approve it yourself (`--approved-by same`).
+- After the last feature merges, run the final check in `emergence/final-check.md`, by a separate agent if you can, and record who did it.
+- `open-pr` refuses a silently edited spec and a requirement that is not met. Everything else is a warning in the pull request.
+
 ## Roles
 
 | Role | Does | Never does |
@@ -113,6 +122,7 @@ Things to know:
 | Orchestrator | writes presets and requirements, `start`, runs the loop's agents, `decide`, `resume`, `verify` | edits specs |
 | Drafting agent | `next`, `check`, `scope`, `escalate`; writes spec files and `decisions.md` | review, `decide`, `approve` |
 | Reviewer agent | follows `emergence/spec-review.md`; writes `spec-review.json` | edit specs, `decide` |
+| Final checker | after the build: follows `emergence/final-check.md`; `record review --changes` | edit specs or code |
 | Approver role | reads `escalation.md`; `approve --by ID`, or writes `feedback/round-N/*.md` | edit specs |
 | Maintainer agent | changes skill text, rubrics, scripts, policy; may rerun the evals and read them with `evals/headless/advise.py` | |
 

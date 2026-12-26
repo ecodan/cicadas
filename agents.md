@@ -12,7 +12,7 @@ When no human is present and the work is a tweak, bug or initiative with a writt
 - The drafting agent never runs `decide`, `approve` or `kickoff`. Default policy is `enforce`: a clean run auto-approves, hard triggers (protected path, migration, new runtime dependency, directive, module overlap, reviewer block, unresolved findings, stale/missing verdict, unread document, sampling) always escalate, and soft signals only warn. `headless policy show|init|set` manages it. With commits enabled a run works in its own worktree; use the `workspace` path the commands return. Interactive mode is unchanged.
 
 ## 🔄 Dogfooding
-Cicadas is both the **product** and the **process**. We use the Cicadas methodology (partitions, initiative branches, and Reflect operations) to evolve and maintain this orchestrator. Every change to this codebase follows the same rigorous spec-to-code-to-canon flow it enables for others.
+Cicadas is both the **product** and the **process**. We use the Cicadas methodology (partitions, initiative branches, and spec amendments) to evolve and maintain this orchestrator. Every change to this codebase follows the same rigorous spec-to-code-to-canon flow it enables for others.
 
 ## 📂 Project Structure
 

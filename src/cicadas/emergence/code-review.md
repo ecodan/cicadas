@@ -11,8 +11,8 @@ You are **not** a linter. You are not Reflect. Your job is to evaluate whether t
 
 0. **Process Preview**: Before starting, show the Builder where Code Review fits:
     ```
-    Inner loop:   Implement → Reflect (sync specs) → Code Review (evaluate code) → Open PR → Builder review → Merge
-    Lightweight:  Implement → Reflect → Code Review → Merge to master → Archive
+    Inner loop:   Implement → Code Review (evaluate code) → Open PR → Builder review → Merge
+    Lightweight:  Implement → Code Review → Merge to master → Archive
     ```
 
 1. **Detect Scope**: Determine the review mode from the current branch name:
@@ -66,6 +66,7 @@ Cross-reference the diff against `tech-design.md`:
 - Does the code follow the patterns, naming conventions, and structure defined in tech-design?
 - Does the implementation sequence match the defined sequence?
 - Are ADR decisions respected (e.g., no direct DB access from the API layer if the ADR forbids it)?
+- A decision changed by an amendment in the Amendments section is judged by that amendment.
 - Minor deviation: **Advisory `[Arch Violation]`**
 - Significant deviation (breaks a hard architectural boundary): **Blocking `[Arch Violation]`**
 
@@ -74,10 +75,10 @@ Cross-reference the diff against the partition's declared modules in `approach.m
 - Does the diff touch files outside the declared module scope?
 - Out-of-scope file modified: **Advisory `[Module Scope]`** (Builder should evaluate whether scope creep is intentional)
 
-**e. Reflect Completeness**
-Scan the diff for code changes not captured in the active specs:
-- New files, renamed functions, new modules, removed APIs, schema changes not reflected in `tech-design.md` or `tasks.md`?
-- Uncaptured change: **Blocking `[Reflect Gap]`** — instruct the Builder to run Reflect before re-running Code Review.
+**e. Spec Amendments**
+Specs are not updated to match code, so a new file or renamed function that they do not mention is **not** a finding. Look for two things:
+- The code departs from a decision in `tech-design.md` (a different technology, interface, data model or structure) and no amendment records it: **Advisory `[Unrecorded Change]`**
+- An unfinished partition would build the wrong thing because of this diff, and `approach.md`, `tasks.md` or an amendment does not say so: **Blocking `[Misleads Later Work]`**
 
 **f. Security Scan**
 Scan the diff for security issues:
@@ -203,7 +204,7 @@ Produce the report in this **exact structure**. Section headings, emoji markers,
 ### 🔴 Blocking
 
 - **[Acceptance Criteria]** `middleware/auth.py:88` — Task "Return 401 on invalid token" requires a test covering the invalid-token path. No test found in `tests/test_auth.py` for this case.
-- **[Reflect Gap]** `src/auth/utils.py` is a new file not mentioned in `tech-design.md`. Run Reflect to capture this module before merging.
+- **[Misleads Later Work]** `src/auth/tokens.py:12` — `verify()` now returns a claims object, but the unfinished partition `feat/admin` is told in `approach.md` to expect a user id. Correct that line before merging.
 
 ### 🔶 Advisory
 
@@ -232,7 +233,7 @@ Produce the report in this **exact structure**. Section headings, emoji markers,
 - **Spec file resolution**: If a spec file is missing (e.g., initiative has no `tech-design.md`), note it in the report header and skip the checks that require it. Do not fail the review — partial reviews are valid.
 - **Advisory-only enforcement**: Never instruct the Builder that they *cannot* merge. The verdict is a recommendation. Use language like "resolve before merging" not "merge is blocked".
 - **False-positive discipline**: Every finding must cite a specific file and line number or a specific spec section. A finding like "error handling could be improved" is not permitted. If you cannot cite a specific location, it is not a finding.
-- **Reflect first**: If you find a Blocking `[Reflect Gap]`, instruct the Builder to run Reflect and then re-run Code Review. Do not attempt to run Reflect yourself during a Code Review invocation — they are separate operations.
+- **Do not edit specs**: Report a missing amendment or a misleading line. Reflect and `amend` are separate operations for the builder.
 
 ---
 

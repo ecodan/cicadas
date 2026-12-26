@@ -16,15 +16,12 @@ When working on a branch:
 - **Rule**: Only implement the tasks assigned to your current feature branch partition.
 - **Rule**: If you discover that a task requires changing files outside your declared modules, STOP and notify the user.
 
-## 4. Pause Before Committing (Reflect + Tasks + Code Review for Features)
-Before **committing** on a feature branch (`feat/`) or task branch (`task/`):
-- **Rule**: Do not commit without running Reflect and updating active specs. Treat "about to commit" as a trigger for Reflect.
-- **Rule**: As part of Reflect, update `.cicadas/active/{initiative}/tasks.md`: mark completed tasks with `- [x]`, add or adjust tasks if the implementation diverged from the plan.
-- **Rule (feature branches only)**: Before committing on a **feature branch** (`feat/`), also run the **Code Review** operation (after Reflect). Resolve or acknowledge Blocking findings before committing. This applies when completing feature-level work, not necessarily every single commit — but before any commit that would be considered "feature complete" or before opening a PR from the feature branch.
-- **Rule**: Only then commit. This keeps specs and code in sync at every commit, not only at PR time.
-
-Before opening a PR for a task branch, in addition to the above:
-- **Rule**: Include Reflect findings in the PR description.
+## 4. Specs Travel One Way (Tasks, Reflect, Amendments, Code Review)
+- **Rule**: Mark a finished task `- [x]` in `.cicadas/active/{initiative}/tasks.md`. Do not rewrite specs to match code that is already written.
+- **Rule**: When a partition finishes or changes course, run **Reflect**: correct only what an unfinished partition relies on in `approach.md` and `tasks.md`.
+- **Rule**: Never reword `prd.md`, `ux.md`, `technical-brief.md`, `operator-experience.md` or `tech-design.md` after kickoff. If the work must depart from what was asked for, or from a design decision, record it with `cicadas.py amend` before writing that code. `requirements.md` is frozen.
+- **Rule (feature branches only)**: On a **feature branch** (`feat/`), run the **Code Review** operation. Resolve or acknowledge Blocking findings before committing. This applies when completing feature-level work, not necessarily every single commit — but before any commit that would be considered "feature complete" or before opening a PR from the feature branch.
+- **Why**: The specs steer work that is not built yet. The original wording is what the finished work is checked against, so it must not move.
 
 ## 4b. Pause at `Open PR` Tasks (Hard Stop)
 When executing a `tasks.md` checklist and the next unchecked task matches the pattern `- [ ] Open PR: ...`:
@@ -40,7 +37,7 @@ When executing a `tasks.md` checklist and the next unchecked task matches the pa
 
 ## 6. Synthesis
 When an initiative is complete (all features merged into the initiative branch):
-- **Rule**: Synthesize canon on the initiative branch, then archive and commit, all before opening the single PR to `main`.
+- **Rule**: Run the final check (`emergence/final-check.md`), then synthesize canon on the initiative branch, then archive and commit, all before opening the single PR to `main`.
 - **Rule**: Do not archive active specs until the Builder reviews the synthesized canon.
 - **Why**: The PR then carries code + canon + archive, so no follow-up commit is needed on `main` after the merge.
 

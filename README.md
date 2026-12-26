@@ -13,7 +13,7 @@ Cicadas reverses the traditional relationship between code and documentation. In
 2.  **Code is Truth**: The codebase is the only source of truth.
 3.  **Work is Coordinated**: Parallel initiatives and features are registered in a registry, allowing parallel work efforts to minimize overlap and clashes.
 4.  **Canon is Synthesized**: Authoritative documentation (`canon/`) is generated from the code + the intent of expired specs. It is never manually maintained, and larger repos use a more selective canon structure than smaller ones.
-5.  **Reflect & Signal**: During development, we keep specs honest via **Reflect** (updating active specs to match code reality) and coordinate via **Signal** (broadcasting breaking changes to peer branches).
+5.  **Specs Travel One Way**: The approved request stays readable to the end. A change to it is recorded as an **amendment**, and the finished work is checked against the original. **Reflect** and **Signal** pass changes of course on to partitions that are not built yet.
 
 ---
 
@@ -199,7 +199,7 @@ Once specs are approved, kickoff promotes them from drafts to active, registers 
 
 ### Step 4 — Implement a partition
 
-Your agent implements one partition (feature branch) at a time: creates task branches, writes code, keeps specs current via Reflect, and marks tasks complete as it goes.
+Your agent implements one partition (feature branch) at a time: creates task branches, writes code, and marks tasks complete as it goes. If the work must depart from what you approved, it records an amendment with the reason instead of rewriting the spec.
 
 > 💬 **Tell your agent:** *"Implement partition \<name\>"*
 
@@ -224,6 +224,8 @@ Review and merge the PR in your usual code review tool.
 ### Step 7 — Complete the initiative
 
 Once all partitions are merged into the initiative branch, the agent synthesizes updated Canon documentation and archives the active specs on that branch, then opens a single PR to `main` containing code, Canon, and archive. Nothing is left to commit after the merge.
+
+Before the PR, the finished code is compared with your original request, ideally by a different model with a fresh context. The report and the PR list every difference, including any the builder did not record. `cicadas amend {name} --check` tells you whether a spec was reworded silently.
 
 At completion the agent also writes a build report and links to it instead of a long summary. `cicadas report {name}` writes one HTML page: what was built, whether it can be trusted and what is left for you to do. Test runs and reviews are saved with `cicadas record`. Run the report at any time.
 

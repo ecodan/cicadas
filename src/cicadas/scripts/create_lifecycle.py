@@ -88,7 +88,7 @@ def create_lifecycle(
                 {
                     "id": "feature_work",
                     "name": "Feature work (per feature)",
-                    "description": "Task branches → implement → test → reflect → commit → push → PR (if enabled) → merge to feature",
+                    "description": "Task branches → implement → test → commit → push → PR (if enabled) → merge to feature",
                 },
                 {
                     "id": "complete_feature",

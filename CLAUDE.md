@@ -71,6 +71,9 @@ python src/cicadas/scripts/cicadas.py prune {name} --type {branch|initiative}
 python src/cicadas/scripts/cicadas.py abort
 python src/cicadas/scripts/cicadas.py history [--output path]
 python src/cicadas/scripts/cicadas.py record tests|qa|review|skip|pr {initiative} ...   # save results the report shows
+python src/cicadas/scripts/cicadas.py amend {initiative} --doc prd.md --section "..." --now "..." --why "..." --effect loosens --by agent --approved-by separate   # record a change to an approved spec
+python src/cicadas/scripts/cicadas.py amend {initiative} --check   # exit 1 if a spec was reworded silently
+python src/cicadas/scripts/cicadas.py report {initiative} --changes   # differences from the request, as Markdown
 python src/cicadas/scripts/cicadas.py report {initiative} [--output path]   # HTML build report; default report.html in the initiative folder
 python src/cicadas/scripts/cicadas.py validate-skill {slug-or-path}
 python src/cicadas/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]
@@ -95,6 +98,7 @@ Cicadas is a **spec-driven development methodology toolset** for human-AI teams.
 ### `src/cicadas/` Structure
 
 - `scripts/` — the repo-local common CLI lives at `cicadas.py`, with `command_registry.py` mapping subcommands to the underlying deterministic tools. Those tools share `utils.py` for root detection (`get_project_root()`), registry path (`get_registry_dir()` — returns `get_project_root() / ".cicadas"`), shared worktree config (`load_config()`, `worktree_policy()`), branch detection (`get_default_branch()`), JSON I/O (`load_json`/`save_json`), worktree helpers (`create_worktree`, `remove_worktree`, `worktree_path`), and `emit()` (non-fatal event emitter, lazy-imports `emit_event`). `scan_repo.py` classifies repo scale and seeds adaptive canon metadata while excluding local Cicadas workspaces (`.cicadas-skill/`), directories containing `SKILL.md` (SDD installs and skill bundles at arbitrary paths), root-level hidden/underscore dirs matching known SDD tool substrings (`bmad`, `cicadas`, `gsd`, `openspec`), and any paths in `config.json`'s `scan_exclude_paths` from routing inputs, while `synthesize.py` supports targeted initiative-end reconcile for large/mega repos. `emit_event.py` appends typed events to `events.jsonl` with `fcntl.flock` concurrent-write safety; `cicadas.py emit-event` forwards the same flags. `get_events.py` reads and filters `events.jsonl` (exit 0 + empty if absent); `cicadas.py get-events` forwards `--initiative`, `--type`, `--since`, and `--last`. `review.py` reads `review.md` verdict and returns exit codes; imported by `open_pr.py` for the merge gate check. `validate_skill.py` checks an Agent Skill directory against the spec (name charset/length/dir-match, description ≤1024 chars, frontmatter delimiters) using stdlib regex. `skill_publish.py` copies or symlinks an active skill to its `publish_dir` with a pre-publish validation gate. `unarchive.py` restores archived state from metadata snapshots. `install_skill.py` installs the skill into coding-agent skills folders (user or `--project` scope, with `--detect`, `--doctor` and `--uninstall --legacy`); every agent name, path, vendor source and verification date lives in `harness_registry.py`, and `--agent all` only selects vendor-confirmed entries.
+- `amendments.py` reads, writes and checks spec amendments against the copies kickoff saves in `original/`; `amend.py` is its command; `report_changes.py` turns them and the final check into the report's list of changes and the `open-pr` checks.
 - `report.py` renders the build report; `report_evidence.py` reads the initiative folder, registry, ledger and local git (read only) and holds the gate table (`GATES`). A gate or stage is done only with a record.
 - `headless/HEADLESS.md` and `rubrics/` — headless-mode runbook and the per-document rubrics; `scripts/headless*.py`, `run_state.py`, `review_policy.py`, `rubric.py`, `spec_hash.py` implement the driver, policy engine and approval gate. `headless_policy.py` implements `policy show|init|set`; `evals/headless/` (outside the shipped skill) holds the Gavel evals and `advise.py`; the evals are advisory for the maintainer, not a gate, and run with any harness or model.
 - `companions/` — skills that install beside the main one. `cicadas-pr-prep` has a `SKILL.md` and `scripts/pr_prep.py`, which imports nothing from Cicadas. `COMPANION_SKILLS` in `install_skill.py` names them; a test checks it against the folders.
@@ -133,8 +137,8 @@ Parallel `feat/` partitions still default to linked worktrees. `fix/`, `tweak/`,
 1. **Emergence** — Draft specs in `.cicadas/drafts/{name}/` using instruction modules in `emergence/`.
 2. **Kickoff** — `kickoff.py` promotes drafts → `active/`, registers in `registry.json`, and creates `initiative/{name}` without switching the main worktree. Initiative worktrees are now opt-in through `.cicadas/config.json` or `--worktree`.
 3. **Feature Branches** — `branch.py` creates `feat/{name}`, declares module scope to detect overlaps.
-4. **Inner Loop** — Task branches → Reflect (update active specs to match code) → PR to feature branch (if lifecycle has PR at tasks).
-   Reflect now includes refreshing front matter metadata on the affected specs so compact context entrypoints remain current.
+4. **Inner Loop** — Task branches → tick tasks → PR to feature branch (if lifecycle has PR at tasks).
+   Reflect runs when a partition finishes or changes course and corrects only what unfinished partitions rely on. Changes to approved documents are recorded with `amend`. Before canon, the final check (`emergence/final-check.md`) compares the code with `original/`.
 5. **Complete Initiative** — Merge the initiative into the default branch (`main` by default), after updating Canon and archiving specs (move to `archive/` and deregister) on the initiative branch, so the single PR carries code + canon + archive.
    `normal-repo` uses broad synthesis; `large-repo` and `mega-repo` use targeted reconcile over touched slices plus selective global doc refresh.
 6. **Lifecycle** — Per-initiative `lifecycle.json` (drafts/active) sets PR boundaries and steps; `cicadas.py status` reports Merged/Next (git-based).
@@ -144,7 +148,7 @@ Parallel `feat/` partitions still default to linked worktrees. `fix/`, `tweak/`,
 - **Never manually edit `registry.json`** — always use the scripts.
 - **Write `.cicadas/canon/` only at completion** — once, on the integration branch (initiative/fix/tweak/skill) right before the PR. Never on `feat/` or `task/` branches during development.
 - **No code without a reviewed `tasks.md`** — agents must stop after Emergence and wait for Builder approval.
-- **Reflect before every PR** — active specs must match code before merging any task branch.
+- **Specs travel one way** — never rewrite a spec to match finished code. `requirements.md` is frozen after kickoff; `prd.md`, `ux.md`, `technical-brief.md`, `operator-experience.md` and `tech-design.md` change only through `cicadas.py amend`; `approach.md` and `tasks.md` may be edited to guide unfinished work.
 - **Prefer file-backed context resets** — at branch starts and spec/partition boundaries, reload from `canon/summary.md`, spec front matter, and indexed sections before trusting prior conversation. If the host supports context clearing or compaction, use it opportunistically, but do not rely on it for correctness.
 
 ### Test Conventions
