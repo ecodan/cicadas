@@ -52,6 +52,11 @@
       "event": "resume_feedback",
       "phase": "revising",
       "round": 1
+    },
+    {
+      "at": "2026-12-26T21:37:07Z",
+      "event": "plan_done",
+      "phase": "drafted"
     }
   ],
   "initiative_profile": "technical",
@@ -63,7 +68,7 @@
   "max_check_attempts": 3,
   "name": "tuning-skill",
   "outcome": null,
-  "phase": "revising",
+  "phase": "drafted",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -85,9 +90,9 @@
     "references": [],
     "sha256": "sha256:36cecbcc0ec9d16591ceb174c04513d01297090c7a5f9da3372adbbe3528b42c"
   },
-  "spec_set_hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
+  "spec_set_hash": "sha256:9b98b36dfbf729beff9ab34ca995fb42179e94f4e8ce4a93f39e68d9f86672a3",
   "step": {
-    "attempts": 1,
+    "attempts": 0,
     "id": "drafting_complete",
     "index": 7
   }

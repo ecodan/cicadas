@@ -33,7 +33,7 @@ The files a scenario reads come from the headless driver's own tables: `HEADLESS
 
 - **facts.json:** `level`, `projects`, `transcripts`, `builds`, `documents`, `repeated`, `uncited`, `instructions`, `checks` (name, runs, changed, enough), `gates_skipped`, `overstated`, `overrides`, `history`, `tokens` (null when not found), `not_read`. Private; written only outside git work trees.
 - **findings.json:** `queries` and `findings` (ranked, first is highest), each `title`, `problem`, `evidence`, `change`, `saving`, `kind` (`tokens`, `checks`, `technique`), `source` for technique.
-- **Inbox file:** `{UTC yyyymmdd-HHMMSS}-cicadas-tuner.md`: level, project count, report, findings.
+- **Inbox file:** `YYYYMMDD-HHMMSS-cicadas-tuner.md` (UTC): level, project count, report, findings.
 - **Judge reply:** `{"covered": [bool per required item], "contradictions": [string]}`.
 
 ## API & Interface Design
