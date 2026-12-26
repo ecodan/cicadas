@@ -19,7 +19,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from amendments import AMENDABLE, EFFECTS, FROZEN, LIGHTWEIGHT, SELF_APPROVED, AmendError, Change, Problem, add, problems
+from amendments import AMENDABLE, EFFECTS, FROZEN, LIGHTWEIGHT, SELF_APPROVED, AmendError, Change, Problem, add, problems, sentence
 from utils import emit, get_project_root
 
 
@@ -114,7 +114,7 @@ def check(name: str, root: Path, as_json: bool) -> int:
     for problem in failures:
         print(f"[ERR]  {problem}")
     for remark in remarks:
-        print(f"[INFO] {remark[0].upper()}{remark[1:]}.")
+        print(f"[INFO] {sentence(remark)}")
     if failures:
         print("Restore the original wording and record the change with `cicadas amend`.")
         return 1

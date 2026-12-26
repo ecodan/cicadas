@@ -7,6 +7,7 @@ Save what happened during a build, so `cicadas.py report` can show it.
     cicadas.py record tests|qa NAME [--junit P] [--coverage P] [-- COMMAND ...]
     cicadas.py record review NAME --kind code|security|requirements --verdict pass|notes|block
                                   --by self|separate --model MODEL [--findings FILE] [--met N --of M]
+    cicadas.py record review NAME --kind requirements ... --changes FILE.json --builder-model MODEL
     cicadas.py record skip NAME --kind tests|qa|code|security|requirements --reason TEXT
     cicadas.py record pr NAME URL
 
@@ -14,6 +15,9 @@ Save what happened during a build, so `cicadas.py report` can show it.
 `checks.tests` / `checks.qa`) and save the result with the commit it ran on.
 Records are appended to `checks.jsonl` in the build's folder. The worktree log
 lives in the shared git directory, so writing it never dirties a checkout.
+
+`--changes` is the final check: a result for every requirement, a judgment of
+every amendment and the differences nobody recorded. See emergence/final-check.md.
 
 Exit codes: 0 recorded, 1 recorded but the command failed, or nothing recorded.
 """
@@ -27,6 +31,7 @@ import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 
+from amendments import EFFECTS
 from utils import get_default_branch, get_project_root, load_config
 from worktrees import common_git_dir
 
@@ -35,6 +40,9 @@ WORKTREE_LOG: str = "cicadas-worktrees.jsonl"
 RUN_KINDS: tuple[str, ...] = ("tests", "qa")
 REVIEW_KINDS: tuple[str, ...] = ("code", "security", "requirements")
 FINDINGS_LIMIT: int = 20_000
+RESULTS: tuple[str, ...] = ("met", "amended", "not met")
+VIEWS: tuple[str, ...] = ("reasonable", "questionable", "written after the code")
+SCOPES: tuple[str, ...] = ("request", "design")
 CODE_ONLY: tuple[str, ...] = (".", ":(exclude).cicadas")
 
 
@@ -241,6 +249,73 @@ def run_check(kind: str, folder: Path, root: Path, command: list[str], junit: st
     return 1 if code else 0
 
 
+def _field(item: dict, key: str, where: str, allowed: tuple[str, ...] | None = None, default: str | None = None) -> str:
+    value: object = item.get(key, default)
+    if value is None or not isinstance(value, str) or (not value.strip() and default is None):
+        raise ValueError(f"{where} needs '{key}' as text")
+    if allowed and value not in allowed:
+        raise ValueError(f"{where} has '{key}' = '{value}'; use one of: {', '.join(allowed)}")
+    return value
+
+
+def read_changes(path: Path) -> dict:
+    """The final check file, checked and reduced to the known fields. Raises ValueError naming what is wrong."""
+    try:
+        data: object = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"could not read {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must hold one JSON object")
+    unknown: set[str] = set(data) - {"requirements", "amendments", "differences"}
+    if unknown:
+        raise ValueError(f"{path} has an unknown part '{sorted(unknown)[0]}'")
+    parts: dict[str, list[dict]] = {}
+    for name in ("requirements", "amendments", "differences"):
+        items: object = data.get(name, [])
+        if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            raise ValueError(f"'{name}' must be a list of objects")
+        parts[name] = items
+    if not parts["requirements"]:
+        raise ValueError("'requirements' must list every requirement")
+    out: dict = {"requirements": [], "amendments": [], "differences": []}
+    for number, item in enumerate(parts["requirements"], 1):
+        where: str = f"requirement {number}"
+        out["requirements"].append({
+            "id": _field(item, "id", where), "result": _field(item, "result", where, RESULTS), "evidence": _field(item, "evidence", where),
+        })
+    ids: list[str] = [item["id"] for item in out["requirements"]]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"requirement '{next(i for i in ids if ids.count(i) > 1)}' is listed twice")
+    for number, item in enumerate(parts["amendments"], 1):
+        where = f"amendment {number}"
+        out["amendments"].append({
+            "amendment": _field(item, "amendment", where), "view": _field(item, "view", where, VIEWS),
+            "effect": _field(item, "effect", where, EFFECTS), "note": _field(item, "note", where, default=""),
+        })
+    for number, item in enumerate(parts["differences"], 1):
+        where = f"difference {number}"
+        out["differences"].append({
+            "original": _field(item, "original", where), "built": _field(item, "built", where), "why": _field(item, "why", where, default=""),
+            "view": _field(item, "view", where, VIEWS), "scope": _field(item, "scope", where, SCOPES, default="request"),
+        })
+    return out
+
+
+def _add_changes(record: dict, args: argparse.Namespace) -> None:
+    """Put the final check into the record. Raises ValueError when the options contradict each other."""
+    if args.kind != "requirements":
+        raise ValueError("--changes goes with --kind requirements")
+    if args.met is not None or args.total is not None:
+        raise ValueError("--changes already holds the counts; leave out --met and --of")
+    if not args.builder_model:
+        raise ValueError("--changes needs --builder-model, the model that built the work")
+    record.update(read_changes(Path(args.changes)))
+    results: list[str] = [item["result"] for item in record["requirements"]]
+    if "not met" in results and args.verdict == "pass":
+        raise ValueError("a requirement is not met, so the verdict cannot be pass")
+    record.update(met=len(results) - results.count("not met"), of=len(results))
+
+
 def main(argv: list[str] | None = None) -> int:
     args_in: list[str] = list(sys.argv[1:] if argv is None else argv)
     command: list[str] = []
@@ -259,11 +334,16 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("initiative")
     review.add_argument("--kind", required=True, choices=REVIEW_KINDS)
     review.add_argument("--verdict", required=True, choices=("pass", "notes", "block"))
-    review.add_argument("--by", required=True, choices=("self", "separate"), help="self: the author of the work reviewed it")
+    review.add_argument(
+        "--by", required=True, choices=("self", "separate"),
+        help="self: the author of the work reviewed it; separate: an agent that started without the builder's conversation",
+    )
     review.add_argument("--model", required=True, help="Model that did the review, as it reports itself")
     review.add_argument("--findings", help="Text or Markdown file with the findings")
     review.add_argument("--met", type=int, help="Requirements met")
     review.add_argument("--of", type=int, dest="total", help="Requirements checked")
+    review.add_argument("--changes", help="JSON file with the final check: requirements, amendments, differences")
+    review.add_argument("--builder-model", help="Model that built the work, as it reported itself")
     skip = subs.add_parser("skip", help="Save that a check was deliberately not run")
     skip.add_argument("initiative")
     skip.add_argument("--kind", required=True, choices=(*RUN_KINDS, *REVIEW_KINDS))
@@ -294,6 +374,14 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
         if args.met is not None and args.total is not None:
             record.update(met=args.met, of=args.total)
+        if args.builder_model:
+            record["builder_model"] = args.builder_model
+        if args.changes:
+            try:
+                _add_changes(record, args)
+            except ValueError as error:
+                print(f"[ERR]  Nothing recorded: {error}.")
+                return 1
     elif args.action == "skip":
         record = {"type": "skip", "kind": args.kind, "reason": args.reason, **_stamp(root)}
     else:

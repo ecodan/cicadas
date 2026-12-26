@@ -513,6 +513,11 @@ def _history(root: Path, name: str) -> _History | None:
     return found
 
 
+def sentence(remark: str) -> str:
+    """A remark as a sentence; a file name at the start keeps its case."""
+    return (remark if remark.split(" ", 1)[0].endswith(".md") else remark[0].upper() + remark[1:]) + "."
+
+
 def _text(path: Path) -> str:
     return path.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
 

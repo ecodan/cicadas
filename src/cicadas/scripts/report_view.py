@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from build_record import CHECKS_FILE, CODE_ONLY, read_lines, read_worktree_log
+from report_changes import Changes, collect, final_check, unmet
 from report_evidence import DONE, OPEN, SKIPPED, Build, Result, _git, _time, partition_merge, split_skip
 from worktrees import list_worktrees
 
@@ -62,6 +63,7 @@ class View:
     branches: list[Branch] = field(default_factory=list)
     checks: list[Check] = field(default_factory=list)
     also: str = ""
+    changes: Changes | None = None  # only for an initiative that was kicked off
 
 
 def clean(text: str) -> str:
@@ -132,7 +134,9 @@ def user_flow(build: Build) -> list[str]:
 
 
 def _latest(records: list[dict], kind: str) -> dict | None:
-    """The last record about a check; a skip and a result replace each other."""
+    """The last record about a check; a skip and a result replace each other, except for the final check."""
+    if kind == "requirements":
+        return final_check(records)
     for record in reversed(records):
         if record.get("type") == kind or (record.get("type") in ("review", "skip") and record.get("kind") == kind):
             return record
@@ -215,6 +219,8 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         return Check(label, NOT_RUN, "Not run", str(record.get("reason", "")))
     verdict: object = record.get("verdict")
     status: str = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
+    if unmet(record):
+        status = FAILED
     headline: str = {PASSED: "Passed", NOTES: "Passed with notes", FAILED: "Blocked"}[status]
     if "of" in record:
         headline = f"{record.get('met')} of {record.get('of')} met"
@@ -308,6 +314,19 @@ def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], bra
     return items
 
 
+def _changes_todo(changes: Changes, merged: bool) -> list[str]:
+    """What the reader must judge about differences from the request."""
+    lead: str = "Merged with approved wording changed silently" if merged else "Restore the approved wording and record the change as an amendment"
+    items: list[str] = [f"{lead}: {edit}" for edit in changes.silent_edits]
+    for row in changes.rows:
+        what: str = clean((row.title or row.original).splitlines()[0]).rstrip(".")
+        if not row.recorded:
+            items.append(f"{'Merged with' if merged else 'Decide whether to accept'} a difference the builder did not record: {what}.")
+        elif row.looser:
+            items.append(f"{'Merged with' if merged else 'Decide whether to accept'} a loosened requirement: {what}.")
+    return items
+
+
 def _also(gates: list[Result], gate_id: str, label: str) -> str:
     """One sentence about work the reader need not act on, quoting the task when it proves nothing."""
     gate: Result | None = next((g for g in gates if g.id == gate_id), None)
@@ -336,7 +355,12 @@ def make_view(build: Build, gates: list[Result], other: list, root: Path) -> Vie
     view.pr_url = links[0] if links else None
 
     merged: bool = bool(final and final.state == DONE)
-    view.todo = _todo(build, gates, other, view.checks, view.branches, merged)
+    if build.kind == "initiative" and build.location != "draft":
+        record: dict | None = final_check(records)
+        stale: bool = bool(record and record.get("type") == "review" and _changed_since(build, root, record))
+        view.changes = collect(build.folder, root, records, stale)
+        view.todo = _changes_todo(view.changes, merged)
+    view.todo += _todo(build, gates, other, view.checks, view.branches, merged)
     view.ready = not view.todo
     view.verdict = "merged" if merged else "ready to merge" if view.ready else "not ready to merge"
     if not merged and view.ready:
