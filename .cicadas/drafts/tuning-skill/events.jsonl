@@ -2,3 +2,5 @@
 {"timestamp":"2026-12-26T21:33:00.934142+00:00","type":"headless.started","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"run_id":"2026-12-26T21:33:00Z-1fab","build_type":"initiative"}}
 {"timestamp":"2026-12-26T21:33:06.484059+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"intake","ok":true}}
 {"timestamp":"2026-12-26T21:33:06.492542+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:technical-brief.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T21:33:48.150711+00:00","type":"headless.checked","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:technical-brief.md","ok":true}}
+{"timestamp":"2026-12-26T21:33:48.159160+00:00","type":"headless.step","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
