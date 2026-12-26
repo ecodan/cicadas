@@ -27,6 +27,7 @@ scripts/status.py: report active initiatives/branches; Merged/Next when lifecycl
 scripts/check.py: detect module overlap conflicts across active branches
 scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step list
 scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual steps); optional --title/--body-file; exits 1 if the host CLI fails; blocks on BLOCK verdict
+scripts/report.py + report_evidence.py: `report {initiative}` writes one offline HTML page (status, flow, eleven gates with evidence, documents) from recorded state; a gate or stage is never done without evidence
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal
 scripts/signal.py: broadcast breaking change to peer branches

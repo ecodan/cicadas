@@ -109,6 +109,9 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - Read-only modes: `--detect` lists harnesses present on the machine; `--doctor` classifies each install as current, absent, outdated, shadowed (project install overriding a different user install), legacy or foreign, with a fix command per state, and exits 2 only with `--strict` and a problem. `--uninstall --legacy` removes only Cicadas-owned legacy paths (a stamped directory, a symlink to this source, or a rule file whose frontmatter says `name: cicadas`); per-path failures are reported and exit 1, and flags it would ignore are rejected.
 - Skill text changes no longer invalidate anything at runtime: the skill and engine hashes were removed with the acceptance record. Only the spec-set hash (`spec_hash.py`) is kept.
 
+## Build Report
+`report {name}` renders `report.html` into the initiative's folder (drafts, active or archive) from specs, `events.jsonl`, `review.md`, the registry, the index and git; no network or model call. `report_evidence.py` holds the gate table and stage rules; `report.py` holds the HTML. Ambiguous evidence shows open or "no record", never done: a task counts only when the gate is its leading instruction, on the partition its heading names. A skip needs `— skipped: reason` on the task line.
+
 ## Headless Mode
 
 - **Driver:** `scripts/headless.py` dispatches `configure|start|next|check|scope|decide|escalate|resume|approve|verify|policy` (all `--json`; `policy` is a nested `show|init|set`). State lives in `run.json` beside the specs (`drafts/{name}` then `active/{name}`), managed by `run_state.py` (phases, transitions, flock, git preflight/commit per step). Exit codes: 0 ok, 1 failed (also abandoned), 3 check failed, 10 needs review, 20 blocked.
