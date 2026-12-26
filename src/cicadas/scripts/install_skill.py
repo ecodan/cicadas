@@ -1,9 +1,12 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Install the bundled Cicadas skill into each coding agent's user-level skills folder.
+"""Install the bundled Cicadas skill into each coding agent's skills folder (user or project scope).
 
   cicadas install-skill --agent claude-code,codex [--link] [--update] [--force] [--dest DIR] [--dry-run] [--json] [--uninstall]
-  cicadas install-skill --agent cursor --project          # writes .cursor/rules/cicadas.mdc in the current project
+  cicadas install-skill --agent all                 # every vendor-confirmed harness, each directory once
+  cicadas install-skill --agent cursor --project    # install into the current project instead of the user folder
+
+Agent names, paths and their vendor sources live in harness_registry.py.
 """
 
 from __future__ import annotations
@@ -20,21 +23,32 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import harness_registry as hr
 from utils import package_version
 
 SOURCE_DIR: Path = Path(__file__).resolve().parent.parent
 STAMP_NAME: str = ".cicadas-install.json"
 SKILL_FOLDER: str = "cicadas"
-USER_AGENTS: tuple[str, ...] = ("claude-code", "codex", "antigravity", "rovodev")
-ALL_AGENTS: tuple[str, ...] = (*USER_AGENTS, "cursor")
+ALL_AGENTS: tuple[str, ...] = hr.all_names()
+USER_AGENTS: tuple[str, ...] = tuple(h.name for h in hr.REGISTRY if h.user_dir is not None)
 IGNORED: tuple[str, ...] = ("__pycache__", "*.pyc", STAMP_NAME, ".DS_Store")
+PROBLEM_STATES: tuple[str, ...] = ("outdated", "shadowed", "legacy", "foreign")
+PROJECT_NOTE: str = "project installs are committed with the repo; some harnesses require you to trust the project before loading project skills"
 
 
 @dataclass(frozen=True)
 class Target:
-    agent: str
+    """One physical install directory and every selected agent it serves."""
+
+    agents: tuple[str, ...]
     path: Path
-    kind: str  # "skill-dir" or "cursor-rule"
+    scope: str  # "user" or "project"
+    status: str  # "supported", or "experimental" if any served agent is
+
+    @property
+    def agent(self) -> str:
+        """First agent served; kept for callers that predate grouping."""
+        return self.agents[0]
 
 
 @dataclass
@@ -43,9 +57,20 @@ class Result:
     path: str
     action: str
     reason: str = ""
+    agents: tuple[str, ...] = ()
+    scope: str = "user"
+    status: str = hr.SUPPORTED
 
-    def to_dict(self) -> dict[str, str]:
-        return {"agent": self.agent, "path": self.path, "action": self.action, "reason": self.reason}
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "agent": self.agent,
+            "path": self.path,
+            "action": self.action,
+            "reason": self.reason,
+            "agents": list(self.agents or (self.agent,)),
+            "scope": self.scope,
+            "status": self.status,
+        }
 
 
 class UsageError(Exception):
@@ -63,35 +88,108 @@ def tree_hash(root: Path) -> str:
     return h.hexdigest()
 
 
+def user_root(h: hr.Harness, env: Mapping[str, str]) -> Path | None:
+    """Absolute user-level skills folder for a harness, or None when it has none."""
+    if h.user_dir is None:
+        return None
+    home = Path(env.get("HOME") or str(Path.home()))
+    base = Path(env.get("XDG_CONFIG_HOME") or str(home / ".config")) if h.user_base == "xdg" else home
+    return base / h.user_dir
+
+
+def group_targets(raw: list[tuple[str, Path, str, str]]) -> list[Target]:
+    """Merge (agent, path, scope, status) entries that resolve to the same directory, keeping first-seen order."""
+    order: list[str] = []
+    merged: dict[str, tuple[list[str], Path, str, str]] = {}
+    for agent, path, scope, status in raw:
+        key = os.path.normpath(str(path))
+        if key not in merged:
+            order.append(key)
+            merged[key] = ([agent], path, scope, status)
+            continue
+        agents, p, sc, st = merged[key]
+        if agent not in agents:
+            agents.append(agent)
+        merged[key] = (agents, p, sc, hr.EXPERIMENTAL if hr.EXPERIMENTAL in (st, status) else hr.SUPPORTED)
+    return [Target(tuple(merged[k][0]), merged[k][1], merged[k][2], merged[k][3]) for k in order]
+
+
+def detect_harnesses(env: Mapping[str, str]) -> list[tuple[str, str]]:
+    """Harnesses that appear installed on this machine as (name, evidence). Read-only: only checks existence."""
+    home = Path(env.get("HOME") or str(Path.home()))
+    search: str = env.get("PATH", "")
+    found: list[tuple[str, str]] = []
+    for h in hr.REGISTRY:
+        evidence: list[str] = [f"found {home / d}" for d in h.detect_dirs if (home / d).exists()]
+        for exe in h.detect_exes:
+            hit = shutil.which(exe, path=search)
+            if hit:
+                evidence.append(f"found executable {hit}")
+        if evidence:
+            found.append((h.name, "; ".join(evidence)))
+    return found
+
+
+def expand_agents(agents: list[str], env: Mapping[str, str], notes: list[str]) -> tuple[list[hr.Harness], set[str]]:
+    """Resolve names, aliases and the all / detected selectors to registry entries.
+
+    Returns (entries, names given directly). Raises UsageError for unknown names.
+    """
+    requested: list[str] = []
+    for a in agents:
+        if a == "all":
+            requested.extend(hr.supported_names())
+        elif a == "detected":
+            hits: list[tuple[str, str]] = detect_harnesses(env)
+            sup: list[str] = [n for n, _ in hits if hr.find(n) is not None and hr.find(n).is_supported]  # type: ignore[union-attr]
+            exp: list[str] = [n for n, _ in hits if n not in sup]
+            requested.extend(sup)
+            if exp:
+                notes.append(f"detected but experimental (name explicitly to install): {', '.join(exp)}")
+            if not sup:
+                notes.append("no supported harness detected; name one with --agent")
+        else:
+            requested.append(a)
+    harnesses, unknown = hr.resolve_selection(requested)
+    if unknown:
+        raise UsageError(f"unknown agent(s): {', '.join(unknown)}; supported: {', '.join(hr.all_names())}, all, detected")
+    named, _ = hr.resolve_selection([a for a in agents if a not in hr.SELECTORS])
+    return harnesses, {h.name for h in named}  # named directly: errors are fatal and experimental entries are allowed
+
+
 def resolve_targets(agents: list[str], env: Mapping[str, str], dest: Path | None, project: bool, cwd: Path) -> tuple[list[Target], list[str]]:
     """Map agent names to install targets; returns (targets, notes). Raises UsageError on bad input before anything is written."""
     notes: list[str] = []
-    names: list[str] = list(ALL_AGENTS) if agents == ["all"] else agents
-    unknown: list[str] = [a for a in names if a not in ALL_AGENTS]
-    if unknown:
-        raise UsageError(f"unknown agent(s): {', '.join(unknown)}; supported: {', '.join(ALL_AGENTS)}, all")
-    if dest is not None and len(names) != 1:
+    harnesses, explicit_names = expand_agents(agents, env, notes)
+    if dest is not None and len(harnesses) != 1:
         raise UsageError("--dest needs exactly one --agent")
-    home = Path(env.get("HOME") or str(Path.home()))
-    roots: dict[str, Path] = {
-        "claude-code": home / ".claude" / "skills",
-        "codex": Path(env.get("CODEX_HOME") or str(home / ".codex")) / "skills",
-        "antigravity": home / ".agents" / "skills",
-        "rovodev": home / ".rovodev" / "skills",
-    }
-    targets: list[Target] = []
-    for a in names:
-        if a == "cursor":
-            if not project:
-                if agents == ["all"]:
-                    notes.append("cursor skipped: it has no user-level skills folder; run with --agent cursor --project inside a project")
-                    continue
-                raise UsageError("cursor has no user-level skills folder; use --agent cursor --project inside a project")
-            targets.append(Target(a, cwd / ".cursor" / "rules" / "cicadas.mdc", "cursor-rule"))
+    scope: str = "project" if project else "user"
+    raw: list[tuple[str, Path, str, str]] = []
+    for h in harnesses:
+        explicit: bool = h.name in explicit_names
+        if dest is not None:
+            raw.append((h.name, dest / SKILL_FOLDER, scope, h.status))
+            continue
+        if project:
+            if h.project_dir is None:
+                if explicit:
+                    raise UsageError(f"{h.name} has no project skills folder; omit --project for a user install")
+                notes.append(f"{h.name} skipped: it has no project skills folder")
+                continue
+            raw.append((h.name, cwd / h.project_dir / SKILL_FOLDER, scope, h.status))
         else:
-            root = dest if dest is not None else roots[a]
-            targets.append(Target(a, root / SKILL_FOLDER, "skill-dir"))
-    return targets, notes
+            root = user_root(h, env)
+            if root is None:
+                if explicit:
+                    raise UsageError(f"{h.name} has no user-level skills folder; use --project inside a project")
+                notes.append(f"{h.name} skipped: it has no user-level skills folder; run with --project inside a project")
+                continue
+            raw.append((h.name, root / SKILL_FOLDER, scope, h.status))
+    if "all" in agents:
+        skipped: list[str] = [h.name for h in hr.REGISTRY if not h.is_supported and h.name not in explicit_names]
+        if skipped:
+            notes.append(f"skipped experimental (name explicitly to install): {', '.join(skipped)}")
+    return group_targets(raw), notes
 
 
 def read_stamp(path: Path) -> dict[str, Any] | None:
@@ -113,9 +211,26 @@ def points_at_source(path: Path) -> bool:
     return path.is_symlink() and path.resolve() == SOURCE_DIR.resolve()
 
 
-def desired_stamp(mode: str) -> dict[str, Any]:
-    return {"version": package_version(), "source": str(SOURCE_DIR), "mode": mode, "tree_hash": tree_hash(SOURCE_DIR),
-            "installed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+def desired_stamp(mode: str, src_hash: str) -> dict[str, Any]:
+    return {
+        "version": package_version(),
+        "source": str(SOURCE_DIR),
+        "mode": mode,
+        "tree_hash": src_hash,
+        "installed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def is_cicadas_rule(path: Path) -> bool:
+    """True when path is a rule file an older Cicadas wrote: a verbatim SKILL.md copy whose frontmatter says ``name: cicadas``."""
+    try:
+        text = path.read_text()
+    except (OSError, UnicodeDecodeError):
+        return False
+    if not text.startswith("---"):
+        return False
+    front = text.split("---", 2)[1] if text.count("---") >= 2 else ""
+    return any(line.strip() == f"name: {SKILL_FOLDER}" for line in front.splitlines())
 
 
 def stage_and_replace(target: Path, make: Any) -> None:
@@ -133,7 +248,11 @@ def stage_and_replace(target: Path, make: Any) -> None:
             remove_path(tmp)
 
 
-def install_dir(t: Target, link: bool, update: bool, force: bool, dry: bool) -> Result:
+def _result(t: Target, action: str, reason: str = "") -> Result:
+    return Result(t.agent, str(t.path), action, reason, t.agents, t.scope, t.status)
+
+
+def install_dir(t: Target, link: bool, update: bool, force: bool, dry: bool, src_hash: str) -> Result:
     p = t.path
     mode = "link" if link else "copy"
     stamp = read_stamp(p) if p.is_dir() and not p.is_symlink() else None
@@ -142,102 +261,306 @@ def install_dir(t: Target, link: bool, update: bool, force: bool, dry: bool) -> 
         action, reason = "installed", ""
     elif points_at_source(p):
         if link:
-            return Result(t.agent, str(p), "unchanged")
+            return _result(t, "unchanged")
         if not force:
-            return Result(t.agent, str(p), "skipped", "a link to this source exists; use --force to replace it with a copy")
+            return _result(t, "skipped", "a link to this source exists; use --force to replace it with a copy")
         action, reason = "replaced", "link replaced by copy"
     elif stamp is not None:
-        same = stamp.get("version") == package_version() and stamp.get("source") == str(SOURCE_DIR) and stamp.get("tree_hash") == tree_hash(SOURCE_DIR)
+        same = stamp.get("version") == package_version() and stamp.get("source") == str(SOURCE_DIR) and stamp.get("tree_hash") == src_hash
         if same and stamp.get("mode") == mode:
-            return Result(t.agent, str(p), "unchanged")
+            return _result(t, "unchanged")
         if not (update or force):
-            return Result(t.agent, str(p), "outdated", f"installed {stamp.get('version')} differs; use --update")
+            return _result(t, "outdated", f"installed {stamp.get('version')} differs; use --update")
         action, reason = "updated", f"was {stamp.get('version')}"
     else:
         if not force:
-            return Result(t.agent, str(p), "skipped", "not created by Cicadas; use --force to replace it")
+            return _result(t, "skipped", "not created by Cicadas; use --force to replace it")
         action, reason = "replaced", "foreign path replaced"
     if dry:
-        return Result(t.agent, str(p), f"would-be-{action}", reason)
+        return _result(t, f"would-be-{action}", reason)
 
     def make(tmp: Path) -> None:
         if link:
             tmp.symlink_to(SOURCE_DIR.resolve(), target_is_directory=True)
         else:
             shutil.copytree(SOURCE_DIR, tmp, ignore=shutil.ignore_patterns(*IGNORED))
-            (tmp / STAMP_NAME).write_text(json.dumps(desired_stamp("copy"), indent=2) + "\n")
+            (tmp / STAMP_NAME).write_text(json.dumps(desired_stamp("copy", src_hash), indent=2) + "\n")
 
     stage_and_replace(p, make)
-    return Result(t.agent, str(p), action, reason)
-
-
-def install_rule(t: Target, update: bool, force: bool, dry: bool) -> Result:
-    p = t.path
-    src = (SOURCE_DIR / "SKILL.md").read_text()
-    if p.exists():
-        if p.read_text() == src:
-            return Result(t.agent, str(p), "unchanged")
-        if not (update or force):
-            return Result(t.agent, str(p), "outdated", "differs from this SKILL.md; use --update")
-        action = "updated"
-    else:
-        action = "installed"
-    if dry:
-        return Result(t.agent, str(p), f"would-be-{action}")
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(src)
-    return Result(t.agent, str(p), action)
+    return _result(t, action, reason)
 
 
 def uninstall(t: Target, dry: bool) -> Result:
     p = t.path
     if not (p.exists() or p.is_symlink()):
-        return Result(t.agent, str(p), "absent")
-    owned = points_at_source(p) or (t.kind == "skill-dir" and p.is_dir() and not p.is_symlink() and read_stamp(p) is not None)
-    if t.kind == "cursor-rule":
-        owned = p.is_file() and p.read_text() == (SOURCE_DIR / "SKILL.md").read_text()
+        return _result(t, "absent")
+    owned = points_at_source(p) or (p.is_dir() and not p.is_symlink() and read_stamp(p) is not None)
     if not owned:
-        return Result(t.agent, str(p), "skipped", "not created by Cicadas; left in place")
+        return _result(t, "skipped", "not created by Cicadas; left in place")
     if dry:
-        return Result(t.agent, str(p), "would-be-removed")
+        return _result(t, "would-be-removed")
     remove_path(p)
-    return Result(t.agent, str(p), "removed")
+    return _result(t, "removed")
+
+
+@dataclass
+class Finding:
+    agents: tuple[str, ...]
+    path: str
+    scope: str
+    state: str  # current, absent, outdated, shadowed, legacy or foreign
+    detail: str = ""
+    fix: str = ""
+
+    @property
+    def is_problem(self) -> bool:
+        return self.state in PROBLEM_STATES
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"agents": list(self.agents), "path": self.path, "scope": self.scope, "state": self.state, "detail": self.detail, "fix": self.fix}
+
+
+def classify_install(path: Path, src_hash: str) -> tuple[str, str]:
+    """(state, detail) for one skill directory: absent, current, outdated or foreign. Read-only."""
+    if not (path.exists() or path.is_symlink()):
+        return "absent", ""
+    if points_at_source(path):
+        return "current", "link to this source"
+    stamp = read_stamp(path) if path.is_dir() and not path.is_symlink() else None
+    if stamp is None:
+        return "foreign", "not created by Cicadas"
+    if stamp.get("version") == package_version() and stamp.get("source") == str(SOURCE_DIR) and stamp.get("tree_hash") == src_hash:
+        return "current", f"installed {stamp.get('version')}"
+    if stamp.get("version") == package_version():
+        return "outdated", f"installed {stamp.get('version')}, but the skill content or source location has changed since"
+    return "outdated", f"installed {stamp.get('version')} differs from {package_version()}"
+
+
+def installed_signature(path: Path, src_hash: str) -> tuple[str, str] | None:
+    """(version, tree hash) of a Cicadas install at path, or None when there is none."""
+    if points_at_source(path):
+        return package_version(), src_hash
+    stamp = read_stamp(path) if path.is_dir() and not path.is_symlink() else None
+    return (str(stamp.get("version")), str(stamp.get("tree_hash"))) if stamp else None
+
+
+def install_cmd(agents: tuple[str, ...], project: bool, flag: str = "") -> str:
+    return f"cicadas install-skill --agent {','.join(agents)}" + (" --project" if project else "") + (f" {flag}" if flag else "")
+
+
+def legacy_paths(h: hr.Harness, env: Mapping[str, str], cwd: Path) -> list[tuple[Path, str]]:
+    """Locations older Cicadas versions wrote for this harness, as (path, kind) where kind is dir or rule."""
+    home = Path(env.get("HOME") or str(Path.home()))
+    out: list[tuple[Path, str]] = [(home / d / SKILL_FOLDER, "dir") for d in h.legacy_user_dirs]
+    if h.name == "codex" and env.get("CODEX_HOME"):  # the old Codex install honored CODEX_HOME
+        out.append((Path(env["CODEX_HOME"]) / "skills" / SKILL_FOLDER, "dir"))
+    out.extend((cwd / f, "rule") for f in h.legacy_rule_files)
+    return out
+
+
+def legacy_owned(path: Path, kind: str) -> bool:
+    if kind == "rule":
+        return path.is_file() and is_cicadas_rule(path)
+    return points_at_source(path) or (path.is_dir() and not path.is_symlink() and read_stamp(path) is not None)
+
+
+def shadow_findings(t: Target, env: Mapping[str, str], src_hash: str) -> list[Finding]:
+    """A project install overrides a user install of the same agent; report it when the two differ."""
+    home = Path(env.get("HOME") or str(Path.home()))
+    mine = installed_signature(t.path, src_hash)
+    out: list[Finding] = []
+    seen: set[str] = set()
+    for name in t.agents:
+        h = hr.find(name)
+        if h is None or mine is None:
+            continue
+        roots: list[Path | None] = [user_root(h, env), *(home / d for d in h.reads_user)]
+        for root in roots:
+            if root is None:
+                continue
+            other = root / SKILL_FOLDER
+            sig = installed_signature(other, src_hash)
+            if sig is None or sig == mine or os.path.normpath(str(other)) in seen:
+                continue
+            seen.add(os.path.normpath(str(other)))
+            out.append(
+                Finding(
+                    t.agents,
+                    str(t.path),
+                    t.scope,
+                    "shadowed",
+                    f"project {t.path} ({mine[0]}) overrides user {other} ({sig[0]})",
+                    install_cmd(t.agents, False, "--update"),
+                )
+            )
+    return out
+
+
+def legacy_findings(harnesses: list[hr.Harness], env: Mapping[str, str], cwd: Path) -> list[Finding]:
+    out: list[Finding] = []
+    for h in harnesses:
+        for path, kind in legacy_paths(h, env, cwd):
+            if not (path.exists() or path.is_symlink()):
+                continue
+            if legacy_owned(path, kind):
+                fix = f"{install_cmd((h.name,), False)} then {install_cmd((h.name,), False, '--uninstall --legacy')}"
+                out.append(
+                    Finding(
+                        (h.name,),
+                        str(path),
+                        "project" if kind == "rule" else "user",
+                        "legacy",
+                        f"created by an older Cicadas; {h.label} now reads {h.user_dir}",
+                        fix,
+                    )
+                )
+            else:
+                out.append(Finding((h.name,), str(path), "project" if kind == "rule" else "user", "foreign", "not created by Cicadas; left in place"))
+    return out
+
+
+def diagnose(targets: list[Target], legacy_for: list[hr.Harness], env: Mapping[str, str], cwd: Path, src_hash: str) -> list[Finding]:
+    """Read-only health report: one finding per install directory, plus shadowed and legacy findings."""
+    out: list[Finding] = []
+    for t in targets:
+        state, detail = classify_install(t.path, src_hash)
+        project: bool = t.scope == "project"
+        fix: str = ""
+        if state == "outdated":
+            fix = install_cmd(t.agents, project, "--update")
+        elif state == "foreign":
+            fix = install_cmd(t.agents, project, "--force") + " (replaces what is there)"
+        out.append(Finding(t.agents, str(t.path), t.scope, state, detail, fix))
+        if project and state in ("current", "outdated"):
+            out.extend(shadow_findings(t, env, src_hash))
+    out.extend(legacy_findings(legacy_for, env, cwd))
+    return out
+
+
+def uninstall_legacy(harnesses: list[hr.Harness], env: Mapping[str, str], cwd: Path, dry: bool) -> list[Result]:
+    """Remove legacy locations Cicadas created; anything else is reported and left alone."""
+    results: list[Result] = []
+    for h in harnesses:
+        for path, kind in legacy_paths(h, env, cwd):
+            scope = "project" if kind == "rule" else "user"
+            if not (path.exists() or path.is_symlink()):
+                continue
+            if not legacy_owned(path, kind):
+                results.append(Result(h.name, str(path), "skipped", "not created by Cicadas; left in place", (h.name,), scope, h.status))
+            elif dry:
+                results.append(Result(h.name, str(path), "would-be-removed", "legacy", (h.name,), scope, h.status))
+            else:
+                try:
+                    remove_path(path)
+                except OSError as e:
+                    results.append(Result(h.name, str(path), "failed", str(e), (h.name,), scope, h.status))
+                    continue
+                results.append(Result(h.name, str(path), "removed", "legacy", (h.name,), scope, h.status))
+    return results
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="cicadas install-skill", description="Install the Cicadas skill into coding agents' user-level skills folders.")
-    ap.add_argument("--agent", required=True, help=f"comma-separated: {', '.join(ALL_AGENTS)}, or all")
+    ap = argparse.ArgumentParser(prog="cicadas install-skill", description="Install the Cicadas skill into coding agents' skills folders.")
+    ap.add_argument("--agent", help=f"comma-separated: {', '.join(hr.all_names())}; or all (vendor-confirmed agents) or detected (installed agents)")
     ap.add_argument("--link", action="store_true", help="symlink to the source instead of copying (for checkouts)")
     ap.add_argument("--update", action="store_true", help="replace an older Cicadas install")
     ap.add_argument("--force", action="store_true", help="replace a path Cicadas did not create")
-    ap.add_argument("--project", action="store_true", help="cursor only: write .cursor/rules/cicadas.mdc in the current project")
+    ap.add_argument("--project", action="store_true", help="install into the current project's skills folder instead of the user folder")
     ap.add_argument("--dest", type=Path, help="skills folder to use instead of the agent's default (one agent only)")
     ap.add_argument("--dry-run", action="store_true", help="report what would happen, write nothing")
     ap.add_argument("--uninstall", action="store_true", help="remove installs that Cicadas created")
+    ap.add_argument("--legacy", action="store_true", help="with --uninstall: remove Cicadas-created installs at locations older versions used")
+    ap.add_argument("--detect", action="store_true", help="list harnesses that appear installed on this machine (read-only)")
+    ap.add_argument("--doctor", action="store_true", help="report whether installs are current, outdated, shadowed or legacy (read-only)")
+    ap.add_argument("--strict", action="store_true", help="with --doctor: exit 2 when a problem is found")
     ap.add_argument("--json", action="store_true", help="print one JSON object on stdout")
     return ap
 
 
+def check_modes(args: argparse.Namespace, agents: list[str]) -> None:
+    """Reject flag combinations that make no sense, before anything is read or written."""
+    modes: list[str] = [m for m, on in (("--detect", args.detect), ("--doctor", args.doctor), ("--uninstall", args.uninstall)) if on]
+    if len(modes) > 1:
+        raise UsageError(f"{' and '.join(modes)} cannot be combined")
+    if args.detect and agents:
+        raise UsageError("--detect cannot be combined with --agent")
+    if args.strict and not args.doctor:
+        raise UsageError("--strict only applies to --doctor")
+    if args.legacy and not args.uninstall:
+        raise UsageError("--legacy only applies to --uninstall")
+    if args.legacy:
+        ignored: list[str] = [
+            f
+            for f, on in (
+                ("--project", args.project),
+                ("--dest", args.dest),
+                ("--link", args.link),
+                ("--update", args.update),
+                ("--force", args.force),
+            )
+            if on
+        ]
+        if ignored:
+            raise UsageError(f"--uninstall --legacy does not use {', '.join(ignored)}")
+    if not (args.detect or args.doctor) and not agents:
+        raise UsageError("--agent is required (or use --detect / --doctor)")
+
+
+def run_detect(env: Mapping[str, str]) -> tuple[int, dict[str, Any]]:
+    hits = detect_harnesses(env)
+    detected = [{"agent": n, "status": hr.find(n).status, "evidence": ev} for n, ev in hits]  # type: ignore[union-attr]
+    notes = [] if hits else ["no supported or experimental harness detected; name one with --agent"]
+    return 0, {"ok": True, "version": package_version(), "notes": notes, "detected": detected}
+
+
+def run_doctor(args: argparse.Namespace, agents: list[str], env: Mapping[str, str], cwd: Path) -> tuple[int, dict[str, Any]]:
+    notes: list[str] = []
+    chosen: list[str] = agents or ["all"]
+    targets, tnotes = resolve_targets(chosen, env, None, args.project, cwd)
+    notes.extend(tnotes)
+    legacy_for: list[hr.Harness] = list(hr.REGISTRY) if not agents else expand_agents(agents, env, [])[0]
+    findings = diagnose(targets, legacy_for, env, cwd, tree_hash(SOURCE_DIR))
+    problems: int = sum(1 for f in findings if f.is_problem)
+    code: int = 2 if (args.strict and problems) else 0
+    return code, {"ok": code == 0, "version": package_version(), "notes": notes, "problems": problems, "findings": [f.to_dict() for f in findings]}
+
+
 def run(argv: list[str], env: Mapping[str, str] | None = None, cwd: Path | None = None) -> tuple[int, dict[str, Any]]:
     args = build_parser().parse_args(argv)
-    agents: list[str] = [a.strip() for a in args.agent.split(",") if a.strip()]
+    agents: list[str] = [a.strip() for a in (args.agent or "").split(",") if a.strip()]
+    env_: Mapping[str, str] = env if env is not None else os.environ
+    cwd_: Path = cwd or Path.cwd()
     try:
-        targets, notes = resolve_targets(agents, env if env is not None else os.environ, args.dest, args.project, cwd or Path.cwd())
+        check_modes(args, agents)
+        if args.detect:
+            return run_detect(env_)
+        if args.doctor:
+            return run_doctor(args, agents, env_, cwd_)
+        if args.uninstall and args.legacy:
+            notes: list[str] = []
+            harnesses, _ = expand_agents(agents, env_, notes)
+            legacy_results = uninstall_legacy(harnesses, env_, cwd_, args.dry_run)
+            if not legacy_results:
+                notes.append("no legacy locations found")
+            code: int = 1 if any(r.action == "failed" for r in legacy_results) else 0
+            return code, {"ok": code == 0, "version": package_version(), "notes": notes, "results": [r.to_dict() for r in legacy_results]}
+        targets, notes = resolve_targets(agents, env_, args.dest, args.project, cwd_)
     except UsageError as e:
         return 1, {"ok": False, "error": str(e), "results": []}
+    src_hash: str = "" if args.uninstall else tree_hash(SOURCE_DIR)
     results: list[Result] = []
     code = 0
     for t in targets:
         try:
             if args.uninstall:
                 results.append(uninstall(t, args.dry_run))
-            elif t.kind == "cursor-rule":
-                results.append(install_rule(t, args.update, args.force, args.dry_run))
             else:
-                results.append(install_dir(t, args.link, args.update, args.force, args.dry_run))
+                results.append(install_dir(t, args.link, args.update, args.force, args.dry_run, src_hash))
         except OSError as e:
-            results.append(Result(t.agent, str(t.path), "failed", str(e)))
+            results.append(_result(t, "failed", str(e)))
             code = 1
+    if args.project and not args.uninstall and results:
+        notes.append(PROJECT_NOTE)
     return code, {"ok": code == 0, "version": package_version(), "notes": notes, "results": [r.to_dict() for r in results]}
 
 
@@ -254,8 +577,20 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERR]  {out['error']}", file=sys.stderr)
         for n in out.get("notes", []):
             print(f"[INFO] {n}")
-        for r in out["results"]:
-            print(f"[{'ERR' if r['action'] == 'failed' else 'OK'}]  {r['agent']}: {r['action']} {r['path']}" + (f" ({r['reason']})" if r["reason"] else ""))
+        for d in out.get("detected", []):
+            print(f"[OK]  {d['agent']}: detected ({d['evidence']}){' [experimental]' if d['status'] == hr.EXPERIMENTAL else ''}")
+        for f in out.get("findings", []):
+            tag = "WARN" if f["state"] in PROBLEM_STATES else "OK"
+            print(
+                f"[{tag}]  {','.join(f['agents'])}: {f['state']} {f['path']}"
+                + (f" ({f['detail']})" if f["detail"] else "")
+                + (f"\n        fix: {f['fix']}" if f["fix"] else "")
+            )
+        for r in out.get("results", []):
+            print(
+                f"[{'ERR' if r['action'] == 'failed' else 'OK'}]  {','.join(r['agents'])}: {r['action']} {r['path']}"
+                + (f" ({r['reason']})" if r["reason"] else "")
+            )
     return code
 
 

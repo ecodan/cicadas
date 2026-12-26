@@ -40,7 +40,7 @@ SCRIPT_COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("cleanup-worktree", "Safely remove merged worktrees and local branches (dry-run unless --yes)", "cleanup_worktree.py", aliases=("cleanup_worktree",)),
     CommandSpec("update-index", "Append a summary entry to the change ledger", "update_index.py", aliases=("update_index",)),
     CommandSpec("prune", "Rollback and restore specs to drafts", "prune.py"),
-    CommandSpec("install-skill", "Install the bundled skill into coding agents' user-level skills folders", "install_skill.py", aliases=("install_skill",)),
+    CommandSpec("install-skill", "Install the bundled skill into coding agents' skills folders (--agent NAMES|all, --project)", "install_skill.py", aliases=("install_skill",)),
     CommandSpec("abort", "Context-aware escape hatch from the current branch", "abort.py"),
     CommandSpec("history", "Generate the HTML history timeline", "history.py"),
     CommandSpec("create-lifecycle", "Create lifecycle.json in drafts or active", "create_lifecycle.py", aliases=("create_lifecycle",)),

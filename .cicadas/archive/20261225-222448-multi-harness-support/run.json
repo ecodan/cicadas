@@ -54,6 +54,11 @@
       "by": "builder",
       "event": "approve",
       "phase": "approved"
+    },
+    {
+      "at": "2026-12-25T05:47:31Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
     }
   ],
   "initiative_profile": "technical",
@@ -64,8 +69,8 @@
   "intent": "Requirements: Multi-harness skill installation",
   "max_check_attempts": 3,
   "name": "multi-harness-support",
-  "outcome": null,
-  "phase": "approved",
+  "outcome": "approved",
+  "phase": "kicked_off",
   "plan": [
     "intake",
     "draft:technical-brief.md",

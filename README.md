@@ -27,7 +27,7 @@ Requires Python 3.11+ and `git`. Install once per machine, then once per project
 
 ```bash
 pipx install git+https://github.com/ecodan/cicadas     # or: uv tool install git+https://github.com/ecodan/cicadas
-cicadas install-skill --agent all                      # claude-code, codex, antigravity, rovodev (cursor: --agent cursor --project)
+cicadas install-skill --agent all                      # every vendor-confirmed harness, each folder once (see Supported agent harnesses)
 
 cd my-project && git init                              # if it is not a repository yet
 cicadas init                                           # creates .cicadas/ and offers the tutorial
@@ -38,6 +38,43 @@ Then tell your agent: *"start an initiative called my-feature"*. To let an agent
 Upgrade with `pipx upgrade cicadas && cicadas install-skill --agent all --update`; remove the skill with `cicadas install-skill --agent all --uninstall`. `--link` symlinks instead of copying (for working from a checkout), `--dry-run` shows what would change, and `--json` prints one JSON object.
 
 The per-project installer below (`install.sh`) remains available if you prefer a project-local copy of the skill.
+
+## Supported agent harnesses
+
+`cicadas install-skill` writes the skill into each harness's skills folder, at user scope (all your projects) or, with `--project`, into the current project (committed with the repo, so teammates get it). A harness is **supported** only when its folder was read on the vendor's documentation page on the date shown; **experimental** entries come from third-party lists, install only when named explicitly, and are skipped by `--agent all` and `--agent detected`. Paths and sources live in `src/cicadas/scripts/harness_registry.py`.
+
+| Agent | User folder | Project folder | Status | Verified |
+|-------|-------------|----------------|--------|----------|
+| `claude-code` | `~/.claude/skills/cicadas` | `.claude/skills/cicadas` | supported | 2026-12-24 |
+| `codex` | `~/.agents/skills/cicadas` | `.agents/skills/cicadas` | supported | 2026-12-24 |
+| `gemini-cli` | `~/.agents/skills/cicadas` | `.agents/skills/cicadas` | supported | 2026-12-24 |
+| `opencode` | `~/.config/opencode/skills/cicadas` | `.opencode/skills/cicadas` | supported | 2026-12-24 |
+| `antigravity` | `~/.gemini/config/skills/cicadas` | `.agents/skills/cicadas` | supported | 2026-12-24 |
+| `agents-shared` | `~/.agents/skills/cicadas` | `.agents/skills/cicadas` | supported | 2026-12-24 |
+| `cursor` | `~/.cursor/skills/cicadas` | `.cursor/skills/cicadas` | experimental | not yet |
+| `rovodev` | `~/.rovodev/skills/cicadas` | none | experimental | not yet |
+| `windsurf` | `~/.codeium/windsurf/skills/cicadas` | `.windsurf/skills/cicadas` | experimental | not yet |
+| `goose` | `~/.config/goose/skills/cicadas` | `.goose/skills/cicadas` | experimental | not yet |
+| `cline` | `~/.cline/skills/cicadas` | `.cline/skills/cicadas` | experimental | not yet |
+| `roo-code` | `~/.roo/skills/cicadas` | `.roo/skills/cicadas` | experimental | not yet |
+| `kiro` | `~/.kiro/skills/cicadas` | `.kiro/skills/cicadas` | experimental | not yet |
+| `junie` | `~/.junie/skills/cicadas` | `.junie/skills/cicadas` | experimental | not yet |
+| `copilot` | `~/.copilot/skills/cicadas` | `.github/skills/cicadas` | experimental | not yet |
+| `amp` | `~/.config/agents/skills/cicadas` | `.agents/skills/cicadas` | experimental | not yet |
+
+Several harnesses read the shared `~/.agents/skills` folder, so `--agent codex,gemini-cli,agents-shared` writes it once and reports every agent it serves. `agents-shared` also covers any current or future harness that follows the [Agent Skills](https://agentskills.io) `.agents/skills` convention. OpenCode honors `XDG_CONFIG_HOME`.
+
+```bash
+cicadas install-skill --detect                          # which harnesses look installed here (read-only)
+cicadas install-skill --agent detected                  # install for exactly those (supported ones)
+cicadas install-skill --agent claude-code,cursor --project   # into this project; cursor is experimental but named, so it installs
+cicadas install-skill --doctor [--project] [--strict]   # check installs (current, outdated, shadowed, legacy); --strict exits 2 on a problem
+cicadas install-skill --agent codex --uninstall --legacy     # remove Cicadas-created installs at old locations
+```
+
+**Moved locations.** Older versions installed Codex at `~/.codex/skills` (Codex's documentation lists only `~/.agents/skills`) and Cursor as a `.cursor/rules/cicadas.mdc` copy of `SKILL.md`. Run `cicadas install-skill --doctor` to see any such install marked `legacy`, install at the new location, then remove the old one with `--uninstall --legacy`. Nothing is moved or deleted automatically, and files Cicadas did not create are never touched. Antigravity now installs to `~/.gemini/config/skills`, which its App, CLI and IDE all read; an older install at `~/.agents/skills` keeps working for the App and CLI.
+
+The `install.sh` project-local installer below has its own agent list and is unchanged.
 
 ## Getting Started
 

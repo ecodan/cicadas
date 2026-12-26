@@ -41,6 +41,7 @@ Standard development processes often lead to "documentation rot" or "unplanned w
 | **Synthesis** | Automated generation of Canon documentation from code and expired specs. | Shipped |
 | **Signaling** | Asynchronous coordination between parallel branches via a central registry. | Shipped |
 | **Installer** | One-command installation with Python 3.11+ check, GitHub archive distribution, agent integration setup (`claude-code`, `cursor`, `antigravity`, `rovodev`), and `--update` workflow. | Shipped |
+| **Multi-harness skill install** | `cicadas install-skill` installs the skill into any coding agent that reads Agent Skills folders: six vendor-confirmed harnesses (Claude Code, Codex, Gemini CLI, OpenCode, Antigravity, shared `.agents/skills`) plus experimental ones named explicitly (Cursor, Rovo Dev, Windsurf, Goose, Cline, Roo Code, Kiro, Junie, Copilot, Amp). Supports project scope, `--detect`, `--doctor [--strict]` and `--uninstall --legacy`. | Shipped |
 | **Code Review** | Optional agent operation for spec-anchored evaluation of code diffs. Covers task completeness, architectural conformance, security (OWASP), correctness bugs, and code quality. Produces an ephemeral advisory report with tiered findings and a merge verdict. Supports feature, fix, and tweak branches. | Shipped |
 | **Clarify Intake** | At Clarify start, the Builder can choose Q&A (interactive), Doc (`drafts/{initiative}/requirements.md`), or Loom (`drafts/{initiative}/loom.md`); the agent fills the PRD from the doc or transcript. | Shipped |
 | **Compact Context Contract** | Core initiative specs now include machine-readable front matter (`summary`, `modules`, `depends_on`, `index`) so agents can reload approved context from the spec files themselves instead of re-reading full drafting threads. | Shipped |
@@ -50,7 +51,7 @@ Standard development processes often lead to "documentation rot" or "unplanned w
 
 ### Global install
 
-One install per machine (`pipx`/`uv tool`) plus `cicadas install-skill --agent all` makes Cicadas available to every supported coding agent; each project then runs `cicadas init`.
+One install per machine (`pipx`/`uv tool`) plus `cicadas install-skill --agent all` makes Cicadas available to every vendor-confirmed coding agent; each project then runs `cicadas init`. `--agent detected` installs for harnesses found on the machine, `--project` installs into the repo instead, and `--doctor` reports installs that are outdated, shadowed or left at legacy locations. Experimental harnesses are skipped by `all` and installed only when named.
 
 ### Headless mode
 
