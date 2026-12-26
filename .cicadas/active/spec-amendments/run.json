@@ -97,6 +97,11 @@
       "by": "builder-agent",
       "event": "approve",
       "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T19:16:02Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
     }
   ],
   "initiative_profile": "technical",
@@ -107,8 +112,8 @@
   "intent": "Spec amendments: design",
   "max_check_attempts": 3,
   "name": "spec-amendments",
-  "outcome": null,
-  "phase": "approved",
+  "outcome": "approved",
+  "phase": "kicked_off",
   "plan": [
     "intake",
     "draft:technical-brief.md",

@@ -27,3 +27,5 @@
 {"timestamp":"2026-12-26T19:15:30.654725+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-26T19:16:01.999922+00:00","type":"headless.escalated","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"reasons":["previously_escalated"]}}
 {"timestamp":"2026-12-26T19:16:02.108679+00:00","type":"headless.decided","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"decision":"escalate","reasons":["previously_escalated"],"warnings":["low_confidence"]}}
+{"timestamp":"2026-12-26T19:16:02.369784+00:00","type":"headless.approved","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"hash":"sha256:0ec5f759b5ba9eb0d16c8c771b1887cae04e6d4b82f4a44282400a019dea751b","by":"builder-agent","path":"human"}}
+{"timestamp":"2026-12-26T19:16:02.543440+00:00","type":"initiative.kicked_off","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"intent":"Spec amendments: design"}}
