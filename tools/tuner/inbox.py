@@ -66,7 +66,7 @@ def vocabulary(checkout: Path) -> set[str]:
 def words_of(text: str) -> set[str]:
     """Lower-cased words, with camelCase split and a plural s dropped, so near forms match."""
     spread: str = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text) + " " + text
-    found: set[str] = set(re.findall(r"[a-z][a-z0-9]{2,}", spread.lower()))
+    found: set[str] = set(re.findall(r"[^\W\d_][^\W_]{2,}", spread.lower()))  # any alphabet
     return {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in found}
 
 

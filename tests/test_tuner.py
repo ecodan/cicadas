@@ -204,6 +204,20 @@ class TestInbox(TunerCase):
         write(self.tmp / "transcripts" / "a.jsonl", json.dumps({"cwd": str(other), "text": "vortexium"}) + "\n")
         self.assertTrue(inbox.query_problems("vortexium", self.facts(3, self.tmp / "transcripts"), self.checkout))
 
+    def test_words_in_other_alphabets_are_refused(self) -> None:
+        write(
+            self.project / ".cicadas" / "archive" / "20260101-000000-ledger-replay" / "prd.md",
+            "\u0420\u043e\u043c\u0430\u0448\u043a\u0430 is the client.\n",
+        )
+        self.assertTrue(inbox.query_problems("\u0420\u043e\u043c\u0430\u0448\u043a\u0430 design", self.facts(), self.checkout))
+
+    def test_a_subfolder_project_does_not_match_its_neighbours(self) -> None:
+        sub: Path = self.project / "apps" / "one"
+        sub.mkdir(parents=True)
+        found: set = collect.spellings(sub)
+        self.assertIn(str(sub), found)
+        self.assertFalse(any(f.endswith("zeppelinco") for f in found))
+
     def test_a_word_the_maintainer_approved_passes(self) -> None:
         facts: dict = self.facts()
         self.assertTrue(inbox.query_problems("zeppelin design", facts, self.checkout))

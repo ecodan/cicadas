@@ -107,7 +107,10 @@ def spellings(project: Path) -> set[str]:
     listed: str = git(project, "worktree", "list", "--porcelain") or ""
     home: str = str(Path.home())
     out: set[str] = set()
-    for full in {str(project), *re.findall(r"^worktree (.+)$", listed, flags=re.M)}:
+    top: str = (git(project, "rev-parse", "--show-toplevel") or "").strip()
+    inside: Path = project.relative_to(top) if top and project.is_relative_to(top) else Path()
+    # A project in a subfolder matches that subfolder in each worktree, never its neighbours.
+    for full in {str(project), *(str(Path(tree) / inside) for tree in re.findall(r"^worktree (.+)$", listed, flags=re.M))}:
         out |= {full, full.removeprefix("/private")}
         if full.startswith(home + "/"):
             out.add("~" + full[len(home) :])
