@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Write one self-contained HTML page showing where a build stands.
+Write one self-contained HTML page: can this build be trusted, and what is left to do.
 
     cicadas.py report INITIATIVE [--output PATH]
 
@@ -17,22 +17,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote
 
-from report_evidence import (
-    CURRENT,
-    DONE,
-    NO_RECORD,
-    NOT_REACHED,
-    OPEN,
-    SKIPPED,
-    Build,
-    Evidence,
-    Result,
-    Task,
-    evaluate_gates,
-    evaluate_stages,
-    load,
-    split_skip,
-)
+from report_evidence import OPEN, Build, Result, Task, evaluate_gates, load, split_skip
+from report_view import FAILED, MEASURED, NOT_RUN, NOTES, PASSED, STALE, UNRECORDED, Branch, Check, View, make_view
 from utils import get_project_root
 
 # Documents in the order a reader wants them: (file name, label).
@@ -51,72 +37,49 @@ DOCUMENTS: tuple[tuple[str, str], ...] = (
     ("tweaklet.md", "tweaklet"),
 )
 
-SYMBOLS: dict[str, str] = {
-    DONE: "✓",
-    CURRENT: "▶",
-    NOT_REACHED: "·",
-    OPEN: "o",
-    SKIPPED: "–",
-    NO_RECORD: "?",
-}
-
 KINDS: dict[str, str] = {"initiative": "Initiative", "tweak": "Tweak", "bug": "Bug"}
 
-ATTENTION_LIMIT: int = 10
+TODO_LIMIT: int = 10
+
+SYMBOLS: dict[str, str] = {PASSED: "✓", NOTES: "!", FAILED: "✗", NOT_RUN: "✗", UNRECORDED: "?", STALE: "!", MEASURED: ""}
 
 STYLE: str = """
 :root { color-scheme: light dark; --bg: #ffffff; --fg: #1e293b; --dim: #475569; --line: #cbd5e1;
-  --done: #166534; --current: #1d4ed8; --open: #9a3412; --other: #475569; --link: #1d4ed8; }
+  --good: #166534; --warn: #9a3412; --bad: #b91c1c; --link: #1d4ed8; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0f172a; --fg: #e2e8f0; --dim: #b6c2d2; --line: #334155;
-    --done: #86efac; --current: #93c5fd; --open: #fdba74; --other: #b6c2d2; --link: #93c5fd; }
+    --good: #86efac; --warn: #fdba74; --bad: #fca5a5; --link: #93c5fd; }
 }
 body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg);
-  max-width: 60rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
-h1 { font-size: 1.5rem; margin: 0; }
-h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line);
-  margin-top: 2rem; }
+  max-width: 52rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+section { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+section.verdict { border-left: .4rem solid var(--warn); }
+section.verdict.ok { border-left-color: var(--good); }
 a { color: var(--link); }
 .dim { color: var(--dim); font-size: .9rem; }
-.state { font-weight: 600; white-space: nowrap; }
-.s-done { color: var(--done); } .s-current { color: var(--current); } .s-open { color: var(--open); }
-.s-skipped, .s-no-record, .s-not-reached { color: var(--other); }
 ol.flow { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
-ol.flow li { border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; max-width: 16rem; }
-ul { padding-left: 1.2rem; }
+ol.flow li { border: 1px solid var(--line); border-radius: .4rem; padding: .3rem .6rem; max-width: 14rem; }
+ol.flow li + li::before { content: "→ "; color: var(--dim); }
 table { border-collapse: collapse; width: 100%; }
-th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: .35rem .5rem; }
-th, td:first-child { overflow-wrap: normal; white-space: nowrap; }
+th, td { border-top: 1px solid var(--line); text-align: left; vertical-align: top; padding: .45rem .5rem; }
+th { overflow-wrap: normal; font-size: .95rem; }
+.state { font-weight: 600; white-space: nowrap; }
+.s-passed { color: var(--good); } .s-notes, .s-out-of-date, .s-not-recorded { color: var(--warn); }
+.s-failed, .s-not-run { color: var(--bad); }
+pre { white-space: pre-wrap; font-size: .85rem; border-left: 2px solid var(--line); padding-left: .6rem; }
+svg { width: 100%; height: auto; }
+svg path { fill: none; stroke: var(--fg); stroke-width: 2; }
+svg circle { fill: var(--fg); }
+svg text { fill: var(--fg); font-size: 12px; }
+svg .dim { fill: var(--dim); font-size: 11px; }
+svg .warn { fill: var(--warn); font-size: 11px; }
 """
 
 
 def esc(value: object) -> str:
     return html.escape(str(value), quote=True)
-
-
-def _state(state: str) -> str:
-    return f'<span class="state s-{esc(state.replace(" ", "-"))}"><span aria-hidden="true">{SYMBOLS.get(state, "")}</span> {esc(state)}</span>'
-
-
-def _evidence(item: Evidence) -> str:
-    text: str = f'{esc(item.text)} <span class="dim">({esc(item.source)})</span>'
-    if item.url:
-        text += f' <a href="{esc(item.url)}">pull request</a>'
-    return text
-
-
-def _evidence_cell(evidence: tuple[Evidence, ...]) -> str:
-    if not evidence:
-        return "No clear record"
-    first: str = _evidence(evidence[0])
-    if len(evidence) == 1:
-        return first
-    rest: str = "".join(f"<li>{_evidence(e)}</li>" for e in evidence[1:])
-    return f"{first}<details><summary>{len(evidence) - 1} more</summary><ul>{rest}</ul></details>"
-
-
-def _is_pending(gate: Result) -> bool:
-    return gate.state == OPEN and any(e.pending for e in gate.evidence)
 
 
 def _other_tasks(build: Build, gates: list[Result]) -> list[Task]:
@@ -133,52 +96,29 @@ def _other_tasks(build: Build, gates: list[Result]) -> list[Task]:
     ]
 
 
-def _status_line(build: Build, gates: list[Result], stages: list[Result], other: int) -> str:
-    final: Result | None = next((g for g in gates if g.id == "final-pr"), None)
-    if final and final.state == DONE:
-        url: str | None = next((e.url for e in final.evidence if e.url), None)
-        number: str = url.rsplit("/", 1)[-1] if url else ""
-        lead: str = f'Merged in <a href="{esc(url)}">PR #{esc(number)}</a>.' if url else "Merged."
-    elif build.location == "archive":
-        lead = f"Archived. Final PR: {esc(final.state if final else NO_RECORD)}."
-    else:
-        current: list[str] = [s.label for s in stages if s.state == CURRENT]
-        lead = f"Current stage: {esc(', '.join(current))}." if current else "All stages finished."
-    counts: str = ", ".join(f"{sum(g.state == state for g in gates)} {state}" for state in (DONE, OPEN, SKIPPED, NO_RECORD))
-    tasks: str = f"{other} other open task{'s' if other != 1 else ''}." if other else "No other open tasks."
-    return f"<p><strong>{lead}</strong> Gates: {counts}. {tasks}</p>"
+def _is_pending(gate: Result) -> bool:
+    return gate.state == OPEN and any(e.pending for e in gate.evidence)
 
 
 def _generated_line(build: Build, gates: list[Result], now: datetime) -> str:
     line: str = f"Generated {now:%Y-%m-%d %H:%M} UTC"
     if not build.git.available:
-        return line + ". Git evidence is unavailable, so merges, canon commits and pull requests were not checked."
+        return line + ". Git evidence is unavailable, so merges, worktrees and pull requests were not checked."
     if build.git.head:
         line += f" from commit {build.git.head}"
-    reasons: dict[str, str] = {
-        "canon": "canon commit (archive not committed)",
-        "final-pr": "final PR (not merged)",
-    }
+    reasons: dict[str, str] = {"canon": "canon commit (archive not committed)", "final-pr": "final PR (not merged)"}
     pending: list[str] = [reasons.get(g.id, g.label) for g in gates if _is_pending(g)]
     if pending:
         return f"{line}. Not known yet: {', '.join(pending)}. Run the command again after the merge."
-    if build.location == "archive":
-        return line + ". Nothing was pending."
-    return line + ". The build is not archived; run the command again to see changes."
+    return line + "."
 
 
-def _attention(build: Build, gates: list[Result], other: list[Task]) -> str:
-    items: list[str] = [
-        f"<li>{_state(OPEN)} {esc(g.label)}: {_evidence(g.evidence[0])}</li>" for g in gates if g.state == OPEN and not _is_pending(g) and g.evidence
-    ]
-    items += [f"<li>{_state(OPEN)} {esc(r.name)} is malformed: {esc(r.note)}</li>" for r in build.records if r.status == "malformed"]
-    tasks: list[str] = [f"<li>{_state(OPEN)} task: {esc(t.text.split('<!--')[0].strip())}</li>" for t in other]
-    items += tasks[:ATTENTION_LIMIT]
-    if not items:
-        return ""
-    hidden: list[str] = tasks[ATTENTION_LIMIT:]
-    more: str = f"<details><summary>{len(hidden)} more</summary><ul>{''.join(hidden)}</ul></details>" if hidden else ""
-    return f"<h2>Needs attention</h2><ul>{''.join(items)}</ul>{more}"
+def _todo_list(items: list[str]) -> str:
+    shown: str = "".join(f"<li>{esc(item)}</li>" for item in items[:TODO_LIMIT])
+    if len(items) <= TODO_LIMIT:
+        return f"<ol>{shown}</ol>"
+    rest: str = "".join(f"<li>{esc(item)}</li>" for item in items[TODO_LIMIT:])
+    return f'<ol>{shown}</ol><details><summary>{len(items) - TODO_LIMIT} more</summary><ol start="{TODO_LIMIT + 1}">{rest}</ol></details>'
 
 
 def _href(target: Path, output: Path) -> str:
@@ -186,24 +126,53 @@ def _href(target: Path, output: Path) -> str:
     return quote(relative.replace(os.sep, "/"), errors="replace")
 
 
-def _stage_item(stage: Result) -> str:
-    notes: list[str] = [_evidence(e) for e in stage.evidence[:2]]
-    if not notes and stage.state == NO_RECORD:
-        notes = ["No clear record"]
-    detail: str = "".join(f'<br><span class="dim">{note}</span>' for note in notes)
-    return f"<li>{_state(stage.state)}<br>{esc(stage.label)}{detail}</li>"
+def _map(view: View, kind: str) -> str:
+    """The branch graph: the default branch, the build's branch and one row per feature branch."""
+    base: Branch = view.base
+    height: int = 130 + 55 * len(view.branches)
+    parts: list[str] = [
+        '<path d="M10 30H710" opacity=".35"/>',
+        '<path d="M40 30C70 30 70 80 100 80H600"/>',
+        f'<path d="M600 80C640 80 640 30 680 30"{"" if base.merged else " stroke-dasharray=\'5 5\'"}/>',
+        '<circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/>',
+        '<text x="10" y="18">default branch</text>',
+        f'<text x="710" y="18" text-anchor="end">{"merged" if base.merged else "not merged yet"}</text>',
+        f'<text x="100" y="68">{esc(base.name)}</text>',
+        f'<text class="dim" x="710" y="100" text-anchor="end">{esc(base.worktree)}</text>',
+    ]
+    for index, branch in enumerate(view.branches):
+        y: int = 130 + 55 * index
+        start: int = 110 + 12 * index
+        join: int = 530 + 12 * index
+        back: str = f"C{join - 30} {y} {join - 30} 80 {join} 80" if branch.merged else ""
+        parts.append(f'<path d="M{start} 80C{start + 30} 80 {start + 10} {y} {start + 50} {y}H{join - 60}{back}"/>')
+        if branch.merged:
+            parts.append(f'<circle cx="{join}" cy="80" r="5"/>')
+        state: str = "✓ merged" if branch.merged else "no merge found"
+        parts.append(f'<text x="330" y="{y - 6}" text-anchor="middle">{esc(branch.name)}</text>')
+        parts.append(f'<text class="{"warn" if branch.warn else "dim"}" x="330" y="{y + 16}" text-anchor="middle">{esc(state)} · {esc(branch.worktree)}</text>')
+    label: str = f"{base.name}: " + ", ".join(f"{b.name} {'merged' if b.merged else 'not merged'}, {b.worktree}" for b in view.branches)
+    return f'<svg viewBox="0 0 720 {height if view.branches else 120}" role="img" aria-label="{esc(label)}">{"".join(parts)}</svg>'
 
 
-def render(build: Build, gates: list[Result], stages: list[Result], output: Path) -> str:
-    """The page as HTML. Every value taken from a file or git is escaped here."""
-    other: list[Task] = _other_tasks(build, gates)
-    flow: str = "".join(_stage_item(stage) for stage in stages)
-    rows: str = "".join(f'<tr><td>{_state(g.state)}</td><th scope="row">{esc(g.label)}</th><td>{_evidence_cell(g.evidence)}</td></tr>' for g in gates)
-    documents: str = " | ".join(
-        f'<a href="{esc(_href(build.folder / name, output))}">{esc(label)}</a>' for name, label in DOCUMENTS if (build.folder / name).is_file()
+def _row(check: Check) -> str:
+    symbol: str = SYMBOLS.get(check.status, "")
+    more: str = f"<details><summary>{esc(check.more_label)}</summary><pre>{esc(check.more)}</pre></details>" if check.more else ""
+    return (
+        f'<tr><th scope="row">{esc(check.label)}</th>'
+        f'<td><span class="state s-{esc(check.status.replace(" ", "-"))}"><span aria-hidden="true">{symbol}</span> {esc(check.headline)}</span></td>'
+        f"<td>{esc(check.detail)}{more}</td></tr>"
     )
+
+
+def render(build: Build, gates: list[Result], output: Path, view: View) -> str:
+    """The page as HTML. Every value taken from a file or git is escaped here."""
+    flow: str = "".join(f"<li>{esc(step)}</li>" for step in view.flow)
+    links: list[str] = [f'<a href="{esc(view.pr_url)}">Pull request</a>'] if view.pr_url else ["Pull request: not recorded"]
+    links += [
+        f'<a href="{esc(_href(build.folder / name, output))}">{esc(label)}</a>' for name, label in DOCUMENTS if (build.folder / name).is_file()
+    ]
     records: str = "".join(f"<li>{esc(r.name)}: {esc(r.status)}{f' ({esc(r.note)})' if r.note else ''}</li>" for r in build.records)
-    about: str = build.summary or build.intent
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -214,24 +183,36 @@ def render(build: Build, gates: list[Result], stages: list[Result], output: Path
 <style>{STYLE}</style>
 </head>
 <body>
-<h1>{esc(build.name)} <span class="dim">{esc(KINDS[build.kind])}</span></h1>
-{f'<p class="dim">{esc(about)}</p>' if about else ""}
-{_status_line(build, gates, stages, len(other))}
+<section class="verdict{" ok" if view.ready or view.verdict == "merged" else ""}">
+<h1>{esc(build.name)}: {esc(view.verdict)}</h1>
+<p class="dim">{esc(KINDS[build.kind])}</p>
+{f"<h2>What you need to do</h2>{_todo_list(view.todo)}" if view.todo else "<p>Nothing is left for you to do.</p>"}
+</section>
+<section>
+<h2>What was built</h2>
+<p>{esc(view.description or "No description was found in the specs.")}</p>
+{f'<ol class="flow">{flow}</ol>' if flow else ""}
+<p>{" · ".join(links)}</p>
+</section>
+<section>
+<h2>Build map</h2>
+{_map(view, build.kind)}
+</section>
+<section>
+<h2>Can you trust it?</h2>
+<table><tbody>{"".join(_row(c) for c in view.checks)}</tbody></table>
+<p class="dim">{esc(view.also)}</p>
+</section>
 <p class="dim">{esc(_generated_line(build, gates, datetime.now(UTC)))}</p>
-{_attention(build, gates, other)}
-<h2>Flow</h2>
-<ol class="flow">{flow}</ol>
-<h2>Gates</h2>
-<table>
-<thead><tr><th scope="col">State</th><th scope="col">Gate</th><th scope="col">Evidence</th></tr></thead>
-<tbody>{rows}</tbody>
-</table>
-<h2>Documents</h2>
-<p>{documents or "No documents found."}</p>
 <details><summary>Records used</summary><ul>{records}</ul></details>
 </body>
 </html>
 """
+
+
+def page(build: Build, output: Path, root: Path) -> str:
+    gates: list[Result] = evaluate_gates(build)
+    return render(build, gates, output, make_view(build, gates, _other_tasks(build, gates), root))
 
 
 def _shown(path: Path) -> str:
@@ -250,10 +231,9 @@ def main() -> int:
         print(f"[ERR]  No draft, active or archived initiative named '{args.initiative}'.")
         return 1
     output: Path = Path(args.output) if args.output else build.folder / "report.html"
-    gates: list[Result] = evaluate_gates(build)
-    page: str = render(build, gates, evaluate_stages(build, gates), output)
+    text: str = page(build, output, get_project_root())
     try:
-        output.write_text(page, encoding="utf-8", errors="replace")
+        output.write_text(text, encoding="utf-8", errors="replace")
     except OSError as error:
         print(f"[ERR]  Could not write {_shown(output)}: {error.strerror}")
         return 1

@@ -461,6 +461,13 @@ def _find(name: str, registry_dir: Path, registry: dict) -> tuple[str, str, Path
     return None
 
 
+def find_folder(name: str, root: Path) -> Path | None:
+    """The folder of a draft, active or archived build."""
+    registry: dict = _read_json([], root / ".cicadas" / "registry.json", {"initiatives": dict})
+    found: tuple[str, str, Path] | None = _find(name, root / ".cicadas", registry)
+    return found[2] if found else None
+
+
 def parse_tasks(text: str) -> tuple[Task, ...]:
     """Task lines with their `##` section. Commented and fenced lines are ignored."""
     # Blank out multi-line comments but keep line numbers.

@@ -70,6 +70,7 @@ python src/cicadas/scripts/cicadas.py review [--initiative name]  # check review
 python src/cicadas/scripts/cicadas.py prune {name} --type {branch|initiative}
 python src/cicadas/scripts/cicadas.py abort
 python src/cicadas/scripts/cicadas.py history [--output path]
+python src/cicadas/scripts/cicadas.py record tests|qa|review|skip|pr {initiative} ...   # save results the report shows
 python src/cicadas/scripts/cicadas.py report {initiative} [--output path]   # HTML build report; default report.html in the initiative folder
 python src/cicadas/scripts/cicadas.py validate-skill {slug-or-path}
 python src/cicadas/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]

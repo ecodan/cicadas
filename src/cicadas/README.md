@@ -107,6 +107,7 @@ Focused regression tests also cover initialization rerun preservation, safe synt
 | **Finish Initiative** | "Complete initiative {name}" |
 | **Abort** | "Abort" |
 | **Project History** | "Project history" or "Generate history" |
+| **Record a check** | `cicadas record tests\|qa\|review\|skip\|pr {name}` |
 | **Build Report** | "Build report {name}" (`cicadas report {name}`) |
 | **Create Skill** | "Create skill {name}" or "Build a skill for X" |
 | **Edit Skill** | "Edit skill {name}" |

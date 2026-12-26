@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-**Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: where it is, what needs attention, the flow, eleven gates with their evidence, and links to the documents and PR. A gate with no record shows `no record`, never done. Completion steps in `SKILL.md` now run it and link to it instead of writing a long summary.
+**Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: a verdict and what you have to do, what was built, a map of branches and worktrees, and whether the tests, coverage and reviews can be trusted. Completion steps in `SKILL.md` run it and link to it instead of writing a long summary.
+- New: `cicadas record tests|qa|review|skip|pr`. Test runs are executed by Cicadas and saved with the commit they ran on; reviews record who reviewed (self or separate) and the model, as the agent reports it. A ticked task without a saved result shows `not recorded`, never passed.
+- Coverage (Cobertura XML or LCOV) is shown for all code and for the lines the branch added. Test counts come from JUnit XML.
+- Cicadas now notes each worktree it creates or removes, in the shared git directory, so it is not committed and a fresh clone shows `not recorded`.
 - Give each gate its own task line (the task, tweaklet and buglet templates say so). Mark a deliberately skipped gate with `— skipped: reason` on an unchecked line.
 - `get-events` no longer crashes on non-object lines, non-string timestamps or invalid UTF-8.
 

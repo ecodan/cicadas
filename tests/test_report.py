@@ -15,7 +15,9 @@ from urllib.parse import unquote
 
 import report_evidence as ev
 from base import CicadasTest
+from report import page as render_page
 from report import render
+from report_view import make_view
 
 REPO: Path = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR: Path = REPO / "src" / "cicadas" / "scripts"
@@ -113,8 +115,7 @@ class ReportCase(CicadasTest):
 
     def page(self, name: str, output: Path | None = None) -> str:
         build = self.build(name)
-        gates = ev.evaluate_gates(build)
-        return render(build, gates, ev.evaluate_stages(build, gates), output or build.folder / "report.html")
+        return render_page(build, output or build.folder / "report.html", self.root)
 
     def cli(self, *args: str) -> "subprocess.CompletedProcess[str]":
         return subprocess.run([sys.executable, str(SCRIPTS_DIR / "cicadas.py"), "report", *args], cwd=self.root, capture_output=True, text=True)
@@ -316,14 +317,14 @@ class TestTaskRule(unittest.TestCase):
 class TestAttention(ReportCase):
     def test_final_pr_task_is_covered_by_its_gate(self):
         self.write("active/n", {"tasks.md": "- [ ] Open PR: initiative/n -> main\n- [ ] Open PR: feat/a -> initiative/n"})
-        self.assertIn("1 other open task.", self.page("n"))
+        self.assertEqual(self.page("n").count("Unfinished task:"), 1)
 
     def test_pending_items_are_not_repeated(self):
         self.init_git()
         self.archive_folder("n", {"tasks.md": "- [ ] Update canon and archive"})
         page = self.page("n")
         self.assertIn("Not known yet", page)
-        self.assertNotIn("Needs attention", page)
+        self.assertNotIn("Unfinished task:", page)
 
     def test_null_registry_entry_is_not_malformed(self):
         folder = self.write("archive/20260101-000000-n", {"tasks.md": "x"})
@@ -647,7 +648,7 @@ class TestPage(ReportCase):
         self.write(
             "active/n",
             {
-                "tasks.md": f"- [ ] {nasty}\n- [ ] Run lint {nasty}\n- [x] Security review",
+                "tasks.md": f"- [ ] {nasty}\n- [ ] Run lint {nasty}\n- [x] Security review\n- [ ] Run QA testing",
                 "events.jsonl": json.dumps(event),
                 "review.md": f"## Code Review: {nasty}\n**Verdict: PASS**",
             },
@@ -664,7 +665,7 @@ class TestPage(ReportCase):
         self.assertNotIn("url(", page)
         self.assertIn("Content-Security-Policy", page)
         self.assertIn("prefers-color-scheme: dark", page)
-        for word in ("done", "open", "no record", "current"):
+        for word in ("Not run", "Not recorded", "Passed"):
             self.assertRegex(page, rf'aria-hidden="true">[^<]*</span> {word}')
         self.assertRegex(page, r"Generated \d{4}-\d\d-\d\d \d\d:\d\d UTC")
         self.assertEqual(parsed.tags.count("h1"), 1)
@@ -672,9 +673,9 @@ class TestPage(ReportCase):
     def test_needs_attention_lists_ten_then_expands(self):
         self.write("active/n", {"tasks.md": "\n".join(f"- [ ] thing {i}" for i in range(13))})
         page = self.page("n")
-        self.assertIn("Needs attention", page)
-        self.assertIn("3 more", page)
-        self.assertIn("13 other open tasks", page)
+        self.assertIn("What you need to do", page)
+        self.assertEqual(page.count("Unfinished task:"), 13)
+        self.assertRegex(page, r"<summary>\d+ more</summary>")
 
     def test_extra_gate_row_appears(self):
         self.write("active/n", {"tasks.md": "- [x] Run load testing"})
@@ -682,7 +683,8 @@ class TestPage(ReportCase):
         rule = ev.Rule("task", (r"load testing",), verbs=("run",))
         gates = ev.evaluate_gates(build, (*ev.GATES, ev.Gate("load", "Load testing", (rule,))))
         self.assertEqual(gates[-1].state, "done")
-        self.assertIn("Load testing", render(build, gates, ev.evaluate_stages(build, gates), build.folder / "r.html"))
+        view = make_view(build, gates, [], self.root)
+        self.assertIn("Load testing", render(build, gates, build.folder / "r.html", view))
 
 
 class TestRealArchives(ReportCase):
@@ -692,9 +694,8 @@ class TestRealArchives(ReportCase):
         for folder in sorted(p for p in archive.iterdir() if p.is_dir()):
             build = ev.load(folder.name, REPO)
             self.assertIsNotNone(build, folder.name)
-            gates = ev.evaluate_gates(build)
             output = self.root / f"{folder.name}.html"
-            output.write_text(render(build, gates, ev.evaluate_stages(build, gates), output), encoding="utf-8")
+            output.write_text(render_page(build, output, REPO), encoding="utf-8")
             assert_links_resolve(self, output)
 
 

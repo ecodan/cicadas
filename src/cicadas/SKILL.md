@@ -314,7 +314,7 @@ git push origin initiative/{name}
 - If lifecycle has PR at initiatives: open a PR from `initiative/{name}` to main (`open-pr`), get review, merge the PR.
 - Or merge directly: `git checkout main && git merge initiative/{name}`, push.
 - The PR contains the code, the synthesized canon, and the archive. There is no post-merge commit.
-- **Report instead of a long summary**: reply with the PR link, the path to `report.html` and anything under *Needs attention*, in a few lines. Link to the page; do not retell it. If `report` fails, say so and continue; it never blocks completion.
+- **Report instead of a long summary**: record the PR with `record pr`, then reply with the PR link, the path to `report.html` and anything under *What you need to do*, in a few lines. Link to the page; do not retell it. If `report` fails, say so and continue; it never blocks completion.
 - After the PR merges, generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`. Nothing new to commit.
 
 **Step 4 — Branch cleanup** (the only thing left after the merge): Offer to delete the initiative branch locally and on remote (if not already deleted by a PR merge). Locally, prefer `cleanup-worktree --initiative {name} --yes` (removes any leftover feature/initiative worktrees and runs `git branch -d`); the remote branch is never touched by Cicadas:
@@ -488,7 +488,20 @@ These are reasoning + editing operations performed by the Agent, NOT scripts.
 5. If the change is significant enough to impact other feature branches, proceed to Signal.
 6. Include Reflect findings in the PR description when opening a PR.
 
-**Task lines are the record.** `cicadas report` reads them, so give each gate (tests, lint, code review, security review, requirement alignment, QA testing, Reflect, docs update, manual verification) its own task line, starting with the action. When a gate is deliberately not run, leave the task unchecked and end the line with a dash and `skipped: reason`, for example `- [ ] Security review — skipped: docs-only change`. Without a reason the gate stays open. Never check a task for work that was not done.
+**Record checks as they happen.** A ticked task is not proof: `cicadas report` shows a check as passed only from a saved result. Run each of these at the moment the work happens, and never record something that did not happen.
+
+```
+python {cicadas-dir}/scripts/cicadas.py record tests {name} [--junit F] [--coverage F] -- <test command>   # runs it and saves the result
+python {cicadas-dir}/scripts/cicadas.py record qa {name} [--junit F] -- <functional test command>
+python {cicadas-dir}/scripts/cicadas.py record review {name} --kind code|security|requirements \
+    --verdict pass|notes|block --by self|separate --model <your model> [--findings file.md] [--met N --of M]
+python {cicadas-dir}/scripts/cicadas.py record skip {name} --kind <kind> --reason "..."
+python {cicadas-dir}/scripts/cicadas.py record pr {name} <url>          # after open-pr
+```
+
+`--by self` when you wrote the work being reviewed; `separate` only for a reviewer that did not. Test commands and result files can be set once in `.cicadas/config.json` as `checks.tests` and `checks.qa`, each with `command`, `junit` and `coverage` (JUnit XML; Cobertura XML or LCOV).
+
+**Task lines also count.** `cicadas report` reads them, so give each gate (tests, lint, code review, security review, requirement alignment, QA testing, Reflect, docs update, manual verification) its own task line, starting with the action. When a gate is deliberately not run, leave the task unchecked and end the line with a dash and `skipped: reason`, for example `- [ ] Security review — skipped: docs-only change`. Without a reason the gate stays open. Never check a task for work that was not done.
 
 ### Signal Assessment
 **Trigger**: After Reflect discovers a cross-branch impact.
@@ -566,7 +579,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Prune {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py prune ...`. Rollback and restore to drafts.
 - **"Abort"** → Runs `python {cicadas-dir}/scripts/cicadas.py abort`. Context-aware escape hatch: detects the current branch type, rolls back the branch(es), deregisters from registry, and prompts whether to move active specs to drafts or delete them.
 - **"Project history"** or **"Generate history"** → Runs `python {cicadas-dir}/scripts/cicadas.py history`. Generates `.cicadas/canon/history.html` timeline from archive and index.
-- **"Build report {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py report {name}`. Shows where the build stands; a gate with no evidence shows `no record`.
+- **"Build report {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py report {name}`. Shows whether the build can be trusted and what is left to do; a check with no saved result shows `not recorded`.
 - **"Validate skill {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug}`. Reports spec compliance errors or confirms valid.
 
 ---
@@ -592,7 +605,8 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Abort** | `python {cicadas-dir}/scripts/cicadas.py abort` | Context-aware escape hatch from current branch |
 | **History** | `python {cicadas-dir}/scripts/cicadas.py history [--output path]` | Generate HTML timeline to `.cicadas/canon/history.html` |
 | **Headless** | `python {cicadas-dir}/scripts/cicadas.py headless {configure\|start\|next\|check\|scope\|decide\|escalate\|resume\|approve\|verify} {name} --json` | Run Emergence with no human; read `{cicadas-dir}/headless/HEADLESS.md` first. Exit 0 ok, 1 failed, 3 retry, 10 needs review, 20 blocked |
-| **Report** | `python {cicadas-dir}/scripts/cicadas.py report {name} [--output path]` | Write one HTML page: flow, gates with evidence, open items, document links (default `report.html` in the initiative folder) |
+| **Record** | `python {cicadas-dir}/scripts/cicadas.py record tests\|qa\|review\|skip\|pr {name} ...` | Save a test run, review, skip or PR address for the report |
+| **Report** | `python {cicadas-dir}/scripts/cicadas.py report {name} [--output path]` | Write one HTML page: verdict, to-do list, what was built, build map, checks (default `report.html` in the initiative folder) |
 | **Validate skill** | `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}` | Check Agent Skill spec compliance |
 | **Publish skill** | `python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]` | Copy/symlink active skill to publish destination (pre-validates) |
 
