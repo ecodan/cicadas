@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:959480503c5423dfe10db1e54fd8e0251613ef7f29fa031b8ff0c9e8eef83581",
+  "met": true,
+  "criteria": [
+    {
+      "id": "requirements-intake.states-a-goal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Goal: one PR by default, per-feature PRs still available."
+    },
+    {
+      "id": "requirements-intake.has-acceptance-signal",
+      "severity": "blocking",
+      "pass": true,
+      "note": "'Done when' names the lifecycle.json values for both flag states and tests."
+    },
+    {
+      "id": "requirements-intake.identifies-affected-area",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Names create_lifecycle.py, two templates, clarify.md and approach.md."
+    },
+    {
+      "id": "requirements-intake.no-contradiction",
+      "severity": "blocking",
+      "pass": true,
+      "note": "Requirement 1 changes the default for new files; 5 leaves existing files alone; no conflict."
+    }
+  ]
+}
