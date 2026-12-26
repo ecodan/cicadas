@@ -47,7 +47,7 @@ Each task includes its tests in the named test file, on real git repositories.
 - [x] Add the pointer to `SKILL.md` before each `open-pr` step and to `implementation.md`, with a test (FR-9) <!-- id: 26 -->
 - [x] Update `README.md`, `src/cicadas/README.md`, `CLAUDE.md`, `agents.md`, both files in `docs/` and `release-notes.md`, including the extra JSON rows and `missing` state (FR-1, FR-9) <!-- id: 27 -->
 - [x] Run the full test suite and lint; fix what this partition caused <!-- id: 28 -->
-- [ ] Dry run the skill on this branch; give the Builder the verdict and description, and fix defects found in the skill (FR-6) <!-- id: 29 -->
+- [x] Dry run the skill on this branch; give the Builder the verdict and description, and fix defects found in the skill (FR-6) <!-- id: 29 -->
 
 ## Initiative Boundary
 

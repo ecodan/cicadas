@@ -322,6 +322,7 @@ class TestDetection(PrepTest):
         out = self.raw("check").stdout
         self.assertIn("Branch feat/one against initiative/alpha (2 commits)", out)
         self.assertIn("ac-1", out)
+        self.assertIn("(1 commit)", self.raw("check", "--base", "HEAD~1").stdout)
 
 
 class TestHygiene(PrepTest):

@@ -1143,7 +1143,7 @@ def cmd_check(ctx: Context, args: argparse.Namespace, say: Callable[[str], None]
     required: list[dict[str, Any]] = [
         {"id": key, "text": text, "recorded": key in items and not outdated(ctx, items[key])} for key, text in required_items(ctx).items()
     ]
-    say(f"Branch {ctx.branch} against {ctx.base} ({len(commits)} commits)")
+    say(f"Branch {ctx.branch} against {ctx.base} ({len(commits)} commit{'' if len(commits) == 1 else 's'})")
     say(f"Initiative: {ctx.initiative or 'none'}" + (f", specs in {ctx.rel(ctx.spec_dir)}/" if ctx.spec_dir else ""))
     for c in commits:
         say(f"  {c['sha'][:7]} {c['subject']}")

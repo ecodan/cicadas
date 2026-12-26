@@ -8,14 +8,14 @@
 
 ### ✅ Verified
 
-- Tasks 20 to 28 each have matching code and tests; task 29 (dry run) is out of scope until it is done
+- Tasks 20 to 28 each have matching code and tests; task 29 (dry run) led to one fix, the wording of a commit count in `pr_prep.py`
 - ADR-2: `COMPANION_SKILLS` is compared with the folders on disk; an invented second companion installs, updates, reports and uninstalls without a change to installer functions
 - ADR-3: main and companion are one set; plain `--force` leaves a foreign companion folder alone, also when the main skill needs no force
 - ADR-4: main copies and the main hash leave `companions/` out; an edit to the companion does not mark the main skill outdated
 - Spec review findings F4, F5, F6 and F10 are settled in the specs and tested
 - `install.sh` leaves a real folder, a foreign link and a dangling foreign link alone, on install and on `--update`
 - `open_pr.py` has no reference to the skill, and each PR step in `SKILL.md` and `implementation.md` points to it
-- Module scope matches approach.md
+- Module scope matches approach.md, except for that one-line fix to partition 1's script and its test, which task 29 allows
 
 ### 🔶 Advisory
 

@@ -349,6 +349,17 @@
         "src/cicadas/companions/cicadas-pr-prep",
         "tests/test_pr_prep.py"
       ]
+    },
+    {
+      "timestamp": "2026-12-26T05:59:40.028072+00:00",
+      "branch": "feat/companion-install",
+      "summary": "install-skill, --doctor and install.sh handle companion skills beside the main skill; the instructions point to cicadas-pr-prep before each PR step",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts/install_skill.py",
+        "install.sh",
+        "src/cicadas/SKILL.md"
+      ]
     }
   ]
 }
