@@ -175,4 +175,15 @@ Records are read once; transcripts are streamed line by line.
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: loosens
 - Replaces: none
+
+<a id="a5"></a>
+### A5
+- Changes: Filter and inbox removed
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now: Supersedes ADR-3, the Security section, the findings and inbox data models, inbox.py, and the check-query and submit commands: none of these exist. collect takes no --out and trial prepare takes no --work; each makes a folder under the system temp directory and prints it. The agent writes report.md there.
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: adds
+- Replaces: none
 <!-- amendments:end -->

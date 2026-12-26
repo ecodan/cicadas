@@ -1,6 +1,6 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The maintainer's tuner (tools/tuner): measurements, the privacy gate and trials."""
+"""The maintainer's tuner (tools/tuner): measurements and trials."""
 
 import json
 import os
@@ -16,8 +16,8 @@ REPO: Path = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools" / "tuner"))
 
 import collect  # noqa: E402
-import inbox  # noqa: E402
 import trial  # noqa: E402
+import tune  # noqa: E402
 
 SHARED: str = "The widget importer must keep every original row when a zeppelin ledger is replayed twice in a single night."
 
@@ -29,15 +29,6 @@ def write(path: Path, text: str) -> None:
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
-
-
-COMMON: str = (
-    "Trim shorten shorter the tech technical design template. Sections repeat the brief. Repeated text in one build. Point at the brief instead. "
-    "About a fifth of the words. Text repeats between documents. "
-    "Spec driven development agent workflows tools error. Seen asked mail under see for it call "
-    "again step must keep every original row when a is twice. The tasks file and are fine. "
-    "Problem statement risks none worth naming overview.\n"
-)
 
 
 class TunerCase(unittest.TestCase):
@@ -58,7 +49,6 @@ class TunerCase(unittest.TestCase):
         # A stand-in maintainer checkout, with a linked worktree.
         self.checkout: Path = self.tmp / "cicadas"
         write(self.checkout / "src" / "cicadas" / "SKILL.md", "Run open_pr.py after the archive. The tasks file lists each step.\n")
-        write(self.checkout / "docs" / "words.md", COMMON)
         git(self.checkout, "init", "-q")
         git(self.checkout, "config", "user.name", "m")
         git(self.checkout, "config", "user.email", "m@example.org")
@@ -108,159 +98,26 @@ class TestCollect(TunerCase):
         self.assertIsNone(self.facts(3, folder)["tokens"])
 
 
-class TestInbox(TunerCase):
-    def finding(self, **over: str) -> dict:
-        base: dict = {
-            "title": "Trim the tech design template",
-            "problem": "Sections repeat the brief.",
-            "evidence": "Repeated text in one build.",
-            "change": "Point at the brief instead.",
-            "saving": "About a fifth of the words.",
-            "kind": "tokens",
-        }
-        return {**base, **over}
-
-    def submit(self, finding: dict, report: str = "Text repeats between documents.", queries: list | None = None) -> Path:
-        write(self.out / "facts.json", json.dumps(self.facts()))
-        write(self.out / "findings.json", json.dumps({"queries": queries or [], "findings": [finding]}))
-        write(self.out / "report.md", report)
-        return inbox.submit(self.out / "facts.json", self.out / "findings.json", self.out / "report.md", self.checkout)
-
-    def test_clean_findings_are_filed_in_the_main_checkout_from_a_worktree(self) -> None:
-        worktree: Path = self.tmp / "cicadas-wt"
-        git(self.checkout, "worktree", "add", "-q", str(worktree))
-        main: Path = self.checkout
-        self.checkout = worktree
-        filed: Path = self.submit(self.finding())
-        self.assertEqual(filed.parent, main / ".cicadas" / "inbox")
-        self.assertIn("Possible duplicate of: Shorter tech design template", filed.read_text())
-        self.assertNotIn("inbox", git(main, "status", "--porcelain", "--untracked-files=all"))
-        self.assertEqual(git(self.project, "status", "--porcelain"), "")
-
-    def test_private_text_is_refused_and_nothing_is_written(self) -> None:
-        for bad in (
-            "Seen in zeppelinco.",
-            "The ledger-replay build.",
-            "Quill Marrowby asked.",
-            "Mail quill@example.org.",
-            "Under /Users/quill/code.",
-            "See src/ledger/rows.py for it.",
-            "Call `rows` again.",
-            "The replay_ledger step.",
-            "it must keep every original row when a zeppelin ledger is replayed twice",
-        ):
-            with self.subTest(bad), self.assertRaises(inbox.Refused):
-                self.submit(self.finding(evidence=bad))
-        self.assertFalse((self.checkout / ".cicadas" / "inbox").exists())
-
-    def test_parts_and_near_forms_of_private_words_are_refused(self) -> None:
-        build: Path = self.project / ".cicadas" / "archive" / "20260101-000000-ledger-replay"
-        write(build / "prd.md", "Globex pays through InvoiceReconciler and reconcile() in dunning jobs.\n")
-        git(self.project, "remote", "add", "origin", "git@gitlab.initech-corp.com:initech/billing/core.git")
-        for bad in (
-            "Globex rules apply.",
-            "The Zeppelin service.",
-            "Quill asked.",
-            "Marrowby asked.",
-            "The ledger replay build.",
-            "Initech asked.",
-            "InvoiceReconciler is slow.",
-            "The reconcile() call.",
-            "A QuotaError happens.",
-            "Ticket PAY-4417.",
-            "Under ~/secretwork now.",
-            "See https://initech.example/wiki/Globex-limits now.",
-        ):
-            with self.subTest(bad):
-                with self.assertRaises(inbox.Refused):
-                    self.submit(self.finding(evidence=bad))
-                self.assertTrue(inbox.query_problems(bad, self.facts(), self.checkout), bad)
-
-    def test_short_and_non_latin_names_are_refused(self) -> None:
-        for folder, author in (("hp", "Bo Ng"), ("ui-v2", "\u674e\u4f1f")):
-            with self.subTest(folder):
-                moved: Path = self.project.rename(self.tmp / folder)
-                self.project = moved
-                git(moved, "config", "user.name", author)
-                for bad in (f"Seen in {folder} design.", f"{author} asked."):
-                    self.assertTrue(inbox.query_problems(bad, self.facts(), self.checkout), bad)
-
-    def test_approval_covers_identifiers_and_is_recorded(self) -> None:
-        facts: dict = self.facts()
-        self.assertTrue(inbox.query_problems("LangChain design", facts, self.checkout))
-        self.assertEqual(inbox.query_problems("LangChain design", facts, self.checkout, ["LangChain"]), [])
-        write(self.checkout / "docs" / "adr.md", "See ADR-1 in UTF-8.\n")
-        git(self.checkout, "add", "-A")
-        self.assertEqual(inbox.query_problems("ADR-2 and UTF-8 design", facts, self.checkout), [])
-        write(self.out / "facts.json", json.dumps(facts))
-        write(self.out / "findings.json", json.dumps({"queries": [], "findings": [self.finding()]}))
-        write(self.out / "report.md", "LangChain.")
-        filed: Path = inbox.submit(self.out / "facts.json", self.out / "findings.json", self.out / "report.md", self.checkout, ["LangChain"])
-        self.assertIn("approved by the maintainer: LangChain", filed.read_text())
-
-    def test_a_session_in_a_linked_worktree_is_checked(self) -> None:
+class TestTranscriptsAndOutput(TunerCase):
+    def test_a_session_in_a_linked_worktree_counts(self) -> None:
         other: Path = self.tmp / "side-copy"
         git(self.project, "worktree", "add", "-q", str(other))
-        write(self.tmp / "transcripts" / "a.jsonl", json.dumps({"cwd": str(other), "text": "vortexium"}) + "\n")
-        self.assertTrue(inbox.query_problems("vortexium", self.facts(3, self.tmp / "transcripts"), self.checkout))
-
-    def test_words_in_other_alphabets_are_refused(self) -> None:
-        write(
-            self.project / ".cicadas" / "archive" / "20260101-000000-ledger-replay" / "prd.md",
-            "\u0420\u043e\u043c\u0430\u0448\u043a\u0430 is the client.\n",
-        )
-        self.assertTrue(inbox.query_problems("\u0420\u043e\u043c\u0430\u0448\u043a\u0430 design", self.facts(), self.checkout))
+        line: str = json.dumps({"cwd": str(other), "message": {"id": "m1", "usage": {"input_tokens": 3, "output_tokens": 1}}})
+        write(self.tmp / "transcripts" / "a.jsonl", line + "\n")
+        self.assertEqual(self.facts(3, self.tmp / "transcripts")["tokens"]["input"], 3)
 
     def test_a_subfolder_project_does_not_match_its_neighbours(self) -> None:
-        sub: Path = self.project / "apps" / "one"
-        sub.mkdir(parents=True)
-        found: set = collect.spellings(sub)
-        self.assertIn(str(sub), found)
+        folder: Path = self.project / "apps" / "one"
+        folder.mkdir(parents=True)
+        found: set = collect.spellings(folder)
+        self.assertIn(str(folder), found)
         self.assertFalse(any(f.endswith("zeppelinco") for f in found))
 
-    def test_a_word_the_maintainer_approved_passes(self) -> None:
-        facts: dict = self.facts()
-        self.assertTrue(inbox.query_problems("zeppelin design", facts, self.checkout))
-        self.assertEqual(inbox.query_problems("ledger design", facts, self.checkout, ["ledger", "ledger-replay"]), [])
-
-    def test_transcripts_in_any_layout_are_checked(self) -> None:
-        folder: Path = self.tmp / "transcripts"
-        write(folder / "a.json", json.dumps([{"cwd": str(self.project), "text": "Vortexium quota"}], indent=2))
-        self.assertTrue(inbox.query_problems("vortexium", self.facts(3, folder), self.checkout))
-        write(folder / "a.json", "{}")
-        with self.assertRaisesRegex(inbox.Refused, "no transcript"):
-            inbox.query_problems("design", self.facts(3, folder), self.checkout)
-
-    def test_a_project_without_git_is_never_written_into(self) -> None:
-        shutil.rmtree(self.project / ".git")
-        self.out = self.project / ".cicadas" / "scratch"
-        self.assertTrue(inbox.in_a_project(self.out))
-        with self.assertRaises(ValueError):
-            trial.prepare(self.project / "work", REPO)
-
-    def test_cicadas_own_words_and_names_are_allowed(self) -> None:
-        self.submit(self.finding(evidence="The tasks file and open_pr.py are fine."))
-
-    def test_technique_needs_a_source_and_facts_must_still_match(self) -> None:
-        with self.assertRaisesRegex(inbox.Refused, "source"):
-            self.submit(self.finding(kind="technique"))
-        write(self.out / "facts.json", json.dumps(self.facts()))
-        write(self.out / "findings.json", json.dumps({"queries": [], "findings": [self.finding()]}))
-        write(self.out / "report.md", "x")
-        shutil.rmtree(self.project)
-        with self.assertRaisesRegex(inbox.Refused, "no longer"):
-            inbox.submit(self.out / "facts.json", self.out / "findings.json", self.out / "report.md", self.checkout)
-
-    def test_inputs_inside_a_git_tree_are_refused(self) -> None:
-        self.out = self.checkout / "scratch"
-        with self.assertRaisesRegex(inbox.Refused, "git"):
-            self.submit(self.finding())
-
-    def test_queries_are_checked_before_they_are_sent(self) -> None:
-        facts: dict = self.facts()
-        self.assertEqual(inbox.query_problems("spec driven development agent workflows", facts, self.checkout), [])
-        for bad in ("zeppelinco spec tools", "Quill Marrowby", "replay_ledger error"):
-            self.assertTrue(inbox.query_problems(bad, facts, self.checkout), bad)
+    def test_collect_writes_to_a_temp_folder_only(self) -> None:
+        with mock.patch.object(tune, "CHECKOUT", self.checkout), mock.patch("tempfile.gettempdir", return_value=str(self.out)):
+            self.assertEqual(tune.main(["collect", str(self.project)]), 0)
+        self.assertEqual(len(list((self.out / "cicadas-tuner").glob("review-*/facts.json"))), 1)
+        self.assertEqual(git(self.project, "status", "--porcelain"), "")
 
 
 class TestTrial(TunerCase):

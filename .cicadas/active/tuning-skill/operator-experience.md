@@ -71,3 +71,18 @@ Words are called words, never tokens. Thin evidence says "too few runs". Every t
 ## Accessibility and Readability
 
 Plain text and Markdown; no colour carries meaning.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Report instead of filing
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now: No check-query, submit or refusals. The agent writes a short report in the temp folder that collect prints and tells the maintainer its path.
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: adds
+- Replaces: none
+<!-- amendments:end -->

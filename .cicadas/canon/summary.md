@@ -61,7 +61,7 @@ A commit-enabled run works in its own linked worktree on `initiative/{name}`, le
 
 ## Maintainer tuner
 
-`tools/tuner/` (not shipped; runbook `TUNER.md`): on demand, reviews runs in any project for token use, the value of checks and newer techniques; optional trials of leaner drafting instructions; files findings to the git-ignored `.cicadas/inbox/`. Private text is refused, never rewritten.
+`tools/tuner/` (not shipped; runbook `TUNER.md`): on demand, reviews runs in any project for token use, the value of checks and newer techniques; optional trials of leaner drafting instructions; writes a throwaway report under the system temp directory, in general terms with no project details.
 
 ## Global install
 

@@ -69,8 +69,12 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 
 ## Success Criteria
 
+<!-- amended: A7 -->
 - A run on a project produces counts and a findings file in the inbox, and leaves the project unchanged.
 - A findings file containing a project name, path or copied project text is refused.
+<!-- /amended: A7 -->
+> Amended: see [A7](#a7)
+
 - A trial cannot start without the confirmed number of agent runs.
 
 ## Functional Requirements and Acceptance Criteria
@@ -105,9 +109,12 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 ### FR-4: Outside techniques (source R6)
 
 - **Requirement:** Web search with generic queries, a source per claim, queries listed.
+<!-- amended: A6 -->
 - **Acceptance criteria:**
   - `check-query` refuses a query containing a project or build name, and the runbook requires it before each search.
   - A technique finding without a source link is refused.
+<!-- /amended: A6 -->
+> Amended: see [A6](#a6)
 
 ### FR-5: Trials on request (source R7, R8, R9, R10)
 
@@ -127,8 +134,12 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 
 ### FR-6: Findings output (source R2, R11, R12, R13)
 
+<!-- amended: A4 -->
 - **Requirement:** One dated file, report then findings in ranked order, to `.cicadas/inbox/` in the main Cicadas checkout, else beside the drafts with a carry-over message.
-<!-- amended: A2 -->
+<!-- /amended: A4 -->
+> Amended: see [A4](#a4)
+
+<!-- amended: A2, A5 -->
 - **Acceptance criteria:**
   - Each finding has a title, problem, evidence, change and saving.
   - `check-query` also refuses git identity, remote names, paths and emails.
@@ -139,8 +150,8 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
   - From a linked worktree the file lands in the main checkout and git does not list it.
   - A title sharing half its significant words with a punch list or inbox title is marked a possible duplicate.
   - No command writes inside a reviewed project.
-<!-- /amended: A2 -->
-> Amended: see [A2](#a2)
+<!-- /amended: A2, A5 -->
+> Amended: see [A2](#a2), [A5](#a5)
 
 ## Risks and Rollback
 
@@ -194,5 +205,56 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 - By: builder agent (claude-sonnet-5-6)
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: tightens
+- Replaces: none
+
+<a id="a4"></a>
+### A4
+- Changes: Throwaway report
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now: - **Requirement:** A short report, findings most important first, in a new folder under the system temp directory, written in general terms without project names, jargon, paths or code (by instruction, not enforced).
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: replaces
+- Replaces: none
+
+<a id="a5"></a>
+### A5
+- Changes: No privacy filter
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now:
+  - **Acceptance criteria:**
+    - Each finding states the problem, evidence, change and saving.
+    - `collect` and `trial prepare` create their folder under the system temp directory and print it.
+    - No command writes inside a reviewed project.
+    - The runbook asks for general, brief findings and for punch list duplicates to be noted.
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: removes
+- Replaces: A2
+
+<a id="a6"></a>
+### A6
+- Changes: Queries and sources by instruction
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now:
+    - The runbook asks for queries without project names or details.
+    - The runbook asks for a source link for each technique.
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a7"></a>
+### A7
+- Changes: Success without filing
+- Date and stage: 2026-12-26, on initiative/tuning-skill at e793799
+- Now: - A run on a project produces counts and a throwaway report, and leaves the project unchanged.
+- Why: The maintainer asked for it: reports are throwaway and never go into the repo, so a privacy filter has no job.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: removes
 - Replaces: none
 <!-- amendments:end -->

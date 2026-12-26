@@ -15,8 +15,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from inbox import in_a_project
-
 TOOL_REPO: Path = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(TOOL_REPO / "src" / "cicadas" / "scripts"), str(TOOL_REPO / "evals" / "headless" / "tools")]
 
@@ -31,8 +29,6 @@ INSTRUCTIONS: str = "src/cicadas/"
 
 
 def prepare(work: Path, checkout: Path) -> None:
-    if in_a_project(work):
-        raise ValueError(f"{work} is inside a git work tree or a project; use a folder outside")
     if any((work / arm).exists() for arm in ARMS):
         raise ValueError(f"{work} already holds a trial; use a new folder")
     for arm in ARMS:
