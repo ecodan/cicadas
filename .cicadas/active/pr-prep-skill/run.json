@@ -1,0 +1,93 @@
+{
+  "approval": {
+    "at": "2026-12-26T05:33:28Z",
+    "hash": "sha256:240a1a7cf19d3ef4097d216abe3634c69512588a20a604b18ce9a31df97f59be",
+    "path": "auto",
+    "reasons": [],
+    "verdict_confidence": 0.8,
+    "warnings": [
+      {
+        "code": "too_many_assumptions",
+        "detail": "11 assumptions > 3",
+        "kind": "soft"
+      }
+    ]
+  },
+  "build_type": "initiative",
+  "commit": false,
+  "decision": {
+    "at": "2026-12-26T05:33:28Z",
+    "reasons": [],
+    "value": "auto_approve",
+    "warnings": [
+      {
+        "code": "too_many_assumptions",
+        "detail": "11 assumptions > 3",
+        "kind": "soft"
+      }
+    ]
+  },
+  "escalated_once": false,
+  "failure": null,
+  "feedback_rounds": [],
+  "frozen_hash": null,
+  "history": [
+    {
+      "at": "2026-12-26T05:30:56Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-26T05:30:58Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T05:33:28Z",
+      "event": "auto_approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T05:33:28Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "PR prep skill",
+  "max_check_attempts": 3,
+  "name": "pr-prep-skill",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": {
+    "confidence": 0.8,
+    "hash": "sha256:240a1a7cf19d3ef4097d216abe3634c69512588a20a604b18ce9a31df97f59be",
+    "verdict": "PASS_WITH_NOTES"
+  },
+  "run_id": "2026-12-26T05:30:56Z-637d",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:97d5e7e906df008672f8df2748b906aa3cd7adde695fc5b9c3b7ee8a258a2f28"
+  },
+  "spec_set_hash": "sha256:240a1a7cf19d3ef4097d216abe3634c69512588a20a604b18ce9a31df97f59be",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
+  }
+}

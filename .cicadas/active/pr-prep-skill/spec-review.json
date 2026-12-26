@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:240a1a7cf19d3ef4097d216abe3634c69512588a20a604b18ce9a31df97f59be",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.8,
+  "reviewer": "claude-opus-5-6",
+  "files_read": [
+    ".cicadas/drafts/pr-prep-skill/requirements.md",
+    ".cicadas/drafts/pr-prep-skill/technical-brief.md",
+    ".cicadas/drafts/pr-prep-skill/operator-experience.md",
+    ".cicadas/drafts/pr-prep-skill/tech-design.md",
+    ".cicadas/drafts/pr-prep-skill/approach.md",
+    ".cicadas/drafts/pr-prep-skill/tasks.md",
+    ".cicadas/drafts/pr-prep-skill/decisions.md",
+    ".cicadas/drafts/pr-prep-skill/consistency-findings.md",
+    ".cicadas/drafts/pr-prep-skill/lifecycle.json",
+    ".cicadas/drafts/pr-prep-skill/intake.json",
+    ".cicadas/drafts/pr-prep-skill/emergence-config.json",
+    ".cicadas/drafts/pr-prep-skill/run.json",
+    "src/cicadas/rubrics/approach.md",
+    "src/cicadas/rubrics/consistency-findings.md",
+    "src/cicadas/rubrics/decisions.md",
+    "src/cicadas/rubrics/operator-experience.md",
+    "src/cicadas/rubrics/tasks.md",
+    "src/cicadas/rubrics/tech-design.md",
+    "src/cicadas/rubrics/technical-brief.md",
+    "src/cicadas/emergence/spec-review.md",
+    "src/cicadas/scripts/install_skill.py",
+    "src/cicadas/scripts/harness_registry.py",
+    "src/cicadas/scripts/validate_skill.py",
+    "src/cicadas/scripts/review.py",
+    "src/cicadas/scripts/open_pr.py",
+    "src/cicadas/scripts/archive.py",
+    "src/cicadas/scripts/branch.py",
+    "install.sh",
+    "pyproject.toml",
+    "tests/test_install_script.py",
+    "tests/test_packaging.py"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "On git older than 2.38 the conflict check is 'reported as NOT RUN' (Tech Stack), but neither the findings table nor the verdict table gives that case a level. As written, a branch whose conflict check never ran could be READY, against 'Absent is never good'. State the level (at least a note), and record the git 2.38 assumption in decisions.md."
+    },
+    {
+      "id": "F2",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "The open-pr command printed by verdict is specified only as `open-pr --title ... --body-file ...`. open_pr.py defaults --base to the default branch, so for a feat/ branch checked against initiative/{name} the printed command would target the wrong branch. Specify that it includes `--base` with the evaluated base, without the `origin/` prefix."
+    },
+    {
+      "id": "F3",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "`Uncommitted files` blocks on any `git status --porcelain` output. branch.py writes an untracked context.md to the root for registered branches, and nothing in src/cicadas adds it to a project's .gitignore (this repository ignores it itself). In other projects every such branch would be NOT READY and every evidence item dirty. Exempt it, as cleanup_worktree.py does with AUTO_GENERATED."
+    },
+    {
+      "id": "F4",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "Brownfield Notes keep legacy handling main-only because legacy locations 'only ever held the main skill'. But install.sh links codex into ${CODEX_HOME:-~/.codex}/skills, which legacy_paths() treats as legacy, and this design makes install.sh link the companion there too. `--uninstall --legacy` would then remove cicadas and leave cicadas-pr-prep behind, and doctor would not report it. Cover companions in legacy_paths, or do not link them there."
+    },
+    {
+      "id": "F5",
+      "severity": "advisory",
+      "category": "other",
+      "criterion": "technical-brief.risks-real",
+      "file": "tech-design.md",
+      "message": "--force now applies to the whole set. A user who runs it to replace a foreign cicadas/ folder, or a link with a copy, or who follows doctor's --force fix, also replaces their own unrelated cicadas-pr-prep/ folder. The brief's risk table says 'skipped unless --force' with 'None needed' as rollback. Document this and test it, or have doctor and the skipped message name every folder --force would replace."
+    },
+    {
+      "id": "F6",
+      "severity": "advisory",
+      "category": "other",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "install.sh uses `ln -sfn` and skips only real folders, so a user's own symlink named cicadas-pr-prep that points elsewhere is silently replaced. install_skill.py skips foreign symlinks. Replace only a link that already points into the install folder."
+    },
+    {
+      "id": "F7",
+      "severity": "advisory",
+      "category": "other",
+      "criterion": "tech-design.satisfies-requirements",
+      "file": "tech-design.md",
+      "message": "A gate that times out on the branch is `not-run`, which is only a note once another gate was observed. A hang introduced by the branch can therefore give READY WITH NOTES. Treat a timeout as a blocker, or run the base for attribution."
+    },
+    {
+      "id": "F8",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "ADR-7 'any later commit' is ambiguous. If it means review_commit..HEAD, merging the base after the review makes the review stale because of the base's own commits; if it means only non-merge branch commits, code changed in a conflict resolution is missed. State the revision range. Also state that squashing during history cleanup can fold post-review code into the review's commit and make a stale review look current."
+    },
+    {
+      "id": "F9",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "The origin/ base is always preferred when it exists. If partitions are merged locally into initiative/{name} and not pushed, the next feat/ branch shows the earlier partition's commits and changed lines as its own, and fetching does not help. Add a note when the local base is ahead of origin."
+    },
+    {
+      "id": "F10",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "operator-experience.surfaces-specified",
+      "file": "tech-design.md",
+      "message": "Run from an installed copy (no companions/ sources), doctor can report a companion as `missing` with the fix `install-skill --update`, but ADR-4 says that run installs only the main skill, so the fix cannot work. Brief FR-1 asks for 'the command that fixes it'. Say to run from the package or checkout in that case."
+    },
+    {
+      "id": "F11",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "evidence.json shows only gate and criterion items. The coverage item (covered, total, uncovered lines, files not measured) and how `gates` is recorded are not given a shape, though verdict, evidence.md and page all consume them."
+    },
+    {
+      "id": "F12",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "tech-design.interfaces-defined",
+      "file": "tech-design.md",
+      "message": "The foreign-folder rule relies on removing the archive timestamp, but no format is given. The archive holds both YYYYMMDD-HHMMSS-name and YYYYMMDDHHMMSS-name folders. Handle and test both, or an initiative's own archive folder can be reported as foreign."
+    }
+  ]
+}
