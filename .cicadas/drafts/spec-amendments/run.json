@@ -34,9 +34,16 @@
         ".cicadas/drafts/spec-amendments/feedback/round-1/reviewer.md"
       ],
       "n": 1
+    },
+    {
+      "at": "2026-12-26T19:15:30Z",
+      "files": [
+        ".cicadas/drafts/spec-amendments/feedback/round-2/reviewer.md"
+      ],
+      "n": 2
     }
   ],
-  "frozen_hash": "sha256:6a1b7de7ac93cb6ea2e6b803fe6e940ded0d1487f0262827d7f20f285189ce7b",
+  "frozen_hash": null,
   "history": [
     {
       "at": "2026-12-26T19:07:40Z",
@@ -68,6 +75,12 @@
       "at": "2026-12-26T19:15:29Z",
       "event": "escalate",
       "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-26T19:15:30Z",
+      "event": "resume_feedback",
+      "phase": "revising",
+      "round": 2
     }
   ],
   "initiative_profile": "technical",
@@ -79,7 +92,7 @@
   "max_check_attempts": 3,
   "name": "spec-amendments",
   "outcome": null,
-  "phase": "needs_review",
+  "phase": "revising",
   "plan": [
     "intake",
     "draft:technical-brief.md",

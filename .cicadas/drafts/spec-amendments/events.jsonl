@@ -21,3 +21,4 @@
 {"timestamp":"2026-12-26T19:14:03.975025+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"revise","ok":true}}
 {"timestamp":"2026-12-26T19:14:03.982924+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"drafting_complete","phase":"drafted"}}
 {"timestamp":"2026-12-26T19:15:29.856020+00:00","type":"headless.escalated","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"reasons":["reviewer_block","previously_escalated"]}}
+{"timestamp":"2026-12-26T19:15:29.984144+00:00","type":"headless.decided","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"decision":"escalate","reasons":["reviewer_block","previously_escalated"],"warnings":["low_confidence"]}}
