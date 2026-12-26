@@ -7,44 +7,62 @@
 <title>build-report build report</title>
 <style>
 :root { color-scheme: light dark; --bg: #ffffff; --fg: #1e293b; --dim: #475569; --line: #cbd5e1;
-  --done: #166534; --current: #1d4ed8; --open: #9a3412; --other: #475569; --link: #1d4ed8; }
+  --good: #166534; --warn: #9a3412; --bad: #b91c1c; --link: #1d4ed8; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0f172a; --fg: #e2e8f0; --dim: #b6c2d2; --line: #334155;
-    --done: #86efac; --current: #93c5fd; --open: #fdba74; --other: #b6c2d2; --link: #93c5fd; }
+    --good: #86efac; --warn: #fdba74; --bad: #fca5a5; --link: #93c5fd; }
 }
 body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg);
-  max-width: 60rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
-h1 { font-size: 1.5rem; margin: 0; }
-h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line);
-  margin-top: 2rem; }
+  max-width: 52rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+section { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+section.verdict { border-left: .4rem solid var(--warn); }
+section.verdict.ok { border-left-color: var(--good); }
 a { color: var(--link); }
 .dim { color: var(--dim); font-size: .9rem; }
-.state { font-weight: 600; white-space: nowrap; }
-.s-done { color: var(--done); } .s-current { color: var(--current); } .s-open { color: var(--open); }
-.s-skipped, .s-no-record, .s-not-reached { color: var(--other); }
-ol.flow { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
-ol.flow li { border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .6rem; max-width: 16rem; }
-ul { padding-left: 1.2rem; }
+ol.flow li { margin: .15rem 0; }
 table { border-collapse: collapse; width: 100%; }
-th, td { border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; padding: .35rem .5rem; }
-th, td:first-child { overflow-wrap: normal; white-space: nowrap; }
+th, td { border-top: 1px solid var(--line); text-align: left; vertical-align: top; padding: .45rem .5rem; }
+th { overflow-wrap: normal; font-size: .95rem; }
+.state { font-weight: 600; white-space: nowrap; }
+.s-passed { color: var(--good); } .s-notes, .s-out-of-date, .s-not-recorded { color: var(--warn); }
+.s-failed, .s-not-run { color: var(--bad); }
+pre { white-space: pre-wrap; font-size: .85rem; border-left: 2px solid var(--line); padding-left: .6rem; }
+svg { width: 100%; height: auto; }
+svg path { fill: none; stroke: var(--fg); stroke-width: 2; }
+svg circle { fill: var(--fg); }
+svg text { fill: var(--fg); font-size: 12px; }
+svg .dim { fill: var(--dim); font-size: 11px; }
+svg .warn { fill: var(--warn); font-size: 11px; }
 </style>
 </head>
 <body>
-<h1>build-report <span class="dim">Initiative</span></h1>
-<p class="dim">cicadas report: one offline HTML page per initiative with its flow, gates and evidence, built only from recorded state.</p>
-<p><strong>Archived. Final PR: open.</strong> Gates: 6 done, 2 open, 0 skipped, 3 no record. No other open tasks.</p>
-<p class="dim">Generated 2026-12-26 06:18 UTC from commit 195cfec. Not known yet: final PR (not merged). Run the command again after the merge.</p>
-<h2>Needs attention</h2><ul><li><span class="state s-open"><span aria-hidden="true">o</span> open</span> Manual verification: unchecked task: Manual verification: open the `multi-harness-support` page in light and dark mode with scripts disabled. Done when the maintainer confirms it is readable. (FR-8) <span class="dim">(tasks.md:39)</span></li></ul>
-<h2>Flow</h2>
-<ol class="flow"><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>Emergence<br><span class="dim">kickoff happened <span class="dim">(folder)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>Kickoff<br><span class="dim">kicked off, 2026-12-26 <span class="dim">(events.jsonl)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>feat/report-command<br><span class="dim">merged: Merge feat/report-command into initiative/build-report <span class="dim">(commit bc2dd59)</span></span><br><span class="dim">15 of 16 tasks checked <span class="dim">(tasks.md)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>feat/report-docs<br><span class="dim">merged: Merge feat/report-docs into initiative/build-report <span class="dim">(commit 0643d33)</span></span><br><span class="dim">7 of 7 tasks checked <span class="dim">(tasks.md)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>Merges<br><span class="dim">2 of 2 partitions have a merge commit <span class="dim">(git)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>Review<br><span class="dim">review.md: PASS WITH NOTES for feat/report-command, feat/report-docs <span class="dim">(review.md)</span></span></li><li><span class="state s-done"><span aria-hidden="true">✓</span> done</span><br>Canon<br><span class="dim">checked task: Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, `report build-report`, commit) before opening the PR <span class="dim">(tasks.md:56)</span></span></li><li><span class="state s-current"><span aria-hidden="true">▶</span> current</span><br>Final PR<br><span class="dim">task: Open PR: initiative/build-report → master and await merge approval before continuing <span class="dim">(tasks.md:57)</span></span></li></ol>
-<h2>Gates</h2>
-<table>
-<thead><tr><th scope="col">State</th><th scope="col">Gate</th><th scope="col">Evidence</th></tr></thead>
-<tbody><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Tests</th><td>checked task: Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-1) <span class="dim">(tasks.md:40)</span><details><summary>1 more</summary><ul><li>checked task: Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-9) <span class="dim">(tasks.md:50)</span></li></ul></details></td></tr><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Lint</th><td>checked task: Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-1) <span class="dim">(tasks.md:40)</span><details><summary>1 more</summary><ul><li>checked task: Run the full test suite and `ruff check src/ tests/`. Done when the suite passes and lint shows no new errors. (FR-9) <span class="dim">(tasks.md:50)</span></li></ul></details></td></tr><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Deep code review</th><td>review.md: PASS WITH NOTES for feat/report-command, feat/report-docs <span class="dim">(review.md)</span><details><summary>2 more</summary><ul><li>checked task: Run Code Review on the branch. Done when `review.md` has no blocking finding. (FR-5) <span class="dim">(tasks.md:42)</span></li><li>checked task: Run Code Review on the branch. Done when `review.md` has no blocking finding. (FR-9) <span class="dim">(tasks.md:52)</span></li></ul></details></td></tr><tr><td><span class="state s-no-record"><span aria-hidden="true">?</span> no record</span></td><th scope="row">Security review</th><td>No clear record</td></tr><tr><td><span class="state s-no-record"><span aria-hidden="true">?</span> no record</span></td><th scope="row">Requirement alignment</th><td>No clear record</td></tr><tr><td><span class="state s-no-record"><span aria-hidden="true">?</span> no record</span></td><th scope="row">QA testing</th><td>No clear record</td></tr><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Reflect</th><td>checked task: Reflect: update active specs to match the code. Done when names and rules agree. (FR-5) <span class="dim">(tasks.md:41)</span><details><summary>1 more</summary><ul><li>checked task: Reflect: update active specs to match the docs. Done when they agree. (FR-9) <span class="dim">(tasks.md:51)</span></li></ul></details></td></tr><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Docs update</th><td>checked task: Update documentation: `README.md`, `src/cicadas/README.md`, `CLAUDE.md` and `release-notes.md`. Done when each names the command. (FR-9) <span class="dim">(tasks.md:49)</span></td></tr><tr><td><span class="state s-open"><span aria-hidden="true">o</span> open</span></td><th scope="row">Manual verification</th><td>unchecked task: Manual verification: open the `multi-harness-support` page in light and dark mode with scripts disabled. Done when the maintainer confirms it is readable. (FR-8) <span class="dim">(tasks.md:39)</span></td></tr><tr><td><span class="state s-done"><span aria-hidden="true">✓</span> done</span></td><th scope="row">Canon synthesis</th><td>checked task: Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, `report build-report`, commit) before opening the PR <span class="dim">(tasks.md:56)</span></td></tr><tr><td><span class="state s-open"><span aria-hidden="true">o</span> open</span></td><th scope="row">Final PR</th><td>task: Open PR: initiative/build-report → master and await merge approval before continuing <span class="dim">(tasks.md:57)</span></td></tr></tbody>
-</table>
-<h2>Documents</h2>
-<p><a href="requirements.md">requirements</a> | <a href="technical-brief.md">technical brief</a> | <a href="operator-experience.md">operator experience</a> | <a href="tech-design.md">tech design</a> | <a href="approach.md">approach</a> | <a href="tasks.md">tasks</a> | <a href="decisions.md">decisions</a> | <a href="review.md">review</a></p>
+<section class="verdict">
+<h1>build-report: not ready to merge</h1>
+<p class="dim">Initiative</p>
+<h2>What you need to do</h2><ol><li>Check by hand: read this report and say whether it tells you enough to decide on merging.</li><li>Decide whether to merge without these: Functional (QA) test, Code review, Security review, Meets requirements.</li></ol>
+</section>
+<section>
+<h2>What was built</h2>
+<p>One command produces a single HTML page that a person can scan in a minute, built only from recorded state so it cannot drift from what really happened.</p>
+<ol class="flow"><li>The agent synthesizes canon, archives, updates the index, then runs report {initiative}.</li><li>The command prints Generated: .cicadas/archive/20261225-222448-multi-harness-support/report.html.</li><li>The agent commits the page with the archive, opens the PR, and replies with the PR link, the page path and anything that needs attention.</li><li>After the PR merges, the agent runs report {initiative} --output with a path outside the repository.</li></ol>
+<p><a href="https://github.com/ecodan/cicadas/pull/33">Pull request</a> · <a href="requirements.md">requirements</a> · <a href="technical-brief.md">technical brief</a> · <a href="operator-experience.md">operator experience</a> · <a href="tech-design.md">tech design</a> · <a href="approach.md">approach</a> · <a href="tasks.md">tasks</a> · <a href="decisions.md">decisions</a> · <a href="review.md">review</a></p>
+</section>
+<section>
+<h2>Build map</h2>
+<svg viewBox="0 0 720 240" role="img" aria-label="initiative/build-report: feat/report-command merged, worktree not recorded, feat/report-docs merged, worktree not recorded"><path d="M10 30H710" opacity=".35"/><path d="M40 30C70 30 70 80 100 80H600"/><path d="M600 80C640 80 640 30 680 30" stroke-dasharray="5 5"/><circle cx="40" cy="30" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="680" cy="30" r="5"/><text x="10" y="18">default branch</text><text x="710" y="18" text-anchor="end">not merged yet</text><text x="100" y="68">initiative/build-report <tspan class="dim">· worktree still there</tspan></text><path d="M110 80C140 80 120 130 160 130H470C500 130 500 80 530 80"/><circle cx="530" cy="80" r="5"/><text x="330" y="124" text-anchor="middle">feat/report-command</text><text class="dim" x="330" y="146" text-anchor="middle">✓ merged · worktree not recorded</text><path d="M122 80C152 80 132 185 172 185H482C512 185 512 80 542 80"/><circle cx="542" cy="80" r="5"/><text x="330" y="179" text-anchor="middle">feat/report-docs</text><text class="dim" x="330" y="201" text-anchor="middle">✓ merged · worktree not recorded</text></svg>
+</section>
+<section>
+<h2>Can you trust it?</h2>
+<table><tbody><tr><th scope="row">Tests pass</th><td><span class="state s-passed"><span aria-hidden="true">✓</span> Passed (count not recorded)</span></td><td>Run on commit 744d439.<details><summary>Command</summary><pre>sh -c coverage run -m unittest discover -s tests &gt;/tmp/br2-tests.log 2&gt;&amp;1; s=$?; coverage xml --include=&quot;src/cicadas/scripts/*&quot; -o /tmp/br2-cov.xml &gt;/dev/null; exit $s</pre></details></td></tr><tr><th scope="row">New code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 82%</span></td><td>225 of 1281 new lines not tested.<details><summary>Which lines</summary><pre>src/cicadas/scripts/build_record.py: 42, 43, 44, 45, 46, 84, 85, 98, 99, 104, 105, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 134, 135, 136, 137, 138, 139, 140, 144, 145, 146, 147, 148, 149, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 204, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 245, 246, 247, 248, 249, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 277, 279, 280, 281, 282, 283, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 300, 301, 302, 303, 304, 305, 306, 310
+src/cicadas/scripts/get_events.py: 25
+src/cicadas/scripts/report.py: 218, 219, 223, 224, 225, 226, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 244
+src/cicadas/scripts/report_evidence.py: 239, 240, 241, 266, 288, 388, 389, 390, 425, 426, 434, 435, 466, 467, 468, 558, 584, 681, 682, 683, 701, 852, 954, 955, 965, 1013
+src/cicadas/scripts/report_view.py: 158, 196, 226, 302, 312, 338</pre></details></td></tr><tr><th scope="row">All code covered</th><td><span class="state s-measured"><span aria-hidden="true"></span> 86%</span></td><td></td></tr><tr><th scope="row">Functional (QA) test</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>No end-to-end test harness exists for this command.</td></tr><tr><th scope="row">Code review</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>Version 2 has had no review. Version 1 was checked only by the agent that wrote it.</td></tr><tr><th scope="row">Security review</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>Never run for this build.</td></tr><tr><th scope="row">Meets requirements</th><td><span class="state s-not-run"><span aria-hidden="true">✗</span> Not run</span></td><td>No reviewer checked the finished code against the design.</td></tr></tbody></table>
+<p class="dim">Docs: updated. Project reference (canon): updated.</p>
+</section>
+<p class="dim">Generated 2026-12-26 16:35 UTC from commit 744d439. Not known yet: final PR (not merged). Run the command again after the merge.</p>
 <details><summary>Records used</summary><ul><li>registry.json: read</li><li>index.json: read</li><li>.cicadas_metadata.json: read</li><li>tasks.md: read</li><li>review.md: read</li><li>lifecycle.json: read</li><li>events.jsonl: read</li><li>approach.md: read</li><li>git: read</li></ul></details>
 </body>
 </html>
