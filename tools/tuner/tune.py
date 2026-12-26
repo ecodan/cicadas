@@ -17,10 +17,8 @@ CHECKOUT: Path = Path(__file__).resolve().parents[2]
 
 
 def scratch(kind: str) -> Path:
-    """A new folder under the system temp directory: throwaway, and never committed by accident."""
-    root: Path = Path(tempfile.gettempdir()) / "cicadas-tuner"
-    root.mkdir(exist_ok=True)
-    return Path(tempfile.mkdtemp(prefix=f"{kind}-", dir=root)).resolve()
+    """A new folder directly under the system temp directory: private to this user, throwaway, never committed."""
+    return Path(tempfile.mkdtemp(prefix=f"cicadas-tuner-{kind}-")).resolve()
 
 
 def parser() -> argparse.ArgumentParser:

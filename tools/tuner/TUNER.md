@@ -29,7 +29,7 @@ It prints a folder, `OUT`. Read `OUT/facts.json`, then the records at that level
 Write `OUT/report.md` and tell the maintainer its path. It is throwaway: the maintainer reads it and acts or not.
 
 - Keep it short. Lead with the findings, most important first.
-- Write each one about Cicadas, in general terms: the problem, the evidence, the change and what it would save. Avoid the project's names, jargon, paths and code.
+- Write each one about Cicadas, in general terms: the problem, the evidence, the change and what it would save. Avoid the project's names and jargon, people and company names, paths, code and quotes from transcripts.
 - Say what there was too little evidence to judge. Give a source link for each technique, and list the searches.
 - Note any finding already in the Cicadas checkout's `.cicadas/punchlist.md`.
 

@@ -114,9 +114,9 @@ class TestTranscriptsAndOutput(TunerCase):
         self.assertFalse(any(f.endswith("zeppelinco") for f in found))
 
     def test_collect_writes_to_a_temp_folder_only(self) -> None:
-        with mock.patch.object(tune, "CHECKOUT", self.checkout), mock.patch("tempfile.gettempdir", return_value=str(self.out)):
+        with mock.patch.object(tune, "CHECKOUT", self.checkout), mock.patch("tempfile.tempdir", str(self.out)):
             self.assertEqual(tune.main(["collect", str(self.project)]), 0)
-        self.assertEqual(len(list((self.out / "cicadas-tuner").glob("review-*/facts.json"))), 1)
+        self.assertEqual(len(list(self.out.glob("cicadas-tuner-review-*/facts.json"))), 1)
         self.assertEqual(git(self.project, "status", "--porcelain"), "")
 
 
