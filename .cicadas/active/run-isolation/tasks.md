@@ -33,13 +33,13 @@ next_section: "## Partition: feat/worktree-owners"
 
 ## Partition: feat/worktree-report
 
-- [ ] FR-6: Add `worktree_report` with owner, merged, dirty and age, using `list_worktrees` from `worktrees.py`; make merge targets and `--initiative` use owner records, with `default_ref` as the default target. Done when each state is tested from a checkout with an empty registry and `test_merged_on_origin_while_local_default_is_behind` and `test_new_worktree_is_never_merged_or_removable` pass. <!-- id: 20 -->
-- [ ] FR-7: Add the merged, initiative merged, archived and inactive reasons and `worktree_stale_days`. Done when tests cover each reason, a new worktree on an old commit, a reused initiative name, and an invalid setting. <!-- id: 21 -->
-- [ ] FR-7: Print reasons and blockers in `cleanup-worktree`, note ignored files in the dry run, and refuse to remove the current worktree or the default branch. Done when `--yes` without names removes no directory, and `test_default_branch_never_cleaned_when_local_is_behind_origin`, `test_dry_run_notes_ignored_env_without_blocking` and `test_cleanup_reports_branch_kept_when_git_refuses` pass. <!-- id: 22 -->
-- [ ] FR-6: Use `default_ref` in the lifecycle lines of `status`. Done when they agree with the worktree section after a fetch-only merge. <!-- id: 26 -->
-- [ ] FR-6: Use the report in `status` and remove `find_stale`. Done when merged, unmerged, dirty, unowned, detached and missing worktrees print as in `operator-experience.md`. <!-- id: 23 -->
-- [ ] FR-7: List leftover worktrees after `archive`. Done when `archive`, run in another checkout, prints the path and the cleanup command. <!-- id: 24 -->
-- [ ] FR-6, FR-7: Update the worktree parts of `SKILL.md`. Done when the setting, the owner display, the reasons and the ignored-files note are described. <!-- id: 25 -->
+- [x] FR-6: Add `worktree_report` with owner, merged, dirty and age, using `list_worktrees` from `worktrees.py`; make merge targets and `--initiative` use owner records, with `default_ref` as the default target. Done when each state is tested from a checkout with an empty registry and `test_merged_on_origin_while_local_default_is_behind` and `test_new_worktree_is_never_merged_or_removable` pass. <!-- id: 20 -->
+- [x] FR-7: Add the merged, initiative merged, archived and inactive reasons and `worktree_stale_days`. Done when tests cover each reason, a new worktree on an old commit, a reused initiative name, and an invalid setting. <!-- id: 21 -->
+- [x] FR-7: Print reasons and blockers in `cleanup-worktree`, note ignored files in the dry run, and refuse to remove the current worktree or the default branch. Done when `--yes` without names removes no directory, and `test_default_branch_never_cleaned_when_local_is_behind_origin`, `test_dry_run_notes_ignored_env_without_blocking` and `test_cleanup_reports_branch_kept_when_git_refuses` pass. <!-- id: 22 -->
+- [x] FR-6: Use `default_ref` in the lifecycle lines of `status`. Done when they agree with the worktree section after a fetch-only merge. <!-- id: 26 -->
+- [x] FR-6: Use the report in `status` and remove `find_stale`. Done when merged, unmerged, dirty, unowned, detached and missing worktrees print as in `operator-experience.md`. <!-- id: 23 -->
+- [x] FR-7: List leftover worktrees after `archive`. Done when `archive`, run in another checkout, prints the path and the cleanup command. <!-- id: 24 -->
+- [x] FR-6, FR-7: Update the worktree parts of `SKILL.md`. Done when the setting, the owner display, the reasons and the ignored-files note are described. <!-- id: 25 -->
 
 ## Partition: feat/headless-workspace
 

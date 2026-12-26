@@ -21,6 +21,22 @@ from utils import (
     remove_worktree,
     save_json,
 )
+from worktrees import list_worktrees
+
+
+def _report_leftovers(root: Path, name: str, listed: list[str | None]) -> None:
+    """List the initiative's worktrees that are still there, with the command that removes them."""
+    known = {Path(p).resolve() for p in listed if p}
+    left = [
+        wt for wt in list_worktrees(root)[1:]
+        if wt.get("branch") and Path(wt["path"]).exists()
+        and (wt.get("owner", {}).get("initiative") == name or Path(wt["path"]).resolve() in known)
+    ]
+    if not left:
+        return
+    where = ", ".join(f"{wt['path']} ({wt['branch']})" for wt in left)
+    command = " ".join(wt["branch"] for wt in sorted(left, key=lambda w: w["branch"].startswith("initiative/")))
+    print(f"[INFO] Worktrees left for {name}: {where}. After the merge: cicadas.py cleanup-worktree {command} --yes")
 
 
 def archive(name, type_="branch", force=False, delete_branches=False):
@@ -110,6 +126,10 @@ def archive(name, type_="branch", force=False, delete_branches=False):
             shutil.move(str(active), str(husk))
             print(f"[OK]   Archived active specs to {husk.name}")
 
+        # Paths the registry listed, for worktrees made before owner records
+        orphan_paths = [i["worktree_path"] for i in registry.get("branches", {}).values() if i.get("initiative") == name and i.get("worktree_path")]
+        initiative_entry_path = registry_entry.get("worktree_path") if type_ == "initiative" else None
+
         # Remove from registry
         del registry[registry_key][name]
 
@@ -135,6 +155,8 @@ def archive(name, type_="branch", force=False, delete_branches=False):
 
         save_json(get_registry_dir() / "registry.json", registry)
         print(f"[OK]   Deregistered {type_}: {name}")
+        if type_ == "initiative":
+            _report_leftovers(root, name, [initiative_entry_path, *orphan_paths])
 
     tracing.flush()
 
