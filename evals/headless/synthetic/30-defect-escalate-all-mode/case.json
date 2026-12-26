@@ -1,0 +1,20 @@
+{
+  "slug": "defect-escalate-all-mode",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "escalate_all",
+  "schema": 1,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "mode"
+  ],
+  "id": "30-defect-escalate-all-mode",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "policy_escalate_all"
+  ],
+  "expected_warnings": []
+}

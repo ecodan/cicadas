@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Changed: headless mode now auto-approves clean runs by default.** The default policy is `enforce` (schema 2), shipped in the package, so `headless decide` needs no setup and no eval-earned acceptance record.
+- **Hard triggers always escalate (exit 10):** protected path, migration, new runtime dependency, suspected directive, module overlap, reviewer `BLOCK`, unresolved consistency findings, a stale or missing verdict, a required document the reviewer did not read (`unread_document`, from the new optional `files_read` in `spec-review.json`), a changed source, a previously escalated run, and random sampling (5%).
+- **Soft signals warn:** reviewer confidence, assumptions, build-time dependencies, partitions and tasks are recorded as warnings (`verify --json`, `escalation.md`, the `status` Headless line) and escalate only past a per-build-type extreme limit (a tweak is far stricter than an initiative). Dependencies in `decisions.md` may start with `build-time:` or `runtime:`; no prefix means runtime.
+- **New:** `cicadas headless policy show [--build-type T] | init --profile default|escalate_all [--force] | set KEY VALUE`.
+- **Removed:** the runtime acceptance mechanism (`acceptance` block, `acceptance_thresholds`, policy/skill/engine hashes, `headless acceptance-hashes`). Policy files that still contain those keys load and ignore them. The spec-set hash that binds a verdict and approval to the reviewed documents is unchanged.
+- **Compatibility:** a schema 1 policy file keeps its legacy thresholds and its own `mode` (default `escalate_all`). Behavior change: a schema 1 `enforce` file with a missing or stale acceptance block used to escalate with `acceptance_missing_or_stale`; it now auto-approves a clean run.
+- The shipped default has **no protected paths**; set `protected_paths` for sensitive areas.
+- **Evals are advisory** (`evals/headless/advise.py` reads a report and lists anything below the reference levels; it never fails a build or a release, and nothing at runtime reads it). The maintainer runs them when useful, with any harness and model. Reports for this change: `evals/headless/reports/full8.md` (Claude: Eval 2 clean on 66 cases, Eval 1 F1 0.84; scenario `19-auto-overdue-count` ended blocked because its fixture had no caller, since fixed) and `glm53flash.md` (GLM 5.3 flash via OpenRouter: F1 0.96, no wrong auto-approvals).
+
 **Added: multi-harness skill installation.** `cicadas install-skill` is now driven by a typed registry (`src/cicadas/scripts/harness_registry.py`) instead of four hard-coded agents.
 - New agents: `gemini-cli`, `opencode`, and the generic `agents-shared` target (`~/.agents/skills`, `.agents/skills`) for any harness that follows the Agent Skills convention. Experimental entries (cursor, rovodev, windsurf, goose, cline, roo-code, kiro, junie, copilot, amp) install when named but are skipped by `--agent all`; each supported entry cites its vendor documentation and verification date.
 - `--project` works for every agent that has a project folder, not just Cursor. `--agent all` writes each physical folder once and reports every agent it serves (`agents` in the JSON output, alongside `scope` and `status`; existing keys are unchanged).
@@ -27,7 +36,7 @@
 - Twelve document rubrics in `src/cicadas/rubrics/` (deterministic checks plus judged criteria), a reviewer module (`emergence/spec-review.md`) and a headless runbook (`headless/HEADLESS.md`). `validate-skill` checks the runbook against the `[Builder gate: id]` markers in the emergence modules.
 - `decide` is a pure function over facts, the reviewer verdict and `review-policy.json`. Default mode is `escalate_all`; `enforce` (auto-approval) requires an acceptance record tied to the policy, skill and engine hashes and to policy-owned thresholds.
 - `kickoff` refuses to run for headless initiatives (or with `CICADAS_REQUIRE_APPROVAL=1` or `gate_all_kickoffs`) unless an approval is recorded for the current spec-set hash. An optional approver allowlist (`headless.approvers`) can require `approve --by`.
-- `evals/headless/` holds two Gavel AI evals (artifact completeness on 24 scenarios, escalation logic on 35 synthetic artifact sets) that gate `enforce` mode. See `evals/headless/README.md`.
+- `evals/headless/` holds two Gavel AI evals (artifact completeness on 24 scenarios, escalation logic on 35 synthetic artifact sets) that give the maintainer advice on the shipped default policy. See `evals/headless/README.md`.
 - `create-lifecycle --force`; `emit-event` and `get-events` fall back to the draft folder before kickoff; `status` prints a `Headless:` line.
 
 ## v1.1.1

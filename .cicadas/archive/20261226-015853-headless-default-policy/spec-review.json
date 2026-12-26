@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:ee9c61c6da0f4794aeb0559eebefe7e174fe3526778d1fe5b2f0c4b03313c6ec",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.72,
+  "reviewer": "claude-sonnet-5-5",
+  "files_read": [
+    ".cicadas/drafts/headless-default-policy/requirements.md",
+    ".cicadas/drafts/headless-default-policy/technical-brief.md",
+    ".cicadas/drafts/headless-default-policy/operator-experience.md",
+    ".cicadas/drafts/headless-default-policy/tech-design.md",
+    ".cicadas/drafts/headless-default-policy/approach.md",
+    ".cicadas/drafts/headless-default-policy/tasks.md",
+    ".cicadas/drafts/headless-default-policy/decisions.md",
+    ".cicadas/drafts/headless-default-policy/consistency-findings.md",
+    "src/cicadas/emergence/spec-review.md"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "cross-document.source-support",
+      "file": "technical-brief.md",
+      "message": "The specs deliberately depart from requirements.md: R1 (shipped acceptance record), R7 (narrow skill hash) and R10 (refresh acceptance record) are replaced by removal of runtime acceptance and a maintainer release gate. The only support is 'approver feedback round 1' in decisions.md, which is not in the source and cannot be verified here. The human approver must confirm this scope change when approving."
+    },
+    {
+      "id": "F2",
+      "severity": "advisory",
+      "category": "migration",
+      "criterion": "tech-design.backward-compat",
+      "file": "tech-design.md",
+      "message": "Removing the acceptance gate and the `acceptance-hashes` subcommand changes behavior for existing schema 1 `enforce` users. A schema 1 enforce policy with a missing or stale acceptance block used to escalate with `acceptance_missing_or_stale`. It now auto-approves, because the code is no longer emitted for any policy. This conflicts with 'schema 1 behaves as before' and FR-9. The Migration notes say 'No data migration' but do not call out this semantic loosening or the removed subcommand. Add it to the release notes and the migration section."
+    },
+    {
+      "id": "F3",
+      "severity": "advisory",
+      "category": "consistency",
+      "criterion": "tech-design.data-models",
+      "file": "tech-design.md",
+      "message": "`Facts.profile` (used to pick required documents via spec_hash.required_docs) and the policy file's `profile` field (default or escalate_all) share a name but mean different things. Rename one, for example `doc_profile`, or the builder may confuse them."
+    },
+    {
+      "id": "F4",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tech-design.data-models-concrete",
+      "file": "tech-design.md",
+      "message": "default-policy.json shows only `initiative` values. The `tweak` and `bug` numbers are not given, and the only constraint is that tweak `assumptions` be strictly lower than initiative. A builder has to invent them. They are provisional and finalized in task 32, but the provisional values needed by tasks 4 and 5 and their tests are undefined."
+    },
+    {
+      "id": "F5",
+      "severity": "advisory",
+      "category": "completeness",
+      "criterion": "tasks.requirements-traced",
+      "file": "tasks.md",
+      "message": "The default ships with empty `protected_paths`, so hard trigger #1 never fires out of the box. The specs document this notice. There is no eval or test task that exercises `protected_path` with a configured list. Task 6 ('every code alone') implies it, but it should say so explicitly."
+    }
+  ]
+}

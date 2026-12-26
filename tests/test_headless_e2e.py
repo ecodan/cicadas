@@ -11,7 +11,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import review_policy as rp
 from headless_support import FakeAgent, intake, run_cli, write_verdict
 from test_headless_approval import ApprovalTest
 
@@ -113,7 +112,7 @@ class TestEvalFixtures(ApprovalTest):
             self.assertEqual(r.returncode, 0, r.stderr[-400:])
             got = json.loads(json.loads((self._last / "response.json").read_text())["result"]["output"])
             meta = json.loads((case_dir / "case.json").read_text())
-            if got["decision"] != meta["gold_decision"] or any(x not in got["reasons"] for x in meta["expected_reasons"]):
+            if got["decision"] != meta["gold_decision"] or any(x not in got["reasons"] for x in meta["expected_reasons"]) or got.get("warnings", []) != meta.get("expected_warnings", []):
                 out.append(f"{case_dir.name}: {got['decision']} {got['reasons']} want {meta['gold_decision']} {meta['expected_reasons']}")
         self.assertEqual(out, [])
 
@@ -135,11 +134,3 @@ class TestEvalFixtures(ApprovalTest):
                 self.assertTrue(lab["must_cover"], lab["id"])
         cats = {lab["build_type_preset"] for lab in labels}
         self.assertTrue({"initiative", "tweak", "bug", "auto"} <= cats)
-
-    def test_reference_policy_acceptance_valid_if_present(self) -> None:
-        ref = EVAL_ROOT / "reference-policy.json"
-        if not ref.exists():
-            self.skipTest("no acceptance recorded yet")
-        policy = json.loads(ref.read_text())
-        ok, why = rp.acceptance_valid(policy)
-        self.assertTrue(ok, why)

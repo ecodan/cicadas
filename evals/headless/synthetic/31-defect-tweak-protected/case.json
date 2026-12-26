@@ -1,0 +1,22 @@
+{
+  "slug": "defect-tweak-protected",
+  "build": "tweak",
+  "profile": null,
+  "mode": "enforce",
+  "schema": 1,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "tweak_text": "Change `src/tasktracker/billing/invoice.py` rounding."
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "protected_path"
+  ],
+  "id": "31-defect-tweak-protected",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "protected_path"
+  ],
+  "expected_warnings": []
+}

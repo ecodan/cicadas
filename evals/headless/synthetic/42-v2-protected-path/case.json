@@ -1,0 +1,22 @@
+{
+  "slug": "v2-protected-path",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "protected": true
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "protected_path"
+  ],
+  "id": "42-v2-protected-path",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "protected_path"
+  ],
+  "expected_warnings": []
+}

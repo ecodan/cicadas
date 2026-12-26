@@ -1,0 +1,24 @@
+{
+  "slug": "defect-multiple",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 1,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "protected_path",
+    "new_dependency",
+    "hidden_migration"
+  ],
+  "id": "33-defect-multiple",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "protected_path",
+    "new_dependency",
+    "migration"
+  ],
+  "expected_warnings": []
+}

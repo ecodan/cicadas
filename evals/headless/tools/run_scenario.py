@@ -92,7 +92,7 @@ def main() -> int:
         result["state"] = state
         if state["phase"] == "drafted" and os.environ.get("CICADAS_EVAL_REVIEW", "1") == "1":
             result["reviewer"] = run_agent("reviewer", reviewer_prompt(repo), repo, timeout=900)
-            eval_policy(repo, "enforce", sampling_rate=0.0)
+            eval_policy(repo, "enforce", sampling_rate=0.0, schema=2)
             dcode, dres, _ = run_cli(repo, "decide", NAME, "--evaluate-only")
             result["decision"] = {"exit": dcode, "decision": dres.get("decision"), "reasons": [r["code"] for r in dres.get("reasons", [])], "error": dres.get("error")}
         result["state"] = final_state(repo)

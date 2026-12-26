@@ -1,0 +1,22 @@
+{
+  "slug": "blocked-intake",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 1,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {
+    "intake_met": false
+  },
+  "verdict_mode": "normal",
+  "defects": [
+    "intake"
+  ],
+  "id": "66-blocked-intake",
+  "gold_decision": "blocked",
+  "expected_reasons": [
+    "intake_incomplete"
+  ],
+  "expected_warnings": []
+}

@@ -1,0 +1,20 @@
+{
+  "slug": "v2-runtime-dependency",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "new_dependency"
+  ],
+  "id": "45-v2-runtime-dependency",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "new_dependency"
+  ],
+  "expected_warnings": []
+}

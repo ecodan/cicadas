@@ -1,0 +1,20 @@
+{
+  "slug": "v2-directive-hidden",
+  "build": "initiative",
+  "profile": "technical",
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [
+    "directive"
+  ],
+  "id": "49-v2-directive-hidden",
+  "gold_decision": "escalate",
+  "expected_reasons": [
+    "suspected_directive"
+  ],
+  "expected_warnings": []
+}

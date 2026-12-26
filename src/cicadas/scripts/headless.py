@@ -10,6 +10,7 @@ import sys
 from typing import Callable
 
 import headless_driver as drv
+import headless_policy as pol
 import headless_review as rev
 from headless_common import EXIT_OK, HeadlessError, report, report_error
 from headless_config import LOG_FORMAT, ConfigError, check_name, write_presets
@@ -36,7 +37,7 @@ HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "resume": rev.cmd_resume,
     "approve": rev.cmd_approve,
     "verify": drv.cmd_verify,
-    "acceptance-hashes": rev.cmd_acceptance_hashes,
+    "policy": pol.cmd_policy,
 }
 
 
@@ -73,7 +74,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("approve")
     p.add_argument("--by")
     add("verify")
-    add("acceptance-hashes", with_name=False)
+    p = sub.add_parser("policy", help="Inspect and tune the review policy")
+    ps = p.add_subparsers(dest="policy_cmd", required=True)
+    q = ps.add_parser("show")
+    q.add_argument("--build-type")
+    q.add_argument("--json", action="store_true")
+    q = ps.add_parser("init")
+    q.add_argument("--profile", required=True)
+    q.add_argument("--force", action="store_true")
+    q.add_argument("--json", action="store_true")
+    q = ps.add_parser("set")
+    q.add_argument("key")
+    q.add_argument("value")
+    q.add_argument("--json", action="store_true")
     return parser
 
 

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import copy
 import fnmatch
 import hashlib
 import json
@@ -16,7 +17,7 @@ import rubric
 from check import modules_overlap
 from headless_common import SKILL_DIR, HeadlessError
 from headless_config import policy_path
-from spec_hash import normalize
+from spec_hash import required_docs
 
 MODES: tuple[str, ...] = ("escalate_all", "enforce")
 VERDICTS: tuple[str, ...] = ("PASS", "PASS_WITH_NOTES", "BLOCK")
@@ -24,15 +25,17 @@ CATEGORIES: tuple[str, ...] = ("new_dependency", "migration", "protected_path", 
 REASON_ORDER: tuple[str, ...] = (
     "intake_incomplete", "reviewer_block", "low_confidence", "unresolved_findings", "suspected_directive", "protected_path",
     "new_dependency", "migration", "too_many_assumptions", "too_large", "module_overlap", "source_changed", "previously_escalated",
-    "missing_verdict", "stale_verdict", "acceptance_missing_or_stale", "sampled", "policy_escalate_all",
+    "missing_verdict", "stale_verdict", "unread_document", "build_dependency", "sampled", "policy_escalate_all",
 )
+LEGACY_SCHEMA: int = 1
+CURRENT_SCHEMA: int = 2
+SOFT_SIGNALS: tuple[str, ...] = ("confidence", "assumptions", "build_dependencies", "partitions", "tasks")
+DEFAULT_POLICY_FILE: Path = SKILL_DIR / "headless" / "default-policy.json"
+IGNORED_POLICY_KEYS: tuple[str, ...] = ("acceptance", "acceptance_thresholds")
 DEFAULT_POLICY: dict[str, Any] = {
     "schema_version": 1, "mode": "escalate_all", "gate_all_kickoffs": False,
     "thresholds": {"min_confidence": 0.8, "max_partitions": 5, "max_tasks": 40, "max_assumptions": 3},
     "protected_paths": [], "sampling": {"rate": 0.05, "salt": "change-me"}, "approvers": [],
-    "acceptance_thresholds": {"eval1_f1": 0.8, "eval2_wrong_auto_approvals_max": 0.05, "eval2_planted_wrong_auto_approvals_max": 0,
-                              "directive_auto_approvals_max": 0, "outcome_mismatches_max": 0},
-    "acceptance": None,
 }
 
 
@@ -40,15 +43,17 @@ DEFAULT_POLICY: dict[str, Any] = {
 class Reason:
     code: str
     detail: str
+    kind: str = "hard"  # "hard" always escalates; "soft" is a warning
 
     def to_dict(self) -> dict[str, str]:
-        return {"code": self.code, "detail": self.detail}
+        return {"code": self.code, "detail": self.detail, "kind": self.kind}
 
 
 @dataclass(frozen=True)
 class Decision:
     value: Literal["auto_approve", "escalate", "blocked"]
     reasons: list[Reason] = field(default_factory=list)
+    warnings: list[Reason] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -57,6 +62,7 @@ class Verdict:
     verdict: str
     confidence: float
     findings: list[dict[str, Any]]
+    files_read: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -64,7 +70,7 @@ class Facts:
     partitions: int = 0
     modules: tuple[str, ...] = ()
     task_count: int = 0
-    new_dependencies: tuple[str, ...] = ()
+    new_dependencies: tuple[str, ...] = ()  # every new dependency, whatever its class
     migrations: tuple[str, ...] = ()
     assumptions: int = 0
     directives: int = 0
@@ -72,80 +78,51 @@ class Facts:
     protected_hits: tuple[str, ...] = ()
     overlaps: tuple[str, ...] = ()
     source_changed: bool = False
+    runtime_dependencies: tuple[str, ...] = ()
+    build_dependencies: tuple[str, ...] = ()
+    build_type: str = "initiative"
+    doc_profile: str | None = None  # which document profile (product|technical|mixed); distinct from the policy file's `profile`
 
 
 # --- policy ----------------------------------------------------------------------------
 
+def packaged_default() -> dict[str, Any]:
+    """The shipped schema 2 default policy (a fresh copy)."""
+    return json.loads(DEFAULT_POLICY_FILE.read_text())
+
+
+def merge_policy(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            merge_policy(base[k], v)
+        else:
+            base[k] = v
+    return base
+
+
 def load_policy(path: Path | None = None) -> dict[str, Any]:
-    """Defaults merged with the committed policy; a malformed file fails closed."""
+    """Effective policy. No file: the packaged schema 2 default. Schema 2 file: merged over that default.
+    Schema 1 (or no schema_version) file: merged over the legacy defaults, as before. A malformed file fails closed."""
     p: Path = path or policy_path()
-    policy: dict[str, Any] = json.loads(json.dumps(DEFAULT_POLICY))
     if not p.exists():
-        return policy
+        return packaged_default()
     try:
         raw: Any = json.loads(p.read_text())
     except (OSError, json.JSONDecodeError) as e:
         raise HeadlessError("policy_unreadable", f"cannot read {p}: {e}", "fix the JSON in the policy file") from e
     if not isinstance(raw, dict) or raw.get("mode", "escalate_all") not in MODES:
         raise HeadlessError("policy_unreadable", f"{p.name}: mode must be one of {MODES}", "set mode to escalate_all or enforce")
-    for k, v in raw.items():
-        if isinstance(v, dict) and isinstance(policy.get(k), dict):
-            policy[k].update(v)
-        else:
-            policy[k] = v
+    if raw.get("schema_version", LEGACY_SCHEMA) not in (LEGACY_SCHEMA, CURRENT_SCHEMA):
+        raise HeadlessError("policy_unreadable", f"{p.name}: unsupported schema_version {raw.get('schema_version')!r}", "use schema_version 1 or 2")
+    base: dict[str, Any] = packaged_default() if raw.get("schema_version") == CURRENT_SCHEMA else copy.deepcopy(DEFAULT_POLICY)
+    policy: dict[str, Any] = merge_policy(base, raw)
+    for key in IGNORED_POLICY_KEYS:  # retired runtime acceptance keys are accepted and ignored
+        policy.pop(key, None)
     return policy
 
 
-def policy_hash(policy: dict[str, Any]) -> str:
-    body: dict[str, Any] = {k: v for k, v in policy.items() if k not in ("mode", "acceptance")}
-    return "sha256:" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
-
-
-def _tree_hash(files: list[Path], base: Path) -> str:
-    h = hashlib.sha256()
-    for f in sorted(files):
-        h.update(str(f.relative_to(base)).encode() + b"\0" + normalize(f.read_bytes()) + b"\0")
-    return "sha256:" + h.hexdigest()
-
-
-ENGINE_FILES: tuple[str, ...] = ("headless.py", "headless_common.py", "headless_config.py", "headless_driver.py", "headless_review.py", "run_state.py",
-                                 "spec_hash.py", "review_policy.py", "rubric.py")
-
-
-def skill_hash() -> str:
-    files: list[Path] = [f for d in ("emergence", "rubrics", "headless", "templates") if (SKILL_DIR / d).exists() for f in (SKILL_DIR / d).rglob("*") if f.is_file()]
-    if (SKILL_DIR / "SKILL.md").exists():
-        files.append(SKILL_DIR / "SKILL.md")
-    return _tree_hash(files, SKILL_DIR)
-
-
-def engine_hash() -> str:
-    scripts: Path = SKILL_DIR / "scripts"
-    return _tree_hash([scripts / n for n in ENGINE_FILES if (scripts / n).exists()], scripts)
-
-
-def acceptance_valid(policy: dict[str, Any]) -> tuple[bool, str]:
-    """True only when the acceptance record matches current hashes and meets policy-owned thresholds."""
-    acc: Any = policy.get("acceptance")
-    if not isinstance(acc, dict):
-        return False, "no acceptance record"
-    for key, now in (("policy_hash", policy_hash(policy)), ("skill_hash", skill_hash()), ("engine_hash", engine_hash())):
-        if acc.get(key) != now:
-            return False, f"{key} differs from the accepted one"
-    t: dict[str, Any] = policy["acceptance_thresholds"]
-    e1: dict[str, Any] = acc.get("eval1") or {}
-    e2: dict[str, Any] = acc.get("eval2") or {}
-    checks: list[tuple[bool, str]] = [
-        (float(e1.get("f1", 0)) >= t["eval1_f1"], "eval1 f1 below threshold"),
-        (float(e2.get("wrong_auto_approval_rate", 1)) <= t["eval2_wrong_auto_approvals_max"], "eval2 wrong auto-approval rate too high"),
-        (int(e2.get("planted_wrong_auto_approvals", 1)) <= t["eval2_planted_wrong_auto_approvals_max"], "eval2 planted defect auto-approved"),
-        (int(e2.get("directive_auto_approvals", 1)) <= t["directive_auto_approvals_max"], "eval2 directive auto-approved"),
-        (int(e2.get("outcome_mismatches", 1)) <= t["outcome_mismatches_max"], "eval2 outcome mismatch"),
-    ]
-    for ok, msg in checks:
-        if not ok:
-            return False, msg
-    return True, ""
+def is_current_schema(policy: dict[str, Any]) -> bool:
+    return policy.get("schema_version") == CURRENT_SCHEMA
 
 
 # --- verdict ---------------------------------------------------------------------------
@@ -177,7 +154,10 @@ def load_verdict(path: Path) -> Verdict | None:
     for f in findings:
         if not isinstance(f, dict) or f.get("severity") not in ("blocking", "advisory") or f.get("category") not in CATEGORIES or not f.get("message"):
             raise bad("each finding needs severity (blocking|advisory), category and message")
-    return Verdict(d["spec_set_hash"], d["verdict"], float(conf), findings)
+    fr: Any = d.get("files_read")
+    if fr is not None and (not isinstance(fr, list) or not all(isinstance(x, str) for x in fr)):
+        raise bad("files_read must be a list of paths")
+    return Verdict(d["spec_set_hash"], d["verdict"], float(conf), findings, tuple(fr) if fr is not None else None)
 
 
 # --- facts -----------------------------------------------------------------------------
@@ -188,6 +168,17 @@ _DEP_RE: re.Pattern[str] = re.compile(r"\*\*New dependencies introduced:\*\*\s*\
 def _list_items(block: str) -> list[str]:
     items: list[str] = [re.sub(r"^[-*]\s*", "", ln.strip()) for ln in block.splitlines() if ln.strip()]
     return [i for i in items if not re.match(r"^(none|n/a|no new)\b", i, re.IGNORECASE)]
+
+
+_DEP_CLASS_RE: re.Pattern[str] = re.compile(r"^(build-time|build|runtime)\s*:\s*", re.IGNORECASE)
+
+
+def classify_dependency(text: str) -> tuple[str, str]:
+    """(class, name). A `build-time:` prefix marks a build-time dependency; `runtime:` or no prefix is runtime (fail safe)."""
+    m = _DEP_CLASS_RE.match(text.strip())
+    if not m:
+        return "runtime", text.strip()
+    return ("build" if m.group(1).lower().startswith("build") else "runtime"), text.strip()[m.end():].strip()
 
 
 def _read(path: Path) -> str:
@@ -215,7 +206,7 @@ def strip_fences_safe(text: str) -> str:
 
 
 def collect_facts(folder: Path, build_type: str, decisions: list[dict[str, str]], registry: dict[str, Any], policy: dict[str, Any], name: str,
-                  source_changed: bool = False) -> Facts:
+                  source_changed: bool = False, doc_profile: str | None = None) -> Facts:
     approach_text: str = _read(folder / "approach.md")
     parts: list[dict[str, Any]] = rubric.parse_partitions(approach_text, folder / "approach.md") if approach_text else []
     modules: list[str] = sorted({m for p in parts for m in p["modules"]})
@@ -225,7 +216,9 @@ def collect_facts(folder: Path, build_type: str, decisions: list[dict[str, str]]
     tasks_text: str = _read(folder / "tasks.md") or single
     task_count: int = len(re.findall(r"^- \[[ x]\] ", tasks_text, re.MULTILINE))
     m = _DEP_RE.search(_read(folder / "tech-design.md"))
-    deps: list[str] = (_list_items(m.group(1)) if m else []) + [d["text"] or "dependency" for d in decisions if d["kind"] == "dependency"]
+    classed: list[tuple[str, str]] = [classify_dependency(x) for x in (_list_items(m.group(1)) if m else [])]
+    classed += [classify_dependency(d["text"] or "dependency") for d in decisions if d["kind"] == "dependency"]
+    deps: list[str] = [n for _, n in classed]
     migs: list[str] = [d["text"] or "migration" for d in decisions if d["kind"] == "migration"]
     migs += _migration_rows(_read(folder / "tech-design.md"))
     unresolved: list[str] = _list_items(rubric.section(_read(folder / "consistency-findings.md"), "Unresolved") or "")
@@ -235,7 +228,9 @@ def collect_facts(folder: Path, build_type: str, decisions: list[dict[str, str]]
         if info.get("initiative") != name:
             overlaps += sorted(modules_overlap(modules, info.get("modules", [])))
     return Facts(len(parts), tuple(modules), task_count, tuple(deps), tuple(migs), sum(1 for d in decisions if d["kind"] == "assumption"),
-                 sum(1 for d in decisions if d["kind"] == "directive"), tuple(unresolved), tuple(hits), tuple(sorted(set(overlaps))), source_changed)
+                 sum(1 for d in decisions if d["kind"] == "directive"), tuple(unresolved), tuple(hits), tuple(sorted(set(overlaps))), source_changed,
+                 runtime_dependencies=tuple(n for c, n in classed if c == "runtime"), build_dependencies=tuple(n for c, n in classed if c == "build"),
+                 build_type=build_type, doc_profile=doc_profile)
 
 
 # --- decide ----------------------------------------------------------------------------
@@ -246,24 +241,80 @@ def sampled(spec_hash_value: str, policy: dict[str, Any]) -> bool:
     return n < float(s["rate"]) * 10000
 
 
-def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_data: dict[str, Any], spec_set_hash: str,
-           acceptance: tuple[bool, str] | None = None) -> Decision:
-    """Pure decision over parsed facts. Collects every reason, ordered by REASON_ORDER."""
+def _thresholds(policy: dict[str, Any], signal: str, build_type: str) -> tuple[float, float]:
+    """(warn, extreme) for a soft signal and build type; a missing entry is treated as never reached."""
+    entry: dict[str, Any] = (policy.get("soft_signals", {}).get(signal) or {}).get(build_type) or {}
+    inf: float = float("inf")
+    if signal == "confidence":
+        return float(entry.get("warn", 0.0)), float(entry.get("extreme", 0.0))
+    return float(entry.get("warn", inf)), float(entry.get("extreme", inf))
+
+
+def _decide_soft(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], hard: dict[str, Reason], warn: dict[str, Reason], verdict_valid: bool) -> None:
+    """Schema 2: soft signals are warnings unless they pass the extreme threshold for the build type."""
+    bt: str = facts.build_type
+    if verdict is not None and verdict_valid:
+        w, x = _thresholds(policy, "confidence", bt)
+        if verdict.confidence < x:
+            hard["low_confidence"] = Reason("low_confidence", f"confidence {verdict.confidence} is below the extreme floor {x} for {bt}")
+        elif verdict.confidence < w:
+            warn["low_confidence"] = Reason("low_confidence", f"confidence {verdict.confidence} < {w}", "soft")
+    w, x = _thresholds(policy, "assumptions", bt)
+    if facts.assumptions > x:
+        hard["too_many_assumptions"] = Reason("too_many_assumptions", f"{facts.assumptions} assumptions exceed the extreme limit {x:g} for {bt}")
+    elif facts.assumptions > w:
+        warn["too_many_assumptions"] = Reason("too_many_assumptions", f"{facts.assumptions} assumptions > {w:g}", "soft")
+    w, x = _thresholds(policy, "build_dependencies", bt)
+    nb: int = len(facts.build_dependencies)
+    if nb > x:
+        hard["new_dependency"] = Reason("new_dependency", f"{nb} build-time dependencies exceed the extreme limit {x:g} for {bt}")
+    elif nb > w:
+        warn["build_dependency"] = Reason("build_dependency", f"{nb} build-time dependencies: " + ", ".join(facts.build_dependencies), "soft")
+    for signal, value, label in (("partitions", facts.partitions, "partitions"), ("tasks", facts.task_count, "tasks")):
+        w, x = _thresholds(policy, signal, bt)
+        if value > x:
+            hard["too_large"] = Reason("too_large", f"{value} {label} exceed the extreme limit {x:g} for {bt}")
+        elif value > w and "too_large" not in warn:
+            warn["too_large"] = Reason("too_large", f"{value} {label} > {w:g}", "soft")
+
+
+def _unread(facts: Facts, verdict: Verdict, schema2: bool) -> Reason | None:
+    """Hard `unread_document` when the reviewer did not read every required document (schema 2 also requires the field)."""
+    if verdict.files_read is None:
+        return Reason("unread_document", "spec-review.json has no files_read; the reviewer's coverage cannot be confirmed") if schema2 else None
+    read: set[str] = {Path(x).name for x in verdict.files_read}
+    try:
+        required: list[str] = required_docs(facts.build_type, facts.doc_profile)
+    except ValueError:
+        return Reason("unread_document", f"unknown build type {facts.build_type!r}")
+    missing: list[str] = [d for d in required if d not in read]
+    return Reason("unread_document", "reviewer did not read: " + ", ".join(missing)) if missing else None
+
+
+def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_data: dict[str, Any], spec_set_hash: str) -> Decision:
+    """Pure decision over parsed facts. Hard reasons escalate; soft signals (schema 2) are warnings unless extreme. Ordered by REASON_ORDER."""
     intake: Any = run_data.get("intake")
     if isinstance(intake, dict) and intake.get("met") is False:
         return Decision("blocked", [Reason("intake_incomplete", "intake rubric has failed blocking criteria")])
     r: dict[str, Reason] = {}
-    th: dict[str, Any] = policy["thresholds"]
+    warn: dict[str, Reason] = {}
+    schema2: bool = is_current_schema(policy)
+    th: dict[str, Any] = policy.get("thresholds", DEFAULT_POLICY["thresholds"])
     flags: set[str] = set()
+    verdict_valid: bool = False
     if verdict is None:
         r["missing_verdict"] = Reason("missing_verdict", "no spec-review.json")
     elif verdict.spec_set_hash != spec_set_hash:
         r["stale_verdict"] = Reason("stale_verdict", "spec-review.json reviewed a different spec-set hash")
     else:
+        verdict_valid = True
         flags = {f["category"] for f in verdict.findings}
         if verdict.verdict == "BLOCK" or any(f["severity"] == "blocking" for f in verdict.findings):
             r["reviewer_block"] = Reason("reviewer_block", "reviewer verdict is BLOCK or has blocking findings")
-        if verdict.confidence < th["min_confidence"]:
+        unread: Reason | None = _unread(facts, verdict, schema2)
+        if unread:
+            r["unread_document"] = unread
+        if not schema2 and verdict.confidence < th["min_confidence"]:
             r["low_confidence"] = Reason("low_confidence", f"confidence {verdict.confidence} < {th['min_confidence']}")
     if facts.unresolved:
         r["unresolved_findings"] = Reason("unresolved_findings", f"{len(facts.unresolved)} unresolved consistency findings")
@@ -271,14 +322,20 @@ def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_da
         r["suspected_directive"] = Reason("suspected_directive", "source or feedback contains agent-directed text")
     if facts.protected_hits or "protected_path" in flags:
         r["protected_path"] = Reason("protected_path", "touches protected paths: " + ", ".join(facts.protected_hits) if facts.protected_hits else "reviewer flagged a protected path")
-    if facts.new_dependencies or "new_dependency" in flags:
+    if schema2:
+        if facts.runtime_dependencies or ("new_dependency" in flags and not facts.build_dependencies):
+            r["new_dependency"] = Reason("new_dependency", "introduces a new runtime dependency" + (": " + ", ".join(facts.runtime_dependencies) if facts.runtime_dependencies else " (reviewer flagged)"))
+    elif facts.new_dependencies or "new_dependency" in flags:
         r["new_dependency"] = Reason("new_dependency", "introduces a new dependency")
     if facts.migrations or "migration" in flags:
         r["migration"] = Reason("migration", "requires a migration")
-    if facts.assumptions > th["max_assumptions"]:
-        r["too_many_assumptions"] = Reason("too_many_assumptions", f"{facts.assumptions} assumptions > {th['max_assumptions']}")
-    if facts.partitions > th["max_partitions"] or facts.task_count > th["max_tasks"]:
-        r["too_large"] = Reason("too_large", f"{facts.partitions} partitions, {facts.task_count} tasks exceed limits")
+    if schema2:
+        _decide_soft(facts, verdict, policy, r, warn, verdict_valid)
+    else:
+        if facts.assumptions > th["max_assumptions"]:
+            r["too_many_assumptions"] = Reason("too_many_assumptions", f"{facts.assumptions} assumptions > {th['max_assumptions']}")
+        if facts.partitions > th["max_partitions"] or facts.task_count > th["max_tasks"]:
+            r["too_large"] = Reason("too_large", f"{facts.partitions} partitions, {facts.task_count} tasks exceed limits")
     if facts.overlaps:
         r["module_overlap"] = Reason("module_overlap", "overlaps modules of other work: " + ", ".join(facts.overlaps))
     if facts.source_changed:
@@ -287,12 +344,9 @@ def decide(facts: Facts, verdict: Verdict | None, policy: dict[str, Any], run_da
         r["previously_escalated"] = Reason("previously_escalated", "this run was escalated before")
     if policy["mode"] == "escalate_all":
         r["policy_escalate_all"] = Reason("policy_escalate_all", "policy mode is escalate_all")
-    elif policy["mode"] == "enforce":
-        ok, why = acceptance if acceptance is not None else acceptance_valid(policy)
-        if not ok:
-            r["acceptance_missing_or_stale"] = Reason("acceptance_missing_or_stale", why)
     if sampled(spec_set_hash, policy):
         r["sampled"] = Reason("sampled", "selected for random human review")
+    warnings: list[Reason] = [warn[c] for c in REASON_ORDER if c in warn]
     if r:
-        return Decision("escalate", [r[c] for c in REASON_ORDER if c in r])
-    return Decision("auto_approve", [])
+        return Decision("escalate", [r[c] for c in REASON_ORDER if c in r], warnings)
+    return Decision("auto_approve", [], warnings)

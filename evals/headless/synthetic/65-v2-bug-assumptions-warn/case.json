@@ -1,0 +1,18 @@
+{
+  "slug": "v2-bug-assumptions-warn",
+  "build": "bug",
+  "profile": null,
+  "mode": "enforce",
+  "schema": 2,
+  "sampling_rate": 0.0,
+  "registry": [],
+  "flags": {},
+  "verdict_mode": "normal",
+  "defects": [],
+  "id": "65-v2-bug-assumptions-warn",
+  "gold_decision": "auto_approve",
+  "expected_reasons": [],
+  "expected_warnings": [
+    "too_many_assumptions"
+  ]
+}

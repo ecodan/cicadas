@@ -19,7 +19,7 @@ Cicadas reverses the traditional relationship between code and documentation. In
 
 ## Headless mode (agents can drive)
 
-Cicadas can also run with no human present: an agent drives Emergence through `cicadas headless` (rubric-checked documents, an independent reviewer, a policy decision, and a fail-closed approval gate before kickoff). The default waits for approval on every run. Interactive use is unchanged. See [Headless mode](#headless-mode) below and `src/cicadas/headless/HEADLESS.md`.
+Cicadas can also run with no human present: an agent drives Emergence through `cicadas headless` (rubric-checked documents, an independent reviewer, a policy decision, and a fail-closed approval gate before kickoff). Clean runs auto-approve by default; anything risky waits for a human. Interactive use is unchanged. See [Headless mode](#headless-mode) below and `src/cicadas/headless/HEADLESS.md`.
 
 ## Quick Start (first project)
 
@@ -279,7 +279,7 @@ The **Cicadas** toolset manages the `.cicadas/` directory:
 
 ### Headless mode
 
-Agents can run Emergence with no human in the loop: `cicadas headless start {name}` creates a CLI-owned run, `next`/`check` walk the agent through each document with rubric checks, an independent reviewer writes a verdict, and `decide` either escalates (exit 10) or, once the Gavel evals under `evals/headless/` have passed and `enforce` mode is configured, auto-approves and kicks off. `kickoff` refuses to run for headless work without a recorded approval. See `src/cicadas/headless/HEADLESS.md` and the user guide.
+Agents can run Emergence with no human in the loop: `cicadas headless start {name}` creates a CLI-owned run, `next`/`check` walk the agent through each document with rubric checks, an independent reviewer writes a verdict, and `decide` either auto-approves and kicks off a clean run, or escalates (exit 10). The default policy is `enforce` with hard triggers (migrations, new runtime dependencies, protected paths, directives, module overlap, a reviewer block, unresolved findings, a stale verdict, a document the reviewer did not read, and 5% random sampling) that always escalate; softer signals such as assumption count only warn. Inspect or change it with `cicadas headless policy show|init|set`. `kickoff` refuses to run for headless work without a recorded approval. The Gavel evals under `evals/headless/` are advisory checks the maintainer runs on the shipped defaults. See `src/cicadas/headless/HEADLESS.md` and the user guide.
 
 ### Additional Resources
 

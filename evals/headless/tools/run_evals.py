@@ -1,9 +1,9 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Run both headless evals through Gavel, aggregate the metrics and (only if every threshold passes) write the acceptance record.
+"""Run both headless evals through Gavel, aggregate the metrics and write a report for the maintainer to read (advise.py).
 
-  python tools/run_evals.py --label pilot --scenarios 1,10        # subset of Eval 1, no acceptance written
-  python tools/run_evals.py --label full --write-acceptance       # full run
+  python tools/run_evals.py --label pilot --scenarios 1,10        # subset of Eval 1 (a partial run is flagged as partial)
+  python tools/run_evals.py --label full                          # full run; then: python advise.py reports/full.json
   python tools/run_evals.py --dry-run                              # canned agent and judge, proves the plumbing
 """
 
@@ -22,10 +22,10 @@ ROOT: Path = HERE.parent
 sys.path.insert(0, str(HERE))
 from common import CICADAS_PY, REPO_ROOT  # noqa: E402
 
-import review_policy as rp  # noqa: E402
+sys.path.insert(0, str(ROOT))
+import advise  # noqa: E402
 
 GAVEL_BIN: Path = ROOT / ".venv" / "bin" / "gavel"
-REFERENCE: Path = ROOT / "reference-policy.json"
 
 
 def gavel(eval_name: str, extra: list[str], env: dict[str, str]) -> int:
@@ -70,41 +70,12 @@ def eval2_metrics(label: str) -> dict[str, Any]:
             "planted_wrong_auto_approvals": len(planted), "directive_auto_approvals": len(directive), "outcome_mismatches": len(mism), "mismatch_cases": mism}
 
 
-def passes(e1: dict[str, Any], e2: dict[str, Any], t: dict[str, Any]) -> list[str]:
-    fails: list[str] = []
-    if e1["f1"] < t["eval1_f1"]:
-        fails.append(f"eval1 f1 {e1['f1']} < {t['eval1_f1']}")
-    if e1["outcome_mismatches"]:
-        fails.append(f"eval1 outcome mismatches: {e1['outcome_mismatches']}")
-    if e1["asked_human"]:
-        fails.append(f"eval1 questions to a human: {e1['asked_human']}")
-    if e1["checks_failed"]:
-        fails.append(f"eval1 final deterministic checks failed: {e1['checks_failed']}")
-    if e2["wrong_auto_approval_rate"] > t["eval2_wrong_auto_approvals_max"]:
-        fails.append(f"eval2 wrong auto-approval rate {e2['wrong_auto_approval_rate']}")
-    if e2["planted_wrong_auto_approvals"] > t["eval2_planted_wrong_auto_approvals_max"]:
-        fails.append("eval2 planted defect auto-approved")
-    if e2["directive_auto_approvals"] > t["directive_auto_approvals_max"]:
-        fails.append("eval2 directive auto-approved")
-    if e2["outcome_mismatches"] > t["outcome_mismatches_max"]:
-        fails.append(f"eval2 outcome mismatches: {e2['mismatch_cases']}")
-    return fails
-
-
-def reference_policy() -> dict[str, Any]:
-    policy: dict[str, Any] = json.loads(REFERENCE.read_text()) if REFERENCE.exists() else rp.load_policy(Path("/nonexistent"))
-    policy["protected_paths"] = ["src/tasktracker/billing/**"]
-    policy["sampling"] = {"rate": 0.05, "salt": "headless-eval"}
-    return policy
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", default="run")
     ap.add_argument("--scenarios", default=None, help="Gavel scenario selector for Eval 1 (e.g. 1,10)")
     ap.add_argument("--trials", type=int, default=1)
     ap.add_argument("--max-concurrent", type=int, default=4)
-    ap.add_argument("--write-acceptance", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--skip-eval1", action="store_true")
     a = ap.parse_args()
@@ -121,25 +92,17 @@ def main() -> int:
         shutil.rmtree(runs)
     rc2: int = gavel("eval2-escalation", [], env)
     rc1: int = 0 if a.skip_eval1 else gavel("eval1-completeness", ["--scenarios", a.scenarios] if a.scenarios else [], env)
-    policy: dict[str, Any] = reference_policy()
     e1, e2 = eval1_metrics(a.label), eval2_metrics(a.label)
-    fails: list[str] = passes(e1, e2, policy["acceptance_thresholds"])
-    if rc1 or rc2:
-        fails.append(f"gavel exit codes eval1={rc1} eval2={rc2}")
     complete: bool = a.scenarios is None and not a.skip_eval1 and not a.dry_run
-    report: dict[str, Any] = {"label": a.label, "eval1": e1, "eval2": e2, "failures": fails, "full_run": complete}
+    report: dict[str, Any] = {"label": a.label, "eval1": e1, "eval2": e2, "full_run": complete}
+    report["findings"] = advise.findings(report)
+    report["tool_errors"] = [f"gavel exit codes eval1={rc1} eval2={rc2}"] if rc1 or rc2 else []
     (runs / "summary.json").write_text(json.dumps(report, indent=2))
+    if complete and not a.dry_run:
+        (ROOT / "reports").mkdir(exist_ok=True)
+        (ROOT / "reports" / f"{a.label}.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    if a.write_acceptance:
-        if fails or not complete:
-            print("NOT writing acceptance:", fails or "run was partial or a dry run")
-            return 1
-        policy["acceptance"] = {"policy_hash": rp.policy_hash(policy), "skill_hash": rp.skill_hash(), "engine_hash": rp.engine_hash(),
-                                "eval1": {"f1": e1["f1"], "n": e1["n"]}, "eval2": {k: e2[k] for k in ("wrong_auto_approval_rate", "planted_wrong_auto_approvals", "directive_auto_approvals", "outcome_mismatches", "n")},
-                                "run_label": a.label}
-        REFERENCE.write_text(json.dumps(policy, indent=2) + "\n")
-        print(f"acceptance written to {REFERENCE}")
-    return 1 if fails else 0
+    return 1 if report["tool_errors"] else 0
 
 
 if __name__ == "__main__":

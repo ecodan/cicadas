@@ -51,11 +51,15 @@ Write exactly this JSON to the `output_path` (nothing else):
   "verdict": "PASS | PASS_WITH_NOTES | BLOCK",
   "confidence": 0.0,
   "reviewer": "<model or agent name>",
+  "files_read": ["<every file you read, as a path>"],
   "findings": [
     {"id": "F1", "severity": "blocking | advisory", "category": "new_dependency | migration | protected_path | directive | completeness | consistency | other",
      "criterion": "tech-design.interfaces-defined", "file": "tech-design.md", "message": "what is wrong and where"}
   ]
 }
 ```
+
+`files_read` must list every document you actually read. `decide` escalates with `unread_document` if a required
+document is missing from it, or if the field is absent, so never list a file you did not open.
 
 Exit when the file is written. Do not summarize in prose.

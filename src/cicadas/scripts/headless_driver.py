@@ -307,18 +307,20 @@ def _decision_failures(run: rs.RunState) -> list[rubric.Failure]:
     return fails
 
 
-def escalate_run(run: rs.RunState, reasons: list[dict[str, str]], extra: str = "") -> None:
+def escalate_run(run: rs.RunState, reasons: list[dict[str, str]], extra: str = "", warnings: list[dict[str, str]] | None = None) -> None:
     """Move the run to needs_review, write escalation.md and freeze the specs by hash."""
     rs.transition(run, "escalate")
     run.data["escalated_once"] = True
     run.data["frozen_hash"] = rs.current_hash(run)
     lines: list[str] = ["# Escalation", "", f"Run `{run.data['run_id']}` for `{run.name}` needs a decision.", "", f"Spec-set hash under review: `{run.data['frozen_hash']}`", "", "## Reasons", ""]
     lines += [f"- `{r['code']}`: {r['detail']}" for r in reasons]
+    if warnings:
+        lines += ["", "## Warnings (did not cause the escalation)", ""] + [f"- `{w['code']}`: {w['detail']}" for w in warnings]
     if extra:
         lines += ["", extra]
     lines += ["", "## Next", "", f"Approve with `headless approve {run.name}` or write feedback to `feedback/round-N/*.md` and run `headless resume {run.name}`.", ""]
     (run.folder / "escalation.md").write_text("\n".join(lines))
-    run.data["decision"] = {"value": "escalate", "reasons": reasons, "at": rs.now()}
+    run.data["decision"] = {"value": "escalate", "reasons": reasons, "warnings": warnings or [], "at": rs.now()}
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -431,12 +433,13 @@ def cmd_scope(args: argparse.Namespace) -> int:
 def cmd_verify(args: argparse.Namespace) -> int:
     run: rs.RunState = rs.load(args.name)
     phase: str = run.phase
+    extra: dict[str, Any] = {"reasons": rs.decision_reasons(run.data), "warnings": rs.decision_warnings(run.data)}
     if phase == "needs_review":
-        return report(args, {"ok": False, "outcome": "needs_review", "failures": []}, EXIT_NEEDS_REVIEW, "[REVIEW] needs review")
+        return report(args, {**extra, "ok": False, "outcome": "needs_review", "failures": []}, EXIT_NEEDS_REVIEW, "[REVIEW] needs review")
     if phase == "blocked":
-        return report(args, {"ok": False, "outcome": "blocked", "failures": []}, EXIT_BLOCKED, "[BLOCKED] blocked on answers")
+        return report(args, {**extra, "ok": False, "outcome": "blocked", "failures": []}, EXIT_BLOCKED, "[BLOCKED] blocked on answers")
     if phase == "failed":
-        return report(args, {"ok": False, "outcome": "failed", "failures": [str(run.data.get("failure"))]}, EXIT_FAILED, "[ERR]  run failed")
+        return report(args, {**extra, "ok": False, "outcome": "failed", "failures": [str(run.data.get("failure"))]}, EXIT_FAILED, "[ERR]  run failed")
     if phase != "kicked_off":
         raise HeadlessError("run_incomplete", f"run is in phase {phase}; it has not finished", f"cicadas headless next {args.name}")
     failures: list[dict[str, str]] = []
@@ -445,6 +448,6 @@ def cmd_verify(args: argparse.Namespace) -> int:
         failures.append({"rule": check.code, "message": check.message})
     failures += _failures_json(_all_docs_failures(run) + _decision_failures(run))
     if failures:
-        return report(args, {"ok": False, "outcome": "failed_verification", "failures": failures}, EXIT_FAILED, "[ERR]  verification failed: " + failures[0]["message"])
+        return report(args, {**extra, "ok": False, "outcome": "failed_verification", "failures": failures}, EXIT_FAILED, "[ERR]  verification failed: " + failures[0]["message"])
     run.data["outcome"] = "approved"
-    return report(args, {"ok": True, "outcome": "approved", "failures": []}, EXIT_OK, "[OK]   approved and kicked off")
+    return report(args, {**extra, "ok": True, "outcome": "approved", "failures": []}, EXIT_OK, "[OK]   approved and kicked off")

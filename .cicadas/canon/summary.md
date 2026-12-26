@@ -48,7 +48,7 @@ tests/test_templates.py: regression checks for the front matter contract and com
 
 ## Headless mode
 
-`cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide` (escalate_all by default; enforce only with eval-earned acceptance bound to policy/skill/engine hashes), fail-closed kickoff approval gate. Exit codes 0/1/3/10/20. Evals in `evals/headless/`; runbook in `src/cicadas/headless/HEADLESS.md`.
+`cicadas headless` runs Emergence with no human: CLI-owned `run.json` state machine, per-document rubrics, independent reviewer verdict, policy `decide`, fail-closed kickoff approval gate. The shipped default policy is `enforce` (`src/cicadas/headless/default-policy.json`, schema 2): hard triggers always escalate (protected path, migration, runtime dependency, suspected directive, module overlap, reviewer block, unresolved findings, stale or missing verdict, unread document, 5% sampling); soft signals (assumptions, confidence, build dependencies, partitions, tasks) warn and escalate only past an extreme limit. Tune it with `cicadas headless policy show|init|set`; a schema 1 policy file keeps the old `escalate_all` behavior. No acceptance record or hash check runs at runtime. Exit codes 0/1/3/10/20. Advisory maintainer evals in `evals/headless/` (any harness or model); runbook in `src/cicadas/headless/HEADLESS.md`.
 
 ## Global install
 
