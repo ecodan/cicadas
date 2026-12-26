@@ -2,11 +2,27 @@
   "approval": null,
   "build_type": "initiative",
   "commit": true,
-  "decision": null,
-  "escalated_once": false,
+  "decision": {
+    "at": "2026-12-26T21:36:35Z",
+    "reasons": [
+      {
+        "code": "reviewer_block",
+        "detail": "reviewer verdict is BLOCK or has blocking findings",
+        "kind": "hard"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "confidence 0.35 is below the extreme floor 0.5 for initiative",
+        "kind": "hard"
+      }
+    ],
+    "value": "escalate",
+    "warnings": []
+  },
+  "escalated_once": true,
   "failure": null,
   "feedback_rounds": [],
-  "frozen_hash": null,
+  "frozen_hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
   "history": [
     {
       "at": "2026-12-26T21:33:00Z",
@@ -17,6 +33,11 @@
       "at": "2026-12-26T21:34:27Z",
       "event": "plan_done",
       "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T21:36:35Z",
+      "event": "escalate",
+      "phase": "needs_review"
     }
   ],
   "initiative_profile": "technical",
@@ -28,7 +49,7 @@
   "max_check_attempts": 3,
   "name": "tuning-skill",
   "outcome": null,
-  "phase": "drafted",
+  "phase": "needs_review",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -38,7 +59,11 @@
     "draft:tasks.md",
     "consistency"
   ],
-  "review": null,
+  "review": {
+    "confidence": 0.35,
+    "hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
+    "verdict": "BLOCK"
+  },
   "run_id": "2026-12-26T21:33:00Z-1fab",
   "schema_version": 1,
   "source": {
