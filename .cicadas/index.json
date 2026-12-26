@@ -339,6 +339,13 @@
       "summary": "Headless default policy: ship an enforce default (hard triggers always escalate, soft signals warn), remove runtime acceptance and hashes, add policy show/init/set, make evals advisory and harness/model-neutral.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T05:31:29.357178+00:00",
+      "branch": "tweak/final-pr-only-default",
+      "summary": "create-lifecycle defaults to one PR at the initiative merge; --pr-features opts into a PR per feature.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

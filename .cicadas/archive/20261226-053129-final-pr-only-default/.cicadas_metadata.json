@@ -1,0 +1,24 @@
+{
+  "name": "final-pr-only-default",
+  "type": "initiative",
+  "registry_entry": {
+    "intent": "Default to one final PR instead of a PR per partition",
+    "owner": "unknown",
+    "signals": [],
+    "created_at": "2026-12-26T05:23:33.332128+00:00"
+  },
+  "timestamp": "20261226-053129",
+  "associated_branches": {
+    "tweak/final-pr-only-default": {
+      "intent": "Default to one final PR",
+      "modules": [
+        "src/cicadas/emergence",
+        "src/cicadas/templates",
+        "src/cicadas/scripts/create_lifecycle.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T05:23:44.514947+00:00",
+      "initiative": "final-pr-only-default"
+    }
+  }
+}
