@@ -6,3 +6,5 @@
 {"timestamp":"2026-12-26T19:09:54.837958+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:operator-experience.md","phase":"drafting"}}
 {"timestamp":"2026-12-26T19:09:55.154913+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:operator-experience.md","ok":true}}
 {"timestamp":"2026-12-26T19:09:55.163572+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:tech-design.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T19:10:54.837557+00:00","type":"headless.checked","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:tech-design.md","ok":true}}
+{"timestamp":"2026-12-26T19:10:54.845927+00:00","type":"headless.step","initiative":"spec-amendments","branch":"initiative/spec-amendments","data":{"step":"draft:approach.md","phase":"drafting"}}
