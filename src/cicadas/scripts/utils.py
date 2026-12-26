@@ -102,10 +102,11 @@ def shorten_home(value: Any) -> Any:
 def _expand_worktree_paths(value: Any) -> Any:
     """Undo `shorten_home` for `worktree_path`, the one saved path that scripts open."""
     if isinstance(value, dict):
-        return {
-            key: os.path.expanduser(item) if key == "worktree_path" and isinstance(item, str) and item.startswith("~/") else _expand_worktree_paths(item)
-            for key, item in value.items()
-        }
+        out: dict = {key: _expand_worktree_paths(item) for key, item in value.items()}
+        saved: Any = out.get("worktree_path")
+        if isinstance(saved, str) and saved.startswith("~/"):
+            out["worktree_path"] = os.path.expanduser(saved)
+        return out
     if isinstance(value, list):
         return [_expand_worktree_paths(item) for item in value]
     return value
