@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Fixed: a merged build's report no longer asks for a merge decision.** It lists what was merged without, or with, under "Still open after the merge".
+
 **Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: a verdict and what you have to do, what was built, a map of branches and worktrees, and whether the tests, coverage and reviews can be trusted. Completion steps in `SKILL.md` run it and link to it instead of writing a long summary.
 - New: `cicadas record tests|qa|review|skip|pr`. Test runs are executed by Cicadas and saved with the commit they ran on; reviews record who reviewed (self or separate) and the model, as the agent reports it. A ticked task without a saved result shows `not recorded`, never passed.
 - Coverage (Cobertura XML or LCOV) is shown for all code and for the lines the branch added. Test counts come from JUnit XML.

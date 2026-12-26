@@ -279,15 +279,19 @@ def build_map(build: Build, root: Path) -> tuple[Branch, list[Branch]]:
 # ── To do and verdict ────────────────────────────────────────────────────────
 
 
-def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], branches: list[Branch]) -> list[str]:
+def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], branches: list[Branch], merged: bool) -> list[str]:
+    """What is left for the reader. After a merge, nothing asks for a decision about merging."""
     items: list[str] = []
     for row in rows:
         if row.status == FAILED:
-            items.append(f"Fix or accept what failed: {row.label} ({row.headline}).")
+            lead: str = "Merged with a failure to fix" if merged else "Fix or accept what failed"
+            items.append(f"{lead}: {row.label} ({row.headline}).")
         elif row.status == STALE:
-            items.append(f"Run this again, the code changed since: {row.label}.")
+            lead = "Merged with an out-of-date result" if merged else "Run this again, the code changed since"
+            items.append(f"{lead}: {row.label}.")
         elif row.status == NOTES:
-            items.append(f"Read the notes and decide whether to accept them: {row.label}.")
+            lead = "Merged with review notes to read" if merged else "Read the notes and decide whether to accept them"
+            items.append(f"{lead}: {row.label}.")
     manual: Result | None = next((g for g in gates if g.id == "manual"), None)
     if manual and manual.state == OPEN:
         unticked: list[str] = [clean(e.text.partition(': ')[2]) for e in manual.evidence if e.state == OPEN and e.line is not None]
@@ -296,7 +300,8 @@ def _todo(build: Build, gates: list[Result], other: list, rows: list[Check], bra
     items += [f"{r.name} is malformed and was not fully read: {r.note}" for r in build.records if r.status == "malformed"]
     missing: list[str] = [row.label for row in rows if row.status in (UNRECORDED, NOT_RUN)]
     if missing:
-        items.append(f"Decide whether to merge without these: {', '.join(missing)}.")
+        lead = "Merged without these checks" if merged else "Decide whether to merge without these"
+        items.append(f"{lead}: {', '.join(missing)}.")
     stray: list[str] = [b.name for b in branches if b.warn]
     if stray:
         items.append(f"Remove the leftover worktrees of merged branches: {', '.join(stray)}.")
@@ -319,7 +324,6 @@ def make_view(build: Build, gates: list[Result], other: list, root: Path) -> Vie
     view = View(description=description(build), flow=user_flow(build))
     view.checks = checks(build, root, records, gates)
     view.base, view.branches = build_map(build, root)
-    view.todo = _todo(build, gates, other, view.checks, view.branches)
 
     final: Result | None = next((g for g in gates if g.id == "final-pr"), None)
     links: list[str] = [e.url for e in (final.evidence if final else ()) if e.url]
@@ -332,6 +336,7 @@ def make_view(build: Build, gates: list[Result], other: list, root: Path) -> Vie
     view.pr_url = links[0] if links else None
 
     merged: bool = bool(final and final.state == DONE)
+    view.todo = _todo(build, gates, other, view.checks, view.branches, merged)
     view.ready = not view.todo
     view.verdict = "merged" if merged else "ready to merge" if view.ready else "not ready to merge"
     if not merged and view.ready:

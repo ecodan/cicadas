@@ -167,6 +167,7 @@ def _row(check: Check) -> str:
 def render(build: Build, gates: list[Result], output: Path, view: View) -> str:
     """The page as HTML. Every value taken from a file or git is escaped here."""
     flow: str = "".join(f"<li>{esc(step)}</li>" for step in view.flow)
+    heading: str = "Still open after the merge" if view.verdict == "merged" else "What you need to do"
     links: list[str] = [f'<a href="{esc(view.pr_url)}">Pull request</a>'] if view.pr_url else ["Pull request: not recorded"]
     links += [
         f'<a href="{esc(_href(build.folder / name, output))}">{esc(label)}</a>' for name, label in DOCUMENTS if (build.folder / name).is_file()
@@ -182,10 +183,10 @@ def render(build: Build, gates: list[Result], output: Path, view: View) -> str:
 <style>{STYLE}</style>
 </head>
 <body>
-<section class="verdict{" ok" if view.ready or view.verdict == "merged" else ""}">
+<section class="verdict{" ok" if view.ready else ""}">
 <h1>{esc(build.name)}: {esc(view.verdict)}</h1>
 <p class="dim">{esc(KINDS[build.kind])}</p>
-{f"<h2>What you need to do</h2>{_todo_list(view.todo)}" if view.todo else "<p>Nothing is left for you to do.</p>"}
+{f"<h2>{heading}</h2>{_todo_list(view.todo)}" if view.todo else "<p>Nothing is left for you to do.</p>"}
 </section>
 <section>
 <h2>What was built</h2>
