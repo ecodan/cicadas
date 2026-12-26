@@ -86,7 +86,10 @@ tune.py trial plan --work DIR --scenarios ID,ID [--runs 3]
 tune.py trial run  --work DIR --scenarios ID,ID [--runs 3] --confirm-runs N
 tune.py submit --facts FILE --findings FILE --report FILE
 ```
+<!-- amended: A1 -->
 Exit 0 ok, 1 refused or failed. The Cicadas checkout is the one holding `tune.py`; its main checkout comes from git's common directory, and the punch list is `.cicadas/punchlist.md` there. Transcripts are JSON lines; any object with a `usage` object holding input and output (or prompt and completion) token counts is counted, once per message id.
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
 
 ## Implementation Patterns & Conventions
 
@@ -100,7 +103,11 @@ Type hints, imports at the top, `[OK]`/`[ERR]` lines, `unittest` on real tempora
 - **Identifiers** (snake, camel, dotted) and relative paths must exist in Cicadas's own text or checkout. Absolute paths, emails, inline code and fences are always refused.
 - **Copied text:** eight consecutive words from the corpus for the level (1: records; 2: plus commit messages and pull request comments; 3: plus transcripts), unless also in Cicadas's own text.
 - **Stale or edited facts:** only the project paths, transcripts folder and level are taken from facts; `submit` re-reads everything else. A missing folder, or a record it cannot read, refuses the file.
+<!-- amended: A2 -->
 - `check-query` applies the same name, path and email refusals. It cannot control the search tool, so the runbook requires it first. Git identity and remotes are read only to refuse them.
+<!-- /amended: A2 -->
+> Amended: see [A2](#a2)
+
 - Other names of people or companies cannot be detected; the runbook says so, and the maintainer reads before promoting.
 
 Arms use the eval harness's settings, which exclude user-level skills for the default agent; the runbook says to do the same with an override command. The inbox folder writes its own `.gitignore` of `*`.
@@ -111,3 +118,29 @@ Records are read once; transcripts are streamed line by line.
 ## Implementation Sequence
 
 `collect`, `inbox`, `trial`, then the runbook.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Count cache tokens
+- Date and stage: 2026-12-26, on feat/tuner at 928680d
+- Now: Exit 0 ok, 1 refused or failed. The Cicadas checkout is the one holding `tune.py`; its main checkout comes from git's common directory, and the punch list is `.cicadas/punchlist.md` there. Transcripts are JSON lines; any object with a `usage` object holding input and output (or prompt and completion) token counts is counted, once per message id. Cache read and cache creation counts are summed too, and reported separately.
+- Why: Without cache counts the level 3 totals would be far too low (review finding T1).
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: none
+
+<a id="a2"></a>
+### A2
+- Changes: Check identifiers in queries
+- Date and stage: 2026-12-26, on feat/tuner at 928680d
+- Now: - `check-query` applies the same name, path, email, identifier and inline code refusals. It cannot control the search tool, so the runbook requires it first. Git identity and remotes are read only to refuse them.
+- Why: A project identifier could reach a search engine before submit caught it (review finding T2).
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: none
+<!-- amendments:end -->
