@@ -32,6 +32,8 @@ _OPEN_RE: re.Pattern[str] = re.compile(rf"<!-- amended: {_NUMBERS} -->")
 _CLOSE_RE: re.Pattern[str] = re.compile(rf"<!-- /amended: {_NUMBERS} -->")
 _MARKER_RE: re.Pattern[str] = re.compile(r"<!--\s*/?amend(?:ed|ments):")
 _FENCE_RE: re.Pattern[str] = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+_ITEM_FENCE_RE: re.Pattern[str] = re.compile(r"(\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)+)(`{3,}|~{3,})(.*)")  # opened on the line of a list item
+_CLOSING_RE: re.Pattern[str] = re.compile(r"( *)(`{3,}|~{3,})")
 _ANCHOR_RE: re.Pattern[str] = re.compile(r'<a id="a(\d+)"></a>')
 _LABEL_RE: re.Pattern[str] = re.compile(rf"- ({'|'.join(LABELS)}): ?(.*)")
 _STAMP_RE: re.Pattern[str] = re.compile(r"^\d{8}-?\d{6}-")
@@ -174,18 +176,23 @@ def read(text: str) -> Document:
                 line.kind = "front"
             index = close + 1
 
-    fence: tuple[int, str] | None = None
+    fence: tuple[int, str, int] | None = None  # first line, its marks, and how far its list item indents
     opened: tuple[_Line, tuple[int, ...]] | None = None
     while index < len(lines):
         line = lines[index]
         text_: str = line.text.rstrip()
+        if fence and text_ and len(text_) - len(text_.lstrip()) < fence[2]:
+            fence = None  # the list item ended, and its fence with it
         mark: re.Match[str] | None = _FENCE_RE.fullmatch(text_)
+        item: re.Match[str] | None = _ITEM_FENCE_RE.fullmatch(text_)
+        marks, info = (mark.group(1), mark.group(2)) if mark else (item.group(2), item.group(3)) if item else ("", "")
         if fence:
             line.fence = fence[0]
-            if mark and mark.group(1).startswith(fence[1]) and not mark.group(2).strip():
+            closing: re.Match[str] | None = _CLOSING_RE.fullmatch(text_)
+            if closing and closing.group(2).startswith(fence[1]) and len(closing.group(1)) <= fence[2] + 3:
                 fence = None
-        elif mark and not (mark.group(1)[0] == "`" and "`" in mark.group(2)):
-            fence = (line.number, mark.group(1))
+        elif marks and not (marks[0] == "`" and "`" in info):
+            fence = (line.number, marks, len(item.group(1)) if item else 0)
             line.fence = line.number
         elif text_ == START:
             end: int | None = next((i for i in range(index + 1, len(lines)) if lines[i].text.rstrip() == END), None)
@@ -258,6 +265,11 @@ def structure_problems(doc: Document) -> list[tuple[int | None, str]]:
         elif entry.number not in tagged and _root_effect(entry.number, by_number) != "adds":
             found.append((None, f"the tags for A{entry.number} are missing"))
     return found
+
+
+def _wording(doc: Document) -> list[str]:
+    """The approved text, without marks, front matter, blank lines and trailing spaces."""
+    return [line.text.rstrip() for line in doc.lines if line.kind == "text" and line.text.strip()]
 
 
 # ── Writing ──────────────────────────────────────────────────────────────────
@@ -450,7 +462,11 @@ def add(text: str, change: Change) -> tuple[str, str]:
         while out and not out[-1].strip():
             out.pop()
         out += ["", START, HEADING, "", *entry, END]
-    return "\n".join(out) + "\n", f"A{number}"
+    result: str = "\n".join(out) + "\n"
+    after: Document = read(result)
+    if structure_problems(after) or _wording(after) != _wording(doc) or number not in [a.number for a in after.amendments]:
+        raise AmendError("an amendment written here could not be read back, for example because a code fence is never closed; nothing was changed")
+    return result, f"A{number}"
 
 
 # ── Saved originals ──────────────────────────────────────────────────────────
@@ -493,29 +509,42 @@ def _git(root: Path, *args: str) -> str | None:
 
 
 @dataclass
+class _Seen:
+    """Entries with the same text. Two blocks may be amended in the same words, so there can be several."""
+
+    number: int
+    count: int = 0
+    replaces: set[object] = field(default_factory=set)  # the entry each one replaces, or None
+    originals: set[object] = field(default_factory=set)  # the wording each one's tags enclose
+
+
+def _group(doc: Document) -> dict[tuple[str, ...], _Seen]:
+    """The entries of one version. Numbers are not kept, because a merge may change them; an ambiguous number says nothing."""
+    numbers: list[int] = [a.number for a in doc.amendments]
+    tagged: list[int] = [n for group in doc.tags for n in group]
+    out: dict[tuple[str, ...], _Seen] = {}
+    for entry in doc.amendments:
+        seen: _Seen = out.setdefault(entry.identity, _Seen(entry.number))
+        seen.count += 1
+        if entry.fields.get("Replaces") == "none":
+            seen.replaces.add(None)
+        elif entry.replaces is not None and numbers.count(entry.replaces) == 1:
+            seen.replaces.add(next(a.identity for a in doc.amendments if a.number == entry.replaces))
+        if numbers.count(entry.number) == 1 and tagged.count(entry.number) == 1 and entry.number in doc.originals:
+            seen.originals.add(tuple(line.rstrip() for line in doc.originals[entry.number].split("\n") if line.strip()))
+    return out
+
+
+@dataclass
 class _History:
     copies: dict[str, str] = field(default_factory=dict)  # document → its first committed copy
-    entries: dict[str, dict[tuple[str, ...], int]] = field(default_factory=dict)  # document → every committed entry
-    context: dict[str, dict[tuple[str, ...], dict[str, object]]] = field(default_factory=dict)  # document → what each entry was attached to
+    entries: dict[str, dict[tuple[str, ...], _Seen]] = field(default_factory=dict)  # document → every committed entry
     restarted: str | None = None  # commit of a kickoff that replaced an earlier one
 
 
 def _archived(root: Path, commit: str, name: str) -> set[str]:
     listed: str = _git(root, "ls-tree", "--name-only", commit, "./.cicadas/archive/") or ""
     return {folder for path in listed.splitlines() if _STAMP_RE.sub("", folder := path.rstrip("/").rsplit("/", 1)[-1]) == name}
-
-
-def _context(doc: Document, entry: Amendment) -> dict[str, object]:
-    """What an entry is attached to, without numbers, because a merge may change those. An ambiguous number says nothing."""
-    numbers: list[int] = [a.number for a in doc.amendments]
-    out: dict[str, object] = {}
-    if entry.fields.get("Replaces") == "none":
-        out["replaces"] = None
-    elif entry.replaces is not None and numbers.count(entry.replaces) == 1:
-        out["replaces"] = next(a.identity for a in doc.amendments if a.number == entry.replaces)
-    if numbers.count(entry.number) == 1 and [n for group in doc.tags for n in group].count(entry.number) == 1 and entry.number in doc.originals:
-        out["original"] = tuple(line.rstrip() for line in doc.originals[entry.number].split("\n") if line.strip())
-    return out
 
 
 def _history(root: Path, name: str) -> _History | None:
@@ -549,12 +578,11 @@ def _history(root: Path, name: str) -> _History | None:
             if path.startswith(f"{ORIGINALS}/"):
                 found.copies.setdefault(path.removeprefix(f"{ORIGINALS}/"), _git(root, "cat-file", "blob", blob) or "")
             elif path in AMENDABLE:
-                doc: Document = read(_git(root, "cat-file", "blob", blob) or "")
-                for entry in doc.amendments:
-                    found.entries.setdefault(path, {}).setdefault(entry.identity, entry.number)
-                    context: dict[str, object] = found.context.setdefault(path, {}).setdefault(entry.identity, {})
-                    for key, value in _context(doc, entry).items():
-                        context.setdefault(key, value)
+                for identity, version in _group(read(_git(root, "cat-file", "blob", blob) or "")).items():
+                    seen: _Seen = found.entries.setdefault(path, {}).setdefault(identity, _Seen(version.number))
+                    seen.count = max(seen.count, version.count)
+                    seen.replaces |= version.replaces
+                    seen.originals |= version.originals
     return found
 
 
@@ -623,18 +651,16 @@ def problems(folder: Path, root: Path) -> tuple[list[Problem], list[str]]:
             continue
         current: str = _text(folder / name)
         failures += compare(name, original, current)
-        doc: Document = read(current)
-        present: dict[tuple[str, ...], tuple[int, dict[str, object]]] = {e.identity: (e.number, _context(doc, e)) for e in doc.amendments}
-        for identity, number in (history.entries.get(name, {}) if history else {}).items():
-            if identity not in present:
-                failures.append(Problem(name, f"amendment A{number} was changed or removed after it was committed"))
+        present: dict[tuple[str, ...], _Seen] = _group(read(current))
+        for identity, before in (history.entries.get(name, {}) if history else {}).items():
+            now: _Seen | None = present.get(identity)
+            if now is None or now.count < before.count:
+                failures.append(Problem(name, f"amendment A{before.number} was changed or removed after it was committed"))
                 continue
-            now, attached = present[identity]
-            before: dict[str, object] = history.context[name][identity] if history else {}
-            if "replaces" in before and "replaces" in attached and before["replaces"] != attached["replaces"]:
-                failures.append(Problem(name, f"the Replaces line of A{now} was changed after it was committed"))
-            if "original" in before and "original" in attached and before["original"] != attached["original"]:
-                failures.append(Problem(name, f"the tags of A{now} were moved to other wording after it was committed"))
+            if now.replaces and not before.replaces <= now.replaces:
+                failures.append(Problem(name, f"the Replaces line of A{now.number} was changed after it was committed"))
+            if now.originals and not before.originals <= now.originals:
+                failures.append(Problem(name, f"the tags of A{now.number} were moved to other wording after it was committed"))
     late: list[str] = [n for n in (*FROZEN, *AMENDABLE) if (folder / n).is_file() and n not in copies and n not in committed]
     remarks += [f"{name} was added after kickoff, so it has no saved original" for name in late]
     return failures, remarks

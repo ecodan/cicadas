@@ -99,6 +99,9 @@ class TestAdd(unittest.TestCase):
         cases: dict[str, tuple[str, str, str]] = {
             "indented code": ("Text.\n\n    x = 1\n\n    y = 2\n\nEnd.\n", "    y = 2", "    x = 1\n\n    y = 2"),
             "table without outer pipes": ("Text.\n\nName | Value\n--- | ---\na | 1\nb | 2\n", "a | 1", "Name | Value\n--- | ---\na | 1\nb | 2"),
+            "fence opened by a list item": ("- ```sh\n  one\n\n  two\n  ```\n- next\n\nEnd.\n", "  two", "- ```sh\n  one\n\n  two\n  ```"),
+            "text after such a fence": ("10. ```\n    one\n    ```\n\nEnd.\n", "End.", "End."),
+            "item that ends its open fence": ("- ```\n  one\n\nEnd.\n", "End.", "End."),
             "heading after such a table": ("a | b\n- | -\n1 | 2\n# Next\n", "1 | 2", "a | b\n- | -\n1 | 2"),
             "fence in a quote": ("> ```\n> x = 1\n> y = 2\n> ```\n\nEnd.\n", "> y = 2", "> ```\n> x = 1\n> y = 2\n> ```"),
             "fence deep in a list": (
@@ -110,6 +113,10 @@ class TestAdd(unittest.TestCase):
         for name, (doc, text, original) in cases.items():
             with self.subTest(name):
                 self.assertEqual(self.wrapped(add(doc, change(text=text))[0]), original)
+
+    def test_refuses_what_it_could_not_read_back(self) -> None:
+        with self.assertRaisesRegex(AmendError, "could not be read back"):
+            add("Text.\n\n```\nnever closed\n", change(text="Text."))
 
     def test_marks_are_written_as_documented(self) -> None:
         text, _ = add(DOC, change(section="FR-4 Export"))
@@ -400,6 +407,16 @@ class TestBuild(CicadasTest):
         self.assertIn("the tags of A3 were moved", self.failures())
         path.write_text(good)
         self.assertEqual(self.failures(), "")
+
+    def test_two_blocks_amended_in_the_same_words(self) -> None:
+        self.amend(text="- one", title="Same")
+        self.amend(text="Import works.", title="Same")
+        self.commit("amend")
+        self.assertEqual(self.failures(), "")
+        path: Path = self.folder / "prd.md"
+        text: str = path.read_text()
+        path.write_text(text[: text.index('\n<a id="a2">')] + "\n<!-- amendments:end -->\n")
+        self.assertIn("amendment A1 was changed or removed", self.failures())
 
     def test_renumbering_a_replacement_after_a_merge_is_fine(self) -> None:
         path: Path = self.folder / "prd.md"
