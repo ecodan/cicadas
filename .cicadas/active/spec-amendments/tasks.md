@@ -55,8 +55,8 @@ next_section: "## Partition: feat/amend-command"
 
 ## Initiative Boundary
 
-- [ ] Security review of the whole change. Done when it is recorded. (FR-3) <!-- id: 90 -->
-- [ ] Verify requirement alignment with the new final check. Done when it is recorded and `report --changes` shows it. (FR-4, FR-8) <!-- id: 91 -->
-- [ ] QA testing: a scripted run from kickoff through amend, silent edit, check, report and `open-pr`. Done when it is recorded. (FR-1, FR-6) <!-- id: 92 -->
-- [ ] Update canon and archive on the initiative branch before opening the PR. (FR-9) <!-- id: 99 -->
+- [x] Security review of the whole change. Done when it is recorded. (FR-3) <!-- id: 90 -->
+- [x] Verify requirement alignment with the new final check. Done when it is recorded and `report --changes` shows it. (FR-4, FR-8) <!-- id: 91 -->
+- [x] QA testing: a scripted run from kickoff through amend, silent edit, check, report and `open-pr`. Done when it is recorded. (FR-1, FR-6) <!-- id: 92 -->
+- [x] Update canon and archive on the initiative branch before opening the PR. (FR-9) <!-- id: 99 -->
 - [ ] Open PR: initiative/spec-amendments → master and await merge approval before continuing. (FR-6) <!-- id: 100 -->

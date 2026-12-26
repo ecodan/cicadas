@@ -10,7 +10,7 @@ Cicadas is a sustainable **spec-driven development (SDD)** methodology and tools
 
 Standard development processes often lead to "documentation rot" or "unplanned work" where code and specifications diverge. Cicadas fixes this by:
 1.  **Enforcing Upfront Planning**: No code is written without a reviewed task list.
-2.  **Maintaining Synchronization**: "Reflect" operations keep active specs in sync with architectural reality during development.
+2.  **Checking Against the Request**: Specs travel one way. They steer unbuilt work and are never rewritten to match finished code; a change is recorded as an amendment, and the finished work is checked against the original request.
 3.  **Reverse-Engineering Memory**: Permanent documentation (Canon) is synthesized from the code at the end of an initiative, rather than maintained manually.
 
 ---
@@ -43,6 +43,7 @@ Standard development processes often lead to "documentation rot" or "unplanned w
 | **Installer** | One-command installation with Python 3.11+ check, GitHub archive distribution, agent integration setup (`claude-code`, `cursor`, `antigravity`, `rovodev`), and `--update` workflow. | Shipped |
 | **Multi-harness skill install** | `cicadas install-skill` installs the skill into any coding agent that reads Agent Skills folders: six vendor-confirmed harnesses (Claude Code, Codex, Gemini CLI, OpenCode, Antigravity, shared `.agents/skills`) plus experimental ones named explicitly (Cursor, Rovo Dev, Windsurf, Goose, Cline, Roo Code, Kiro, Junie, Copilot, Amp). Supports project scope, `--detect`, `--doctor [--strict]` and `--uninstall --legacy`. | Shipped |
 | **Code Review** | Optional agent operation for spec-anchored evaluation of code diffs. Covers task completeness, architectural conformance, security (OWASP), correctness bugs, and code quality. Produces an ephemeral advisory report with tiered findings and a merge verdict. Supports feature, fix, and tweak branches. | Shipped |
+| **Amendments and Final Check** | Kickoff saves the approved specs. `cicadas amend` records a change beside the original wording. Before the PR a reviewer, ideally a different model with a fresh context, compares the code with the original request. `open-pr` refuses a silent edit or an unmet requirement. No step needs a human. | Shipped |
 | **Clarify Intake** | At Clarify start, the Builder can choose Q&A (interactive), Doc (`drafts/{initiative}/requirements.md`), or Loom (`drafts/{initiative}/loom.md`); the agent fills the PRD from the doc or transcript. | Shipped |
 | **Compact Context Contract** | Core initiative specs now include machine-readable front matter (`summary`, `modules`, `depends_on`, `index`) so agents can reload approved context from the spec files themselves instead of re-reading full drafting threads. | Shipped |
 | **Context Reset Workflow** | Cicadas now documents Branch Reset, Phase Reset, and Partition Reset rules that re-anchor agents on `canon/summary.md`, spec front matter, and indexed sections first. Hosts may clear or compact context opportunistically, but file-backed state remains authoritative. | Shipped |
@@ -69,7 +70,7 @@ Agents can run Emergence with no human actors via `cicadas headless`, for tweaks
 
 ## Success Criteria
 
-- **Spec Freshness**: Active specs match the codebase 100% at the time of merge.
+- **Nothing Moves Silently**: Every difference between the original request and what was built is listed in the report and the pull request, with its reason and approver, or as unrecorded.
 - **Reduced Friction**: Bug fixes and tweaks move from draft to merge in < 50% of the time required for a standard initiative.
 - **Zero-Friction Install**: `curl -fsSL https://raw.githubusercontent.com/ecodan/cicadas/master/install.sh | bash` works in any fresh git repository in under 60 seconds.
 

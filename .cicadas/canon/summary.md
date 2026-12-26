@@ -12,7 +12,7 @@ Cicadas is a spec-driven development orchestrator for human-AI teams that treats
 - Filesystem state machine: all state lives in `.cicadas/` (registry.json, active/, archive/, canon/); no database or server.
 - Logic/state separation: the Skill (`src/cicadas/`) is portable and installable; the state (`.cicadas/`) stays in the project.
 - Scripts are pure Python stdlib — no required external dependencies at runtime; only `git` and Python 3.11+ required. Optional `tracing` extras group (`opentelemetry-api/sdk/exporter-otlp-proto-http`) adds opt-in OTel distributed tracing (off by default; null-object fallback when absent or disabled).
-- Agent operations (Reflect, Code Review, Synthesis) are LLM tasks defined in `emergence/` markdown prompts, not scripts. Clarify supports intake via Q&A, doc, or Loom.
+- Agent operations (Reflect, Code Review, Final Check, Synthesis) are LLM tasks defined in `emergence/` markdown prompts, not scripts. Clarify supports intake via Q&A, doc, or Loom.
 - Context injection: `branch.py` writes `context.md` at branch creation time (canon summary + scoped module snapshots + specs); gitignored.
 - Hint subsystem: `utils.py` provides `hints_enabled(args, config)` (priority: `--no-hints` flag → `config['hints'] == False` → not TTY → True) and `print_hint(lines, args, config)` (66-char cyan box). Every lifecycle script (kickoff, branch, archive, update_index, open_pr, init) prints a next-step hint after its main output. `status.py` infers and prints a hint from registry state. Hints auto-suppress in non-TTY environments (CI/pipes).
 - Compact context contract: core initiative specs now carry machine-readable front matter (`summary`, `modules`, `depends_on`, `index`) so agents can reload approved context from the specs themselves.
@@ -21,7 +21,7 @@ Cicadas is a spec-driven development orchestrator for human-AI teams that treats
 ## Modules
 
 scripts/init.py: bootstrap `.cicadas/` directory structure (idempotent); on first run prompts "Would you like to run the Cicadas tutorial now? [Y/n]"; supports --tutorial (auto-run) and --no-tutorial (skip prompt) flags
-scripts/kickoff.py: promote drafts → active, register initiative, create initiative branch
+scripts/kickoff.py: save approved specs in `original/`, promote drafts → active, register initiative, create initiative branch
 scripts/branch.py: create and register feature/fix/tweak branches; write context.md bundle
 scripts/status.py: report active initiatives/branches; Merged/Next when lifecycle.json present; _infer_next_step() emits next-step hint based on registry state (no .cicadas → init; no initiatives → start; no branches → implement; no lifecycle → complete partition)
 scripts/check.py: detect module overlap conflicts across active branches
@@ -29,6 +29,8 @@ scripts/create_lifecycle.py: create lifecycle.json with PR boundaries and step l
 scripts/open_pr.py: open PR (Bitbucket link, else gh, else glab, else manual steps); optional --title/--body-file; exits 1 if the host CLI fails; blocks on BLOCK verdict
 scripts/report.py, report_view.py, report_evidence.py: `report {initiative}` writes one offline HTML page (verdict and to-do list, what was built, build map, checks); a ticked task without a saved result is never shown as passed
 scripts/build_record.py: `record tests|qa|review|skip|pr` saves results with their commit to `checks.jsonl` in the build folder; worktree create/remove is logged in the shared git directory
+scripts/amendments.py, amend.py: record changes to approved specs beside the original wording; `--check` finds silent edits against `original/` and git history
+scripts/report_changes.py: joins amendments with the final check for the report, `report --changes` and open-pr
 scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal; installs the main skill and every companion as one set
 companions/cicadas-pr-prep: separate skill run before open-pr; scripts/pr_prep.py checks branch hygiene, records real gate results and changed-line coverage, ends READY / READY WITH NOTES / NOT READY, writes the PR description and an optional HTML page; advisory, open-pr does not require it
@@ -65,9 +67,10 @@ A commit-enabled run works in its own linked worktree on `initiative/{name}`, le
 
 - Never manually edit `registry.json` — always use scripts.
 - Write `.cicadas/canon/` only at completion, once, on the integration branch (initiative/fix/tweak/skill) right before the PR — never on feat/task branches. Canon and archive ship in the same PR; no post-merge commit.
-- Reflect (update active specs to match code) before every commit on feat/task branches.
-- Refresh front matter during Reflect when the meaning of a spec changes.
-- Code Review (writes review.md) after Reflect on feat branches; open_pr.py enforces BLOCK.
+- Specs travel one way: never rewrite one to match finished code. `requirements.md` is frozen; prd, ux, technical-brief, operator-experience and tech-design change only through `cicadas amend`; approach and tasks may be edited for unfinished work.
+- Reflect only when a partition finishes or changes course, and only for what unfinished partitions rely on.
+- Before canon, run the final check (`emergence/final-check.md`) against `original/`, ideally with a different model and fresh context.
+- Code Review (writes review.md) on feat branches; open_pr.py enforces BLOCK, silent spec edits and unmet requirements.
 - Hints are on by default; disable globally via `hints: false` in `.cicadas/config.json`, or per-command via `--no-hints` flag.
 - Tracing is opt-in via `tracing.enabled: true` in `.cicadas/config.json`; all `tracing.*` calls must be wrapped in `try/except Exception` and must never duplicate or gate the wrapped operation — only `_run_script`-style work runs; tracing failures are swallowed.
 - Tests use real temp filesystems + real git repos (no mocks for I/O); base class in `tests/base.py`.
