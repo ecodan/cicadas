@@ -411,6 +411,13 @@
       "summary": "Headless runs work in their own worktree; worktrees record owners; status and cleanup-worktree report state, age and stale reasons.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T17:15:13.323607+00:00",
+      "branch": "fix/report-merged-wording",
+      "summary": "A merged build's report lists what was merged without or with, instead of asking for a merge decision.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
