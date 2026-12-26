@@ -25,3 +25,5 @@
 {"timestamp":"2026-12-26T21:38:55.303522+00:00","type":"headless.decided","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"decision":"escalate","reasons":["previously_escalated"],"warnings":["too_many_assumptions"]}}
 {"timestamp":"2026-12-26T21:39:00.105356+00:00","type":"headless.approved","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"hash":"sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2","by":"separate-reviewer","path":"human"}}
 {"timestamp":"2026-12-26T21:39:10.691754+00:00","type":"initiative.kicked_off","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"intent":"Cicadas tuner skill"}}
+{"timestamp":"2026-12-26T21:39:23.153680+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"feat/tuner","data":{"document":"tech-design.md","amendment":"A1","effect":"tightens"}}
+{"timestamp":"2026-12-26T21:39:23.352727+00:00","type":"spec.amended","initiative":"tuning-skill","branch":"feat/tuner","data":{"document":"tech-design.md","amendment":"A2","effect":"tightens"}}
