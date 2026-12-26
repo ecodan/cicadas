@@ -1,1 +1,2 @@
 {"timestamp":"2026-12-26T21:33:00.116026+00:00","type":"headless.configured","initiative":"tuning-skill","branch":"","data":{"keys":["headless","build_type","initiative_profile","requirements"]}}
+{"timestamp":"2026-12-26T21:33:00.934142+00:00","type":"headless.started","initiative":"tuning-skill","branch":"initiative/tuning-skill","data":{"run_id":"2026-12-26T21:33:00Z-1fab","build_type":"initiative"}}
