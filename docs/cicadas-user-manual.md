@@ -61,8 +61,10 @@ curl -fsSL https://raw.githubusercontent.com/ecodan/cicadas/master/install.sh | 
 `cicadas install-skill` (see the README's "Supported agent harnesses" table) installs the skill into the folder each harness reads, at user scope or with `--project` into the current project:
 
 - `--agent NAMES` takes registry names (`claude-code`, `codex`, `gemini-cli`, `opencode`, `antigravity`, `agents-shared`, and experimental ones such as `cursor`), plus `all` (vendor-confirmed only) and `detected` (only harnesses found on this machine).
-- `--detect` and `--doctor [--strict]` are read-only. Doctor reports `current`, `outdated`, `absent`, `shadowed` (a project install overriding a different user install), `legacy` (an older Cicadas location) or `foreign` (not created by Cicadas), with the command that fixes each. `--strict` exits 2 if any problem is found.
+- `--detect` and `--doctor [--strict]` are read-only. Doctor reports `current`, `outdated`, `absent`, `missing` (a companion skill is not beside the main one), `shadowed` (a project install overriding a different user install), `legacy` (an older Cicadas location) or `foreign` (not created by Cicadas), with the command that fixes each. `--strict` exits 2 if any problem is found.
 - `--uninstall --legacy` removes only Cicadas-created installs at old locations (`~/.codex/skills`, a `.cursor/rules/cicadas.mdc` copy).
+- Companion skills install, update and uninstall with the main skill, each in its own folder. `cicadas-pr-prep` prepares a pull request: ask your agent to *"prepare the PR"* and it checks the branch, runs the project's checks, and reports READY, READY WITH NOTES or NOT READY. It is advice; `open-pr` does not require it.
+- `--force` replaces a `cicadas` folder that Cicadas did not create. A companion's folder is replaced only when named: `--force cicadas-pr-prep`.
 - Project installs are committed with the repo; some harnesses ask you to trust a project before loading its skills.
 
 ### 2. Update Cicadas

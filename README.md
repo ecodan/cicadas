@@ -68,13 +68,17 @@ Several harnesses read the shared `~/.agents/skills` folder, so `--agent codex,g
 cicadas install-skill --detect                          # which harnesses look installed here (read-only)
 cicadas install-skill --agent detected                  # install for exactly those (supported ones)
 cicadas install-skill --agent claude-code,cursor --project   # into this project; cursor is experimental but named, so it installs
-cicadas install-skill --doctor [--project] [--strict]   # check installs (current, outdated, shadowed, legacy); --strict exits 2 on a problem
+cicadas install-skill --doctor [--project] [--strict]   # check installs (current, outdated, missing, shadowed, legacy); --strict exits 2 on a problem
 cicadas install-skill --agent codex --uninstall --legacy     # remove Cicadas-created installs at old locations
 ```
 
 **Moved locations.** Older versions installed Codex at `~/.codex/skills` (Codex's documentation lists only `~/.agents/skills`) and Cursor as a `.cursor/rules/cicadas.mdc` copy of `SKILL.md`. Run `cicadas install-skill --doctor` to see any such install marked `legacy`, install at the new location, then remove the old one with `--uninstall --legacy`. Nothing is moved or deleted automatically, and files Cicadas did not create are never touched. Antigravity now installs to `~/.gemini/config/skills`, which its App, CLI and IDE all read; an older install at `~/.agents/skills` keeps working for the App and CLI.
 
-The `install.sh` project-local installer below has its own agent list and is unchanged.
+**Companion skills.** Cicadas ships more than one skill. `cicadas-pr-prep` checks a branch before you open a PR, runs the project's own checks, and writes the title and description from the evidence. It works on any git branch. `install-skill` puts it beside the main skill in every folder above (`.../skills/cicadas-pr-prep`), and updates and uninstalls both together. If you have only the main skill, `--doctor` reports the companion as `missing` and any `install-skill` run adds it.
+
+A folder Cicadas did not create is always skipped. `--force` replaces such a `cicadas` folder only; to replace a companion's folder, name it: `--force cicadas-pr-prep`.
+
+The `install.sh` project-local installer below has its own agent list. It links companion skills beside the main link, also on `--update`, and leaves any folder or link it did not create in that place.
 
 ## Getting Started
 

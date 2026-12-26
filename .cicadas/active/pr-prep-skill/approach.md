@@ -71,7 +71,8 @@ cli
 - [ ] Tests show a main-only install gains the companion with and without `--update`, and `--doctor` reports `missing` before that
 - [ ] A test with an invented second companion passes for install, update, doctor and uninstall
 - [ ] The installed main copy has no `companions/` folder, and both installed copies pass `validate-skill`
-- [ ] Tests show `install.sh` links the companion on install and on `--update`, and leaves a real folder alone
+- [ ] Tests show `install.sh` links the companion on install and on `--update`, and leaves a folder or link it did not create alone
+- [ ] Tests show plain `--force` leaves a foreign companion folder alone, and legacy handling covers the companion
 - [ ] The wheel test finds the companion's `SKILL.md` and script
 - [ ] A test finds the pointer in `SKILL.md` and `implementation.md`, and no reference to the skill in `open_pr.py`
 - [ ] The full test suite passes

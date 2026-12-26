@@ -53,8 +53,9 @@ next_section: "Operator Goals and Constraints"
 | `S verdict` | Collected evidence | Verdict, blockers, notes, and `cicadas open-pr --base TARGET --title ... --body-file ...`; writes `evidence.md` | 1 for NOT READY |
 | `S page` | Current verdict and `description.md` | Path of `page.html` | 1 with the reason when it declines |
 | `install-skill` results | Existing flags | One row per skill per folder; JSON rows gain `skill` | Unchanged |
-| `install-skill --doctor` | Existing flags | New state `missing` with a fix command | Counts as a problem for `--strict` |
-| `install.sh` | Existing flags | Also links companions | Skips, with a message, a real folder already at that name |
+| `install-skill --force [SKILL]` | Optional skill name | Without a name, only a foreign `cicadas` folder is replaced; a foreign companion folder is `skipped` and the message gives `--force cicadas-pr-prep` | 1 for an unknown name, before anything is written |
+| `install-skill --doctor` | Existing flags | New state `missing` with a fix command; from an installed copy the fix says to run it from the package or a checkout | Counts as a problem for `--strict` |
+| `install.sh` | Existing flags | Also links companions | Skips, with a message, a folder or link at that name that it did not create |
 | `SKILL.md`, `implementation.md` | | Pointer before each PR step | |
 
 ## Operator Flows

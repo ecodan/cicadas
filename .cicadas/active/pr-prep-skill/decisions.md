@@ -17,3 +17,5 @@
 - kind: assumption — On git older than 2.38 the conflict check cannot run. It is then a note, so the verdict is at best READY WITH NOTES. When the base has not moved since the branch started no conflict is possible, and no check is needed.
 - kind: assumption — A gate that times out blocks, because the hang may come from this branch. `--not-run` cannot replace a result that was observed on the same commit.
 - kind: assumption — The age of a review counts only commits that are not in the base, plus merges changed by hand. After a history rewrite the review must be run again, because git cannot show that code was squashed into the review's commit.
+- kind: assumption — `--force` without a name keeps its old meaning, the main skill. Replacing a companion folder that Cicadas did not create needs the companion's name, so nobody loses a folder while fixing another one.
+- kind: assumption — `install.sh` replaces a companion link only if it already points at the same companion. It still re-points the main `cicadas` link as before, because people with several projects rely on that for Codex's shared folder.
