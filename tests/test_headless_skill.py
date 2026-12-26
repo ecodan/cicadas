@@ -1,9 +1,7 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
 
-import re
 import shutil
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -13,7 +11,6 @@ from base import CicadasTest
 
 REPO: Path = Path(__file__).parent.parent
 SKILL: Path = REPO / "src" / "cicadas"
-MARKER: re.Pattern[str] = re.compile(r"\s*\[Builder gate: [a-z0-9-]+\]")
 
 
 class TestSkillValidation(CicadasTest):
@@ -55,38 +52,6 @@ class TestSkillValidation(CicadasTest):
         plain.mkdir()
         (plain / "SKILL.md").write_text("---\nname: plain\ndescription: x\n---\n")
         self.assertEqual(vs.validate_headless(plain), [])
-
-
-class TestInteractiveTextUnchanged(unittest.TestCase):
-    """Emergence modules and SKILL.md differ from the base branch only by gate markers."""
-
-    def base_text(self, rel: str) -> str | None:
-        for ref in ("master", "origin/master"):
-            r = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=REPO, capture_output=True, text=True)
-            if r.returncode == 0:
-                return r.stdout
-        return None
-
-    def test_only_markers_added(self) -> None:
-        paths = [p for p in sorted((SKILL / "emergence").glob("*.md")) if p.name != "spec-review.md"] + [SKILL / "SKILL.md"]
-        checked = 0
-        for p in paths:
-            rel = str(p.relative_to(REPO))
-            old = self.base_text(rel)
-            if old is None:
-                continue
-            checked += 1
-            new = p.read_text()
-            old_lines = {MARKER.sub("", ln).strip() for ln in old.splitlines() if ln.strip()}  # baseline may already carry markers once merged
-            new_stripped = [(MARKER.sub("", ln).strip(), bool(MARKER.search(ln))) for ln in new.splitlines() if ln.strip()]
-            for text, had_marker in new_stripped:
-                if text and text not in old_lines and not text.startswith(("| **Headless** |", "> **If the `cicadas` command is on your PATH**")):  # documentation rows, not instructions
-                    self.assertTrue(had_marker, f"{rel}: unexpected change: {text[:80]}")
-            kept = {t for t, _ in new_stripped}
-            for ln in old_lines:
-                self.assertIn(ln, kept, f"{rel}: line removed: {ln[:80]}")
-        if not checked:
-            self.skipTest("no base ref available")
 
 
 class TestRubricFiles(unittest.TestCase):

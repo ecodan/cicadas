@@ -50,7 +50,7 @@ project-root/
 │   │   ├── abort.py                  # Context-aware escape hatch from current branch
 │   │   ├── history.py                # Generate HTML timeline from archive + index
 │   │   ├── create_lifecycle.py       # Create lifecycle.json in drafts/active
-│   │   └── open_pr.py                # Open PR (gh/glab/URL/fallback)
+│   │   └── open_pr.py                # Open PR (Bitbucket URL/gh/glab/manual)
 │   ├── templates/                    # Markdown templates
 │   │   ├── synthesis-prompt.md       # LLM prompt for canon synthesis
 │   │   ├── product-overview.md       # Canon template
@@ -565,7 +565,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Feature** | `python {cicadas-dir}/scripts/cicadas.py branch {name} --intent "..." --modules "..." --initiative {name}` | Register feature branch |
 | **Status** | `python {cicadas-dir}/scripts/cicadas.py status` | Show state, signals, and (if lifecycle exists) Merged / Next step |
 | **Lifecycle** | `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name}` | Create lifecycle.json in drafts (use --pr-* flags to override defaults) |
-| **Open PR** | `python {cicadas-dir}/scripts/cicadas.py open-pr [--base branch]` | Open PR from current branch (tries gh → glab → Bitbucket URL → fallback) |
+| **Open PR** | `python {cicadas-dir}/scripts/cicadas.py open-pr [--base branch] [--title T] [--body-file F]` | Open PR from current branch (Bitbucket URL, else gh, else glab, else manual steps). Exits 1 if the host CLI fails |
 | **Check** | `python {cicadas-dir}/scripts/cicadas.py check` | Check for conflicts & updates |
 | **Signal** | `python {cicadas-dir}/scripts/cicadas.py signal "{message}"` | Broadcast to initiative |
 | **Archive** | `python {cicadas-dir}/scripts/cicadas.py archive {name} --type {branch\|initiative}` | Expire active specs |

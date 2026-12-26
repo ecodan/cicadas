@@ -1,0 +1,7 @@
+{
+  "headless": true,
+  "build_type": "bug",
+  "requirements": "requirements.md",
+  "commit": false,
+  "intent": "open-pr must not report success when no PR was opened"
+}

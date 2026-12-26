@@ -1,0 +1,9 @@
+{"timestamp":"2026-12-26T05:17:23.508445+00:00","type":"headless.configured","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"keys":["headless","build_type","requirements","commit","intent"]}}
+{"timestamp":"2026-12-26T05:17:23.806705+00:00","type":"headless.started","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"run_id":"2026-12-26T05:17:23Z-a1cf","build_type":"bug"}}
+{"timestamp":"2026-12-26T05:17:56.410112+00:00","type":"headless.checked","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"step":"intake","ok":true}}
+{"timestamp":"2026-12-26T05:17:56.419689+00:00","type":"headless.step","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"step":"draft:buglet.md","phase":"drafting"}}
+{"timestamp":"2026-12-26T05:17:56.741249+00:00","type":"headless.checked","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"step":"draft:buglet.md","ok":true}}
+{"timestamp":"2026-12-26T05:17:56.751195+00:00","type":"headless.step","initiative":"open-pr-failures","branch":"ecodan/punchlist","data":{"step":"drafting_complete","phase":"drafted"}}
+{"timestamp":"2026-12-26T05:23:30.923679+00:00","type":"headless.decided","initiative":"open-pr-failures","branch":"","data":{"decision":"auto_approve","reasons":[],"warnings":[]}}
+{"timestamp":"2026-12-26T05:23:30.937772+00:00","type":"initiative.kicked_off","initiative":"open-pr-failures","branch":"","data":{"intent":"open-pr must not report success when no PR was opened"}}
+{"timestamp":"2026-12-26T05:23:42.526627+00:00","type":"branch.created","initiative":"open-pr-failures","branch":"fix/open-pr-failures","data":{"branch":"fix/open-pr-failures","intent":"open-pr must not report success when no PR was opened","modules":["src/cicadas/scripts/open_pr.py","tests/test_open_pr.py"]}}
