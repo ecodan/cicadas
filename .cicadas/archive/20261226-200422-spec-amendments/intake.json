@@ -1,0 +1,31 @@
+{
+ "schema_version": 1,
+ "source_hash": "sha256:e3b0213faf18018f9597ea68ecac4a1373fe99fca1b4985c4184591395840be6",
+ "met": true,
+ "criteria": [
+  {
+   "id": "requirements-intake.states-a-goal",
+   "severity": "blocking",
+   "pass": true,
+   "note": "Goals section: the original request stays readable and every change to it is visible, explained and attributed."
+  },
+  {
+   "id": "requirements-intake.has-acceptance-signal",
+   "severity": "blocking",
+   "pass": true,
+   "note": "The final check, the report section and what blocks the pull request are each stated as observable results."
+  },
+  {
+   "id": "requirements-intake.identifies-affected-area",
+   "severity": "blocking",
+   "pass": true,
+   "note": "Names kickoff, Reflect, code review, the build report, the pull request and canon."
+  },
+  {
+   "id": "requirements-intake.no-contradiction",
+   "severity": "blocking",
+   "pass": true,
+   "note": "Self-approval is allowed throughout and is a warning, not a block."
+  }
+ ]
+}

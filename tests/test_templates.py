@@ -1,9 +1,9 @@
 # Copyright 2026 Cicadas Contributors
 # SPDX-License-Identifier: Apache-2.0
 
+import re
 import unittest
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "cicadas" / "templates"
@@ -108,6 +108,42 @@ class TestSpecTemplates(unittest.TestCase):
         for name in ["tasks.md", "tweaklet.md", "buglet.md"]:
             text = (TEMPLATES / name).read_text()
             self.assertIn("give each gate its own task line, starting with the action", text.lower(), msg=name)
+
+    def test_no_instruction_syncs_specs_to_finished_code(self):
+        """Specs travel one way: the old Reflect rule must not come back in any file agents or people read."""
+        old = re.compile(
+            r"Reflect Gap|\bcode reality\b|specs? (?:stay |are kept )?current (?:during|via|as)|updated by Reflect"
+            r"|without running Reflect|Reflect Before|Reflect completeness|(?:active )?specs (?:must )?match (?:the )?code"
+            r"|specs[^.\n]{0,20} in sync with",
+            re.IGNORECASE,
+        )
+        for wording in ("Update active specs to match code reality.", "keeps active specs in sync with code", "active specs must match code"):
+            self.assertRegex(wording, old)
+        files = [*(ROOT / "src" / "cicadas").rglob("*.md"), *(ROOT / "docs").glob("*.md"), *TEMPLATES.glob("*.json")]
+        files += [ROOT / name for name in ("README.md", "CLAUDE.md", "agents.md")]
+        files += (ROOT / "src" / "cicadas").rglob("*.py")
+        self.assertGreater(len(files), 40)
+        for path in files:
+            with self.subTest(path.name):
+                self.assertIsNone(old.search(path.read_text(encoding="utf-8")))
+
+    def test_final_check_and_amend_are_part_of_completion(self):
+        skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
+        steps = skill[skill.index("### Complete an Initiative") :]
+        self.assertLess(steps.index("emergence/final-check.md"), steps.index("Reconcile canon"))
+        self.assertIn("report {name} --changes` in the PR description", steps)
+        self.assertIn("saves the approved documents in `original/`; commit them with the specs", skill)
+        self.assertIn("cicadas.py amend {name} --check", skill)
+        headless = (ROOT / "src" / "cicadas" / "headless" / "HEADLESS.md").read_text()
+        for text in ("Commit `original/`", "emergence/final-check.md", "--approved-by same"):
+            self.assertIn(text, headless)
+        prep = (ROOT / "src" / "cicadas" / "companions" / "cicadas-pr-prep" / "SKILL.md").read_text()
+        self.assertIn("cicadas report NAME --changes", prep)
+
+    def test_canon_prompt_lets_the_code_win(self):
+        prompt = (TEMPLATES / "synthesis-prompt.md").read_text()
+        self.assertIn("The code wins", prompt)
+        self.assertIn("latest amendment", prompt)
 
     def test_completion_steps_generate_the_report_between_archive_and_commit(self):
         skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()

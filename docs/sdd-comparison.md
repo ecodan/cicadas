@@ -24,7 +24,7 @@
 | Method | Approach | Artifact Set | Depth | Quality Gates |
 |---|---|---|---|---|
 | **BMAD** | Full agent chain: Analyst → PM → Architect → PO with guided elicitation, templates, probing questions | project-brief.md, prd.md, architecture.md, sharded epics, story files | Product-level, 15–25 page PRDs, 10–20 page architecture docs | PO alignment checklist between PRD and architecture before sharding |
-| **Cicadas** | Subagent ensemble (Clarify, UX, Tech, Approach, Tasks) in staging area; supports Q&A, requirements doc, or Loom transcript as inputs | prd.md, tech-design.md, approach.md, tasks.md — per initiative | Initiative-level; equivalent rigor to BMAD within scope | Reflect loop + structured Code Review (PASS/BLOCK) pre-PR |
+| **Cicadas** | Subagent ensemble (Clarify, UX, Tech, Approach, Tasks) in staging area; supports Q&A, requirements doc, or Loom transcript as inputs | prd.md, tech-design.md, approach.md, tasks.md — per initiative | Initiative-level; equivalent rigor to BMAD within scope | Structured Code Review (PASS/BLOCK) + final check against the original request pre-PR |
 | **Spec Kit** | Four-phase CLI: `/constitution` → `/specify` → `/plan` → `/tasks`; constitution establishes non-negotiable project rules | constitution.md, spec.md, implementation-plan.md, tasks.md | Feature-level; concise and actionable over comprehensive | Cross-check step before implementation to catch over-engineering |
 | **GSD** | Discuss phase (Q&A until fully understood) → parallel research agents → requirements extraction → roadmap; spawns specialized subagents | PROJECT.md, REQUIREMENTS.md, ROADMAP.md, STATE.md, per-phase plans | Phase-level; emphasis on scope clarity (v1 vs v2 vs out-of-scope) | Nyquist validation layer catches quality issues before execution; plan-checker agent reviews plans before execution starts |
 | **TaskMaster** | Not a spec creation tool; consumes an existing PRD as input | tasks.json with dependencies, complexity scores, and implementation sequence (generated from input PRD) | N/A — downstream consumer only | Dependency validation; complexity assessment per task |
@@ -56,14 +56,14 @@
 | Method | Spec-Code Sync Mechanism | Feedback to Planning Docs | Post-Initiative Cleanup | Human Checkpoints |
 |---|---|---|---|---|
 | **BMAD** | Manual. Story files carry context; divergence handled by re-doing or editing the doc. No automated enforcement. | Not structurally built in. Artifacts stay static post-creation unless humans update them. | None. Docs persist in place, may drift or conflict with newer decisions. | Explicit review steps between phases; agents prompt for approval. Very deliberate. |
-| **Cicadas** | **Reflect**: mandatory spec update when code diverges from plan, enforced before every commit on feat/task branches via pre-commit hook. | Reflect loop + post-merge Synthesis generates permanent record of intent vs. what was built. | Archive step moves active specs to `.cicadas/archive/`. Canon synthesized fresh. Registry updated. Clean slate. | Configurable PR preference at kickoff. Code Review verdict automated. Human review optional. |
+| **Cicadas** | **Amendments**: the approved wording stays and each change is recorded with its reason; Reflect passes changes of course on to unfinished partitions. | Final check lists every difference from the original request; Synthesis builds the permanent record from the code. | Archive step moves active specs to `.cicadas/archive/`. Canon synthesized fresh. Registry updated. Clean slate. | Configurable PR preference at kickoff. Code Review verdict automated. Human review optional. |
 | **Spec Kit** | No built-in sync mechanism. Spec is static once written; implementation may diverge silently. | No feedback loop back to spec. | No formal process. | Cross-check prompt before implementation; human reviews output before PR. |
 | **GSD** | STATE.md tracks completion and phase status. Verify-work agent checks output against goals. No spec-update enforcement. | ROADMAP.md and STATE.md updated through phases; no spec-code diff tracking. | Milestone squash merge or merge with history; no formal archive. | Plan-checker reviews plan before execution; verify-work reviews output after. |
 | **TaskMaster** | Task status updated as implementation proceeds. No spec-code sync beyond task completion flags. | No feedback to source PRD; task status only. | No formal cleanup; task file persists. | Human reviews task breakdown before implementation begins. |
 | **OpenSpec** | Delta specs are inherently change-scoped; new delta = new spec. Less drift risk by design. | Each change produces a new delta spec; history of changes tracks evolution. | Specs accumulate as change history (intentional audit trail). | Human authors each delta spec; review at delta level. |
 | **Kiro** | Agent hooks execute against tasks; no explicit spec update step when code diverges. | No automated feedback to design.md. | No formal post-initiative cleanup. | In-IDE review of generated spec and tasks before agent proceeds. |
 
-**Summary:** Cicadas is the clear winner with the Reflect loop + Canon synthesis. Everything else is manual or absent. OpenSpec's delta model reduces drift risk structurally but differently — by scoping specs to changes, not by syncing them.
+**Summary:** Cicadas is the clear winner with amendments, the final check and Canon synthesis. Everything else is manual or absent. OpenSpec's delta model reduces drift risk structurally but differently — by scoping specs to changes, not by syncing them.
 
 ---
 
@@ -179,7 +179,7 @@
 
 - **BMAD + TaskMaster**: BMAD for methodology and planning depth; TaskMaster for dependency-aware task orchestration during implementation. Popular combination.
 - **BMAD + Spec Kit**: BMAD planning artifacts (PRD, architecture) as input to Spec Kit's `/specify` command for feature-level implementation. Hybrid approach.
-- **Cicadas + Spec Kit**: Spec Kit for quick Emergence-phase spec generation; Cicadas for execution machinery (branch management, Reflect, canon synthesis).
+- **Cicadas + Spec Kit**: Spec Kit for quick Emergence-phase spec generation; Cicadas for execution machinery (branch management, amendments, canon synthesis).
 - **GSD + Spec Kit**: Spec Kit spec files as input to GSD's discuss phase. GSD handles context-isolated execution; Spec Kit handles spec structure.
 - **Any method + TaskMaster**: TaskMaster's MCP server slots in as a task management layer alongside any planning framework.
 
@@ -193,7 +193,7 @@
 | **Runtime** | Node 20+ | Python 3.11+ | Node | Node | Node | Node | Hosted IDE |
 | **Spec philosophy** | Living product docs | Disposable scaffolding | Feature spec + constitution | Phase plans + state | PRD → task graph | Delta-per-change | IDE-generated spec |
 | **Token strategy** | Hyper-detailed story files | Compact canon snapshot | Short feature specs | Fresh context per phase | Task-scoped MCP injection | Delta-scoped specs | IDE-managed |
-| **Spec-code sync** | Manual | Automated (Reflect) | None | STATE.md tracking | Task completion flags | Delta model (structural) | None |
+| **Spec-code sync** | Manual | Amendments + final check | None | STATE.md tracking | Task completion flags | Delta model (structural) | None |
 | **Branch management** | Convention | Programmatic + Signal | None | Configurable milestones | None | None | IDE-native |
 | **Parallelism** | Ad hoc | Registered feature branches | None | Wave-based + dependency graph | Dependency-sequenced tasks | None | None |
 | **Best spec depth** | Product-level | Initiative-level | Feature-level | Phase-level | Task-level | Change-level | Feature-level |

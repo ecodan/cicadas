@@ -446,6 +446,13 @@
       "summary": "A merged build's report lists what was merged without or with, instead of asking for a merge decision.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T20:04:22.829103+00:00",
+      "branch": "initiative/spec-amendments",
+      "summary": "Specs travel one way: approved specs are saved at kickoff and changed only by recorded amendments, a final check compares the code with the original request, and the report and PR list every difference.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

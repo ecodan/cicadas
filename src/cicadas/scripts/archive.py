@@ -119,7 +119,7 @@ def archive(name, type_="branch", force=False, delete_branches=False):
             if name.startswith("fix/") or name.startswith("tweak/") or name.startswith("skill/"):
                 print("!!! LIGHTWEIGHT PATH SIGNIFICANCE CHECK !!!")
                 print(f"Agent: Before archiving {name}, have you verified if this change warrants a Canon update?")
-                print("If yes, perform a 'Reflect' operation to update .cicadas/canon/ before proceeding.")
+                print("If yes, update .cicadas/canon/ from the code before proceeding.")
                 print("-" * 40)
 
             emit(name, "specs.archived", {"archive_name": husk.name, "type": type_})

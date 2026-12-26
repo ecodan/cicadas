@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "spec_set_hash": "sha256:0ec5f759b5ba9eb0d16c8c771b1887cae04e6d4b82f4a44282400a019dea751b",
+  "verdict": "PASS_WITH_NOTES",
+  "confidence": 0.75,
+  "reviewer": "claude-sonnet-5-6",
+  "files_read": [
+    "src/cicadas/emergence/spec-review.md",
+    ".cicadas/drafts/spec-amendments/requirements.md",
+    ".cicadas/drafts/spec-amendments/technical-brief.md",
+    ".cicadas/drafts/spec-amendments/operator-experience.md",
+    ".cicadas/drafts/spec-amendments/tech-design.md",
+    ".cicadas/drafts/spec-amendments/approach.md",
+    ".cicadas/drafts/spec-amendments/tasks.md",
+    ".cicadas/drafts/spec-amendments/decisions.md",
+    ".cicadas/drafts/spec-amendments/consistency-findings.md",
+    "src/cicadas/rubrics/approach.md",
+    "src/cicadas/rubrics/consistency-findings.md",
+    "src/cicadas/rubrics/decisions.md",
+    "src/cicadas/rubrics/operator-experience.md",
+    "src/cicadas/rubrics/tasks.md",
+    "src/cicadas/rubrics/tech-design.md",
+    "src/cicadas/rubrics/technical-brief.md",
+    "src/cicadas/scripts/kickoff.py",
+    "src/cicadas/scripts/prune.py",
+    "src/cicadas/scripts/abort.py",
+    "src/cicadas/scripts/unarchive.py",
+    "src/cicadas/scripts/build_record.py",
+    "src/cicadas/scripts/report.py",
+    "src/cicadas/scripts/report_view.py",
+    "src/cicadas/scripts/report_evidence.py",
+    "src/cicadas/scripts/open_pr.py",
+    "src/cicadas/scripts/headless_review.py",
+    "src/cicadas/scripts/run_state.py",
+    "src/cicadas/companions/cicadas-pr-prep/SKILL.md",
+    "src/cicadas/companions/cicadas-pr-prep/scripts/pr_prep.py",
+    "src/cicadas/SKILL.md"
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "advisory",
+      "category": "consistency",
+      "file": "tech-design.md",
+      "criterion": "tech-design.satisfies-requirements",
+      "message": "ADR-4 resets the baseline whenever a commit adds the copies and its parent has no active/{name} folder, so removing the whole build folder in one commit and restoring a rewritten one in the next (or a two-commit unarchive) resets it. The restart is only a 'remark' from --check; neither open-pr's warning list nor the report is said to show it. Show the remark in both, so the tampering stays visible."
+    },
+    {
+      "id": "F2",
+      "severity": "advisory",
+      "category": "consistency",
+      "file": "tech-design.md",
+      "criterion": "decisions.every-assumption-recorded",
+      "message": "Allowing tags around a list item splits the rendered list, although the source says the tags do not disturb the rendered page. The design states this but decisions.md does not record it."
+    },
+    {
+      "id": "F3",
+      "severity": "advisory",
+      "category": "completeness",
+      "file": "tech-design.md",
+      "criterion": "tech-design.adr-rationale",
+      "message": "ADR-7 names no rejected alternative, and ADR-9 is listed before it."
+    }
+  ]
+}

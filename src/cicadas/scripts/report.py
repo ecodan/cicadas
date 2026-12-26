@@ -5,6 +5,7 @@
 Write one self-contained HTML page: can this build be trusted, and what is left to do.
 
     cicadas.py report INITIATIVE [--output PATH]
+    cicadas.py report INITIATIVE --changes      (Markdown for the pull request)
 
 Exit codes: 0 page written (also when records are missing or malformed),
 1 unknown name or the page cannot be written.
@@ -17,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote
 
+from report_changes import Changes, Row, as_markdown
 from report_evidence import OPEN, Build, Result, Task, evaluate_gates, load, split_skip
 from report_view import FAILED, MEASURED, NOT_RUN, NOTES, PASSED, STALE, UNRECORDED, Branch, Check, View, make_view
 from utils import get_project_root
@@ -54,6 +56,7 @@ body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg);
   max-width: 52rem; margin: 0 auto; padding: 1.5rem; line-height: 1.5; overflow-wrap: anywhere; }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+h3 { font-size: .95rem; margin: 1rem 0 .5rem; }
 section { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
 section.verdict { border-left: .4rem solid var(--warn); }
 section.verdict.ok { border-left-color: var(--good); }
@@ -66,6 +69,9 @@ th { overflow-wrap: normal; font-size: .95rem; }
 .state { font-weight: 600; white-space: nowrap; }
 .s-passed { color: var(--good); } .s-notes, .s-out-of-date, .s-not-recorded { color: var(--warn); }
 .s-failed, .s-not-run { color: var(--bad); }
+.warn { color: var(--warn); }
+.changes td, .changes th { width: 20%; font-size: .9rem; }
+.changes .text { white-space: pre-line; }
 pre { white-space: pre-wrap; font-size: .85rem; border-left: 2px solid var(--line); padding-left: .6rem; }
 svg { width: 100%; height: auto; }
 svg path { fill: none; stroke: var(--fg); stroke-width: 2; }
@@ -164,6 +170,43 @@ def _row(check: Check) -> str:
     )
 
 
+def _changes_table(rows: list[Row], build: Build, output: Path) -> str:
+    out: list[str] = []
+    for row in rows:
+        source: str = esc(row.source)
+        if row.recorded:
+            source = f'<a href="{esc(_href(build.folder / row.doc, output))}#{esc(row.anchor)}">{source}</a>'
+        for text, warn in row.source_notes:
+            source += f'<br><span class="{"warn" if warn else "dim"}">{"! " if warn else ""}{esc(text)}</span>'
+        note: str = f'<br><span class="dim">{esc(row.note)}</span>' if row.note else ""
+        view: str = f'<span class="{"warn" if row.doubtful else ""}">{"! " if row.doubtful else ""}{esc(row.view)}</span>'
+        cells: str = "".join(f'<td class="text">{esc(text)}</td>' for text in (row.original, row.built, row.why))
+        out.append(f"<tr>{cells}<td>{source}</td><td>{view}{note}</td></tr>")
+    head: str = "".join(f'<th scope="col">{name}</th>' for name in ("Original", "Built", "Why", "Source", "Reviewer\u2019s view"))
+    return f'<table class="changes"><thead><tr>{head}</tr></thead><tbody>{"".join(out)}</tbody></table>'
+
+
+def _changes(changes: Changes | None, build: Build, output: Path) -> str:
+    """The section on differences from the request; empty for a tweak, a bug or a draft."""
+    if changes is None:
+        return ""
+    parts: list[str] = [f"<p><strong>{esc(changes.headline)}</strong></p>"]
+    if changes.independence:
+        kind: str = "dim" if changes.independent else "warn"
+        parts.append(f'<p class="{kind}">{"" if changes.independent else "! "}{esc(changes.independence)}. {esc(changes.models)}</p>')
+    if changes.silent_edits:
+        edits: str = "".join(f"<li>{esc(item)}</li>" for item in changes.silent_edits)
+        parts.append(f'<p class="warn">The original wording was changed without an amendment:</p><ul>{edits}</ul>')
+    if changes.unmet:
+        parts.append(f'<p class="warn">Not met:</p><ul>{"".join(f"<li>{esc(item)}</li>" for item in changes.unmet)}</ul>')
+    if changes.rows:
+        parts.append(_changes_table(changes.rows, build, output))
+    if changes.design:
+        parts.append(f"<h3>Design decisions that changed</h3>{_changes_table(changes.design, build, output)}")
+    parts += [f'<p class="dim">{esc(remark)}</p>' for remark in changes.remarks]
+    return f"<section>\n<h2>What changed from the original request</h2>\n{''.join(parts)}\n</section>\n"
+
+
 def render(build: Build, gates: list[Result], output: Path, view: View) -> str:
     """The page as HTML. Every value taken from a file or git is escaped here."""
     flow: str = "".join(f"<li>{esc(step)}</li>" for step in view.flow)
@@ -194,7 +237,7 @@ def render(build: Build, gates: list[Result], output: Path, view: View) -> str:
 {f'<ol class="flow">{flow}</ol>' if flow else ""}
 <p>{" · ".join(links)}</p>
 </section>
-<section>
+{_changes(view.changes, build, output)}<section>
 <h2>Build map</h2>
 {_map(view, build.kind)}
 </section>
@@ -224,12 +267,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Write the HTML build report for one initiative, tweak or bug.")
     parser.add_argument("initiative", help="Initiative name, or a full archive folder name")
     parser.add_argument("--output", default=None, help="Output path (default: report.html in the initiative folder)")
+    parser.add_argument("--changes", action="store_true", help="Print what changed from the original request as Markdown and write no page")
     args: argparse.Namespace = parser.parse_args()
 
     build: Build | None = load(args.initiative, get_project_root())
     if build is None:
         print(f"[ERR]  No draft, active or archived initiative named '{args.initiative}'.")
         return 1
+    if args.changes:
+        gates: list[Result] = evaluate_gates(build)
+        changes: Changes | None = make_view(build, gates, [], get_project_root()).changes
+        print(as_markdown(changes) if changes else "Tweaks, bug fixes and drafts have no list of changes.", end="" if changes else "\n")
+        return 0
     output: Path = Path(args.output) if args.output else build.folder / "report.html"
     text: str = page(build, output, get_project_root())
     try:

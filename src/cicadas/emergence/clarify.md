@@ -14,7 +14,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     > **Process preview** (show to Builder before starting):
     > ```
     > Spec phase:   Clarify (PRD or Technical Brief) → UX or Operator Experience → Tech Design → Approach → Tasks → [Review after each]
-    > Then:         Kickoff → Feature branch(es) → Task branches → Reflect → PR per task
+    > Then:         Kickoff → Feature branch(es) → Task branches → Final check → PR
     >               → Merge feature(s) → Merge initiative → Synthesize canon → Archive
     > ```
 
@@ -71,7 +71,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     - **If pace is `"doc"` or `"section"`**: STOP and wait for Builder review. Remind the Builder of the remaining spec steps:
         ```
         Remaining spec steps:   UX or Operator Experience → Tech Design → Approach → Tasks → [Your review after each]
-        Then:                   Kickoff → Feature branch(es) → Task branches → Reflect → PR per task
+        Then:                   Kickoff → Feature branch(es) → Task branches → Final check → PR
                                 → Merge feature(s) → Merge initiative → Synthesize canon → Archive
         ```
     - **If pace is `"all"`**: Continue directly to the next module (UX) without stopping.

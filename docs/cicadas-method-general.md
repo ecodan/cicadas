@@ -30,10 +30,10 @@ Traditional Spec-Driven Development (SDD) works well on the first pass but degra
 3. **Canon are reverse-engineered** — derived from code + expiring specs, not maintained in parallel.
 4. **Work is partitioned** — large initiatives are sliced into independent feature branches via an explicit approach doc.
 5. **Concurrent work via intent registry** — feature branch registration with both module-level and semantic intent conflict detection.
-6. **Specs stay current during development** — a "Reflect" mechanism keeps active specs in sync with code as implementation progresses.
+6. **Specs travel one way** — they steer work that is not built yet and are never rewritten to match finished code. A change to what was asked for is recorded as an amendment, and the finished work is checked against the original request.
 7. **Teams coordinate asynchronously** — a "Signal" mechanism broadcasts breaking changes to peer branches without blocking.
 
-**Key innovation:** Instead of fighting to keep docs in sync with code, we let active specs expire and synthesize canon from what was actually built. The canon capture both the "what" (from code) and the "why" (from the expiring active specs). During development, the "Reflect" operation keeps specs honest, and "Signal" keeps teams informed.
+**Key innovation:** Instead of fighting to keep docs in sync with code, we let active specs expire and synthesize canon from what was actually built. The canon capture both the "what" (from code) and the "why" (from the expiring active specs). During development, "Reflect" passes changes of course on to partitions that are not built yet, and "Signal" keeps teams informed.
 
 ### Terminology
 
@@ -41,7 +41,7 @@ Traditional Spec-Driven Development (SDD) works well on the first pass but degra
 | :--- | :--- | :--- |
 | **Coordination Unit** | **Initiative** | A set of related features with shared context (PRD, UX, Architecture). |
 | **Drafting Area** | **Drafts** | Where specs are authored before work begins (`.cicadas/drafts/`). |
-| **Live Requirements** | **Active Specs** | The living requirements driving current work (`.cicadas/active/`). Updated by Reflect during development. |
+| **Live Requirements** | **Active Specs** | The living requirements driving current work (`.cicadas/active/`). Changes to the approved wording are recorded as amendments. |
 | **Generated Docs** | **Canon** | Authoritative canon, reverse-engineered from code (synthesized at initiative completion) (`.cicadas/canon/`). Smaller repos can stay flat; larger repos can use adaptive metadata and localized slice packs. |
 | **Activation** | **Kickoff** | Promoting drafts to active status, registering the initiative, and creating the initiative branch. |
 | **Outer Integration** | **Initiative Branch** | A long-lived git branch (`initiative/{name}`) that integrates all feature branches. Pure code during development; canon and archive are added once at completion, right before it merges to `main` in a single PR. |
@@ -55,13 +55,13 @@ Traditional Spec-Driven Development (SDD) works well on the first pass but degra
 
 | Component | Purpose | Lifecycle |
 |-----------|---------|-----------|
-| Active Specs | Drive implementation (PRD, tasks, tokens, lifecycle) | Created at kickoff → updated by Reflect → archived at completion |
+| Active Specs | Drive implementation (PRD, tasks, tokens, lifecycle) | Created at kickoff → amended if the request changes → archived at completion |
 | Canon | Authoritative canon | Synthesized at initiative completion (on the initiative branch, before the PR), never manually edited |
 | Index | Lightweight change ledger | Append-only, one entry per feature branch |
 | Registry | Track concurrent work-in-progress | Entries added/removed with initiatives and feature branches |
 | Archive | Historical active specs | Append-only, one entry per initiative |
 
-**Cicadas** is the orchestrator — a set of portable CLI scripts and agent instructions that manages the Cicadas lifecycle: initiative kickoff, branch registration, conflict detection, spec reflection, signaling, synthesis, merging, and queries.
+**Cicadas** is the orchestrator — a set of portable CLI scripts and agent instructions that manages the Cicadas lifecycle: initiative kickoff, branch registration, conflict detection, spec amendments, signaling, synthesis, merging, and queries.
 
 ---
 
@@ -157,7 +157,7 @@ Progressive spec authoring using subagents or manual drafting:
 - `depends_on`: upstream specs or artifacts that inform this document
 - `index`: stable section labels pointing to the detailed headings inside the file
 
-This front matter is the low-token re-entry point for later phases and branch starts. Clarify refreshes it as sections are approved, and Reflect refreshes it again when implementation changes the plan.
+This front matter is the low-token re-entry point for later phases and branch starts. Clarify refreshes it as sections are approved, and Reflect corrects it when a change of course affects unfinished partitions.
 
 **Mechanism**: Subagents in `src/cicadas/emergence/` or manual authoring. See `EMERGENCE.md` for details.
 
@@ -225,7 +225,7 @@ The reset rule is behavioral guidance, not a hard dependency. Correctness must s
 1. **Update index (Script)**: `python src/cicadas/scripts/cicadas.py update-index --branch {name} --summary "..."` — logs to the change ledger.
 2. **Merge to initiative**: `git checkout initiative/{name} && git merge {branch-name}` — merges into the initiative branch, **not** `main`.
 
-**Key**: No synthesis, no archiving at this step. Active specs stay active — they're the living document for the rest of the initiative, continuously updated by Reflect. Canon is updated only at initiative completion (Phase 5).
+**Key**: No synthesis, no archiving at this step. Active specs stay active — they guide the partitions still to be built. Run Reflect once when a partition finishes. Canon is updated only at initiative completion (Phase 5).
 
 #### Inner Loop: Task Branches (Unregistered)
 
@@ -234,10 +234,10 @@ The reset rule is behavioral guidance, not a hard dependency. Correctness must s
 **Steps**:
 1. Checkout from Feature Branch: `git checkout -b task/{feature}/{task-name}`
 2. Implement code.
-3. **Reflect** (see below): Keep active specs current as code reality diverges from plan.
+3. Tick the finished tasks. Run **Reflect** (see below) if the work changed course.
 4. Prepare the PR with the `cicadas-pr-prep` skill if you have it, then open a **PR** against the feature branch using `python src/cicadas/scripts/cicadas.py open-pr`. Include in the PR description:
    - What was implemented
-   - **Reflect findings**: any spec divergences discovered and updated
+   - **Changes from the request**: any amendments recorded
    - Test results
 5. **Code review Merge Gate**: A Code Review process happens to verify structured algorithm checks (task completeness, tech conformance). Code review outputs a persistent `review.md` artifact with a three-way verdict (`PASS`, `PASS WITH NOTES`, `BLOCK`) before allowing merge checks.
 6. Builder reviews and approves the PR.
@@ -245,15 +245,15 @@ The reset rule is behavioral guidance, not a hard dependency. Correctness must s
 
 #### Inner Loop: Reflect (Agent Operation)
 
-**Purpose**: Keep active specs in sync with code *during* development, not just at the end.
+**Purpose**: Tell partitions that are not built yet about a change of course. It does not document finished work; canon does that.
 
-**Trigger**: After significant code changes; before merging a Task Branch to the Feature Branch.
+**Trigger**: A partition finishes, or changes course partway.
 
 **Action (Agent)**:
-1. Analyze `git diff` against the active specs.
-2. Update the relevant docs in `.cicadas/active/` (e.g., `tech-design.md`, `approach.md`, `tasks.md`) to match code reality.
-3. Refresh the affected documents' front matter so the compact summaries, dependencies, modules, and section index remain accurate.
-3. If the change is significant enough to impact other feature branches, proceed to **Signal**.
+1. Ask: would an unfinished partition build the wrong thing if it followed the specs as written?
+2. If not, tick the finished tasks and leave the specs alone.
+3. If so, correct only the lines of `approach.md` and `tasks.md` that the remaining work relies on, and **Signal** partitions already underway.
+4. Record a departure from the request or from a design decision with `python src/cicadas/scripts/cicadas.py amend`, in every case. The original wording stays and the amendment says what changed, why, and who approved it. `requirements.md` is frozen.
 
 **This is NOT a script** — it is an LLM reasoning + file editing operation performed by the agent.
 
@@ -283,7 +283,7 @@ As with Branch Reset, the method may ask the host to clear or compact context wh
 
 **Trigger**: All feature branches for the initiative are merged into the initiative branch.
 
-Synthesis and archiving are **outer loop functions** — they happen once, when all inner loops are done. During development, the active specs + Reflect serve as the living document.
+Synthesis and archiving are **outer loop functions** — they happen once, when all inner loops are done. Before synthesis, a reviewer (ideally a different model with a fresh context) compares the code with the original request and lists every difference, following `src/cicadas/emergence/final-check.md`.
 
 #### Step 1: Prepare the Initiative Branch
 
@@ -296,7 +296,7 @@ Synthesis and archiving are **outer loop functions** — they happen once, when 
 
 **Inputs**:
 - The complete codebase on the initiative branch (all feature code merged)
-- Active specs from `.cicadas/active/{initiative}/` (continuously updated by Reflect — they reflect the *actual* system, not the original plan)
+- Active specs from `.cicadas/active/{initiative}/` (the original plan plus its amendments; where they differ from the code, the code wins)
 - Existing canon from `.cicadas/canon/` (may be empty on greenfield)
 - Change ledger from `.cicadas/index.json`
 
@@ -354,7 +354,7 @@ When starting Cicadas on a codebase that already has code:
 **Protocol**:
 1. **Read**:
     - The codebase on `main` (now includes all initiative code).
-    - The active specs in `.cicadas/active/{initiative}/` (updated by Reflect throughout development).
+    - The active specs in `.cicadas/active/{initiative}/` (the original plan plus its amendments; the code wins).
     - The existing canon in `.cicadas/canon/` (may be empty on greenfield).
     - The change ledger in `.cicadas/index.json` (for feature branch summaries).
 2. **Synthesize**:
@@ -383,7 +383,7 @@ Run: `python src/cicadas/scripts/cicadas.py check`
 3. **Hard Stop**: After drafting specs, STOP and wait for the Builder to approve. After synthesis, STOP and wait for the Builder to review canon.
 4. **Tool Mandate**: NEVER manually edit `registry.json`. ALWAYS use the scripts.
 5. **Merge Boundaries**: A per-initiative `lifecycle.json` defines PR boundaries and step lists, with `python src/cicadas/scripts/cicadas.py open-pr` handling code review validation through `review.md` artifacts.
-6. **Reflect Before PR**: Always run the Reflect operation before opening a PR for a task branch. Include Reflect findings in the PR description.
+6. **Specs Travel One Way**: Never rewrite a spec to match finished code. Record a change to an approved document with `amend`, and list the changes in the PR description.
 7. **Canon Only at Completion**: Write to `.cicadas/canon/` only at completion, once, on the integration branch (initiative, fix, tweak, or skill) immediately before opening the PR. Never on `feat/` or `task/` branches during development.
 
 ### Guide 5: Agent Autonomy Boundaries
@@ -391,10 +391,10 @@ The Agent handles all ceremony behind natural-language commands from the Builder
 
 | Action | Autonomy | Rationale |
 |--------|----------|----------|
-| **Reflect** | Autonomous | Keeping specs current is mechanical — the Agent diffs and updates. |
+| **Reflect** | Autonomous | It only passes on what unfinished work needs. |
 | **Signal** | Autonomous | The Agent assesses cross-branch impact and signals when needed. |
 | **Semantic Intent Check** | Autonomous | Conflict detection is informational. |
-| **PR creation** | Autonomous | The Agent opens PRs with summaries and Reflect findings. |
+| **PR creation** | Autonomous | The Agent opens PRs with a summary and the changes from the request. |
 | **PR merge** | **Builder approval** | Code review is a human gate. |
 | **Synthesis** | Autonomous (execution) | The Agent produces canon, but... |
 | **Canon commit** | **Builder approval** | ...canon must be reviewed before committing (on the initiative branch, before the PR). |
@@ -406,7 +406,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Initialize cicadas"**: Runs `python src/cicadas/scripts/cicadas.py init`. Sets up `.cicadas/` structure.
 - **"Kickoff {name}"**: Runs `python src/cicadas/scripts/cicadas.py kickoff`. Promotes drafts, registers initiative, creates the initiative branch/worktree.
 - **"Start feature {name}"**: Semantic check + `python src/cicadas/scripts/cicadas.py branch`. Creates feature branch from initiative branch, registers, checks conflicts.
-- **"Implement task {X}"**: Creates task branch, implements, Reflects, opens PR with findings.
+- **"Implement task {X}"**: Creates task branch, implements, ticks the task, opens PR.
 - **"Signal {message}"**: Runs `python src/cicadas/scripts/cicadas.py signal`. Broadcasts change to initiative.
 - **"Complete feature {name}"**: Runs `python src/cicadas/scripts/cicadas.py update-index`. Merges feature branch into initiative branch.
 - **"Complete initiative {name}"**: On the initiative branch, updates canon, archives specs, commits, and opens the single PR to `main`.
@@ -435,7 +435,8 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | Operation | Trigger | Action |
 |-----------|---------|--------|
 | **Semantic Intent Check** | Before starting a feature branch | Analyze registry intents for logical conflicts |
-| **Reflect** | After significant code changes, before PR | Update active specs to match code reality. Include findings in PR. |
+| **Reflect** | When a partition finishes or changes course | Correct only what unfinished partitions rely on; amend approved documents |
+| **Final Check** | After all features merge, before canon | Compare the code with the original request and the amendments |
 | **Signal Assessment** | After Reflect, during status check | Evaluate cross-branch impact. Signal autonomously if needed. |
 | **Synthesis** | At initiative completion, on the initiative branch before the PR | Update canon from code + active specs. Full for normal repos; targeted reconcile for large/mega repos. Requires Builder review. |
 
@@ -465,7 +466,7 @@ Issues identified through dry-run exercises (greenfield, brownfield, and paralle
 | # | Issue | Severity | Mitigation |
 |---|-------|----------|------------|
 | C1 | **Canon accumulation**: Canon grows each initiative but never shrinks. Key Decisions span all historical initiatives. Over time, canon drifts toward exhaustive reference docs. | Medium | Tag Key Decisions with the initiative that produced them. Add a "prune" pass to synthesis — remove obsolete sections. |
-| C2 | **Intermediate spec snapshots lost**: Active specs mutate via Reflect across all feature branches. By initiative completion, they reflect only the final state. | Low | Git history of `.cicadas/active/` provides intermediate states if needed. Acceptable trade-off. |
+| C2 | **Intermediate plan states lost**: `approach.md` and `tasks.md` may be edited for unfinished work. | Low | The approved originals are kept in `original/` and amendments are never removed. Git history has the rest. |
 
 ### 8.3 Coordination & Signals
 

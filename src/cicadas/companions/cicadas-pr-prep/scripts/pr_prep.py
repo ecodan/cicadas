@@ -543,6 +543,7 @@ def saved_record(ctx: Context, kind: str) -> dict[str, Any] | None:
     if ctx.spec_dir is None or not (ctx.spec_dir / "checks.jsonl").is_file():
         return None
     found: dict[str, Any] | None = None
+    listed: dict[str, Any] | None = None  # a skip or a bare count does not replace a check that lists each requirement
     for line in (ctx.spec_dir / "checks.jsonl").read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             item: Any = json.loads(line)
@@ -550,7 +551,9 @@ def saved_record(ctx: Context, kind: str) -> dict[str, Any] | None:
             continue
         if isinstance(item, dict) and (item.get("type") == kind or (item.get("type") in ("review", "skip") and item.get("kind") == kind)):
             found = item
-    return found
+            if kind == "requirements" and item.get("type") == "review" and item.get("requirements"):
+                listed = item
+    return listed or found
 
 
 def unchanged_since(ctx: Context, record: dict[str, Any]) -> bool:
@@ -573,6 +576,26 @@ def saved_review(ctx: Context, record: dict[str, Any], level: str) -> list[Findi
         out.append(Finding(NOTE, "The code review passed with notes; read its findings"))
     if record.get("by") == "self":
         out.append(Finding(NOTE, "Code review was a self-review by the author"))
+    return out
+
+
+def requirement_findings(ctx: Context) -> list[Finding]:
+    """What the saved final check says about the request. Only for an initiative's own branch."""
+    if ctx.spec_dir is None or not ctx.branch.startswith("initiative/"):
+        return []
+    record: dict[str, Any] | None = saved_record(ctx, "requirements")
+    if record is None or record.get("type") == "skip":
+        return [Finding(NOTE, "No final check against the original request was saved")]
+    out: list[Finding] = []
+    results: Any = record.get("requirements")
+    for item in results if isinstance(results, list) else []:
+        if isinstance(item, dict) and item.get("result") == "not met":
+            detail: str = f"{item.get('id')} ({item.get('evidence') or 'no evidence'})"
+            out.append(Finding(BLOCK, f"Requirement not met: {detail}; finish it or record an amendment, then check again"))
+    if not unchanged_since(ctx, record):
+        out.append(Finding(NOTE, "The final check is older than the code; run it again"))
+    if record.get("by") == "self":
+        out.append(Finding(NOTE, "The final check was done by the same agent that built it"))
     return out
 
 
@@ -637,7 +660,7 @@ def required_items(ctx: Context) -> dict[str, str]:
     out: dict[str, str] = {}
     if ctx.spec_dir:
         out.update({f"ac-{i}": text for i, text in enumerate(criteria(ctx, ctx.spec_dir), 1)})
-        out["reflect"] = "The active specs match the code"
+        out["reflect"] = "Changes to what was asked for are recorded, and no spec misleads work that is not built yet"
     out["docs"] = "Documentation and release notes are up to date"
     out["qa"] = "Result of the QA pass"
     return out
@@ -654,7 +677,7 @@ def run_check(ctx: Context) -> tuple[list[dict[str, Any]], list[Finding]]:
         findings.append(Finding(BLOCK, f"Uncommitted files: {short_list(files)}; commit, ignore or remove them"))
     findings += marker_findings(ctx)
     if ctx.spec_dir:
-        findings += task_findings(ctx, ctx.spec_dir) + review_findings(ctx, ctx.spec_dir)
+        findings += task_findings(ctx, ctx.spec_dir) + review_findings(ctx, ctx.spec_dir) + requirement_findings(ctx)
     elif ctx.initiative:
         findings.append(Finding(BLOCK, f"The specs of initiative {ctx.initiative} were not found in .cicadas/active/ or .cicadas/archive/"))
     else:

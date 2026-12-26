@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import tracing
+from amendments import save_originals
 from utils import create_worktree, emit, get_project_root, get_registry_dir, load_config, load_json, parse_partitions_dag, print_hint, save_json, worktree_path, worktree_policy
 
 
@@ -55,8 +56,11 @@ def _create_initiative_branch(root: Path, registry: dict[str, Any], name: str, s
         print("[INFO] Initiative worktree creation is disabled by default; continuing in the current workspace.")
 
 
-def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool = False, branch_ready: bool = False) -> None:
-    """Promote drafts, register and create the initiative branch. `branch_ready` means the caller is already on it."""
+def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool = False, branch_ready: bool = False) -> bool:
+    """Promote drafts, register and create the initiative branch. `branch_ready` means the caller is already on it.
+
+    Returns False when the originals could not be saved, so nothing was kicked off.
+    """
     _approval_gate(name)
     root = get_project_root()
     cicadas = root / ".cicadas"
@@ -66,7 +70,7 @@ def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool
 
     if name in registry.get("initiatives", {}):
         print(f"[ERR]  Initiative {name} already exists.")
-        return
+        return True
 
     with tracer.start_as_current_span("cicadas.initiative.kickoff") as span:
         span.set_attribute("cicadas.initiative", name)
@@ -80,6 +84,13 @@ def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool
         drafts_dir = cicadas / "drafts" / name
         if drafts_dir.exists():
             print(f"[INFO] Promoting drafts for initiative: {name}...")
+            try:
+                saved: list[str] = save_originals(drafts_dir)  # before anything moves, so a failure changes nothing
+            except OSError as error:
+                print(f"[ERR]  Could not save the original specs, so {name} was not kicked off: {error}")
+                return False
+            if saved:
+                print(f"[INFO] Saved the approved wording of {', '.join(saved)} in original/. Commit it with the specs; later changes use `cicadas amend`.")
             for item in drafts_dir.iterdir():
                 if item.name.startswith("."):
                     continue
@@ -126,6 +137,7 @@ def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool
         print(f"[OK]   Initiative kicked off: {name}")
 
     tracing.flush()
+    return True
 
 
 if __name__ == "__main__":
@@ -135,7 +147,8 @@ if __name__ == "__main__":
     parser.add_argument("--worktree", action="store_true", help="Create a linked worktree even if initiative worktrees are disabled by config")
     parser.add_argument("--no-hints", action="store_true", help="Suppress next-step hints")
     args = parser.parse_args()
-    kickoff(args.name, args.intent, force_worktree=args.worktree)
+    if not kickoff(args.name, args.intent, force_worktree=args.worktree):
+        raise SystemExit(1)
     try:
         config = load_config()
     except Exception:

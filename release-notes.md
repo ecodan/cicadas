@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Changed: specs travel one way.** Agents no longer rewrite specs to match the code before every commit, and code review no longer blocks because a new file is missing from the specs.
+- Kickoff saves the approved documents in `original/`. `requirements.md` is then frozen. A change to the PRD, UX, technical brief, operator experience or tech design is recorded with the new `cicadas amend`: the original wording stays, wrapped in tags, and an entry says what changed, why, who made it and who approved it. No step needs a human.
+- `cicadas amend {name} --check` finds specs that were reworded silently, and saved originals or amendments that were changed later.
+- New final check (`emergence/final-check.md`): a reviewer, ideally a different model with a fresh context, compares the code with the original request. `record review --kind requirements` takes the result with `--changes` and `--builder-model`.
+- The build report has a new section, "What changed from the original request". `report {name} --changes` prints it for the pull request.
+- **Behavior change:** `open-pr` refuses when a spec was reworded silently or, for an initiative, when the final check found a requirement that is not met.
+- Reflect now runs when a partition finishes or changes course, and corrects only what unfinished work relies on. Builds already underway have no saved original; they keep working and the report says so.
+
 **Fixed: a merged build's report no longer asks for a merge decision.** It lists what was merged without, or with, under "Still open after the merge".
 
 **Added: build report.** `cicadas report {initiative} [--output PATH]` writes one self-contained HTML page for an initiative, tweak or bug: a verdict and what you have to do, what was built, a map of branches and worktrees, and whether the tests, coverage and reviews can be trusted. Completion steps in `SKILL.md` run it and link to it instead of writing a long summary.

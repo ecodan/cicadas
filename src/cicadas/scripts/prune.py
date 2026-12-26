@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from amendments import drop_originals
 from utils import WorktreeDirtyError, active_dir_name_for_branch, get_default_branch, get_project_root, get_registry_dir, load_json, remove_worktree, save_json
 
 
@@ -42,6 +43,7 @@ def prune(name, type_, force=False):
             active = legacy_active
             drafts = cicadas / "drafts" / name
         if active.exists():
+            drop_originals(active)
             shutil.move(str(active), str(drafts))
             print(f"[OK]   Restored specs to drafts/{name}")
 
@@ -77,6 +79,7 @@ def prune(name, type_, force=False):
         active = cicadas / "active" / name
         drafts = cicadas / "drafts" / name
         if active.exists():
+            drop_originals(active)
             shutil.move(str(active), str(drafts))
             print(f"[OK]   Restored specs to drafts/{name}")
 
