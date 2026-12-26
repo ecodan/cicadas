@@ -19,10 +19,10 @@ next_section: "## Partition: feat/tuner"
 
 ## Partition: feat/tuner
 
-- [ ] Write failing tests, then `collect.py` and its command, writing nothing in the project (FR-1, FR-2, FR-3) <!-- id: 1 -->
-- [ ] Write failing tests, then `inbox.py`, `check-query` and `submit` with every refusal (FR-4, FR-6) <!-- id: 2 -->
-- [ ] Write failing tests, then `trial.py`: confirm count, read-set refusal, judge, spread and verdict (FR-5) <!-- id: 3 -->
-- [ ] Write `TUNER.md` (questions, review-only default, asking before a trial, report format), the `.gitignore` rule and docs (FR-1, FR-4, FR-5, FR-6) <!-- id: 4 -->
+- [x] Write failing tests, then `collect.py` and its command, writing nothing in the project (FR-1, FR-2, FR-3) <!-- id: 1 -->
+- [x] Write failing tests, then `inbox.py`, `check-query` and `submit` with every refusal (FR-4, FR-6) <!-- id: 2 -->
+- [x] Write failing tests, then `trial.py`: confirm count, read-set refusal, judge, spread and verdict (FR-5) <!-- id: 3 -->
+- [x] Write `TUNER.md` (questions, review-only default, asking before a trial, report format), the `.gitignore` rule and docs (FR-1, FR-4, FR-5, FR-6) <!-- id: 4 -->
 - [ ] Run the full suite <!-- id: 5 -->
 - [ ] Run lint <!-- id: 6 -->
 - [ ] Run a level 1 review of this repository as manual verification <!-- id: 7 -->

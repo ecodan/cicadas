@@ -31,3 +31,6 @@ evals/headless/gavel/eval*/
 evals/headless/runs/
 .gavel/
 evals/headless/evaluations/
+
+# Tuner findings can come from private projects
+.cicadas/inbox/

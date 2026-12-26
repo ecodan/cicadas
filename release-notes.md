@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Added: a tuner for Cicadas maintainers** (`tools/tuner/TUNER.md`, not installed with Cicadas). On demand it reviews runs in any project for token use, the value of checks and newer techniques, can trial leaner drafting instructions, and files findings in a git-ignored `.cicadas/inbox/`. It refuses findings that carry private names, paths or copied text.
+
 **Fixed: committed state no longer carries your home directory.** `registry.json`, archive metadata, `events.jsonl` and `checks.jsonl` now write `~` in its place, so your username stays out of the repo. Existing files are not rewritten, and documents an agent writes by hand are not checked.
 
 **Changed: specs travel one way.** Agents no longer rewrite specs to match the code before every commit, and code review no longer blocks because a new file is missing from the specs.
