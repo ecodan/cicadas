@@ -134,11 +134,13 @@ def _check_changes(root: Path, branch: str) -> int:
         print("[WARN] The code changed after the final check; run it again.")
     if not changes.independent:
         print(f"[WARN] {changes.independence}.")
-    for row in changes.rows:
+    for row in (*changes.rows, *changes.design):
+        if row.self_approved:
+            print(f"[WARN] Approved by the same agent that built it: {row.title} ({row.source})")
         if not row.recorded:
             print(f"[WARN] The builder did not record this difference: {' '.join(row.original.split())}")
         elif row.looser:
-            print(f"[WARN] Loosened requirement: {row.title} ({row.source})")
+            print(f"[WARN] Loosened {'design decision' if row in changes.design else 'requirement'}: {row.title} ({row.source})")
     return 0
 
 

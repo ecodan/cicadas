@@ -43,7 +43,13 @@ class Row:
     approved: str = ""
     note: str = ""
     effect: str = ""
-    looser: bool = False
+    looser: bool = False  # this amendment or one it replaced
+    loosens: bool = False  # this amendment itself, by its own effect or the reviewer's
+    earlier: tuple[tuple[str, bool], ...] = ()  # amendments this one replaced, each with whether it is a warning
+
+    @property
+    def self_approved(self) -> bool:
+        return self.approved.startswith(SELF_APPROVED)
 
     @property
     def recorded(self) -> bool:
@@ -54,7 +60,7 @@ class Row:
         """What to say under the source, each with whether it is a warning."""
         if not self.recorded:
             return [("Not recorded by the builder", True)]
-        return [(f"{self.effect.capitalize()} the original", self.looser), (f"Approved by: {self.approved}", self.approved.startswith(SELF_APPROVED))]
+        return [(f"{self.effect.capitalize()} the original", self.loosens), (f"Approved by: {self.approved}", self.self_approved), *self.earlier]
 
     @property
     def doubtful(self) -> bool:
@@ -126,6 +132,21 @@ def _amendment_row(name: str, entry: Amendment, doc: Document, judged: dict[str,
     effect: object = judgment.get("effect")
     if effect and effect != entry.effect:
         note = f"The reviewer says it {effect} the original; it was recorded as {entry.effect}. {note}".strip()
+    earlier: list[tuple[str, bool]] = []
+    loosens: bool = entry.effect in LOOSER or effect in LOOSER
+    looser: bool = loosens
+    for number in chain[1:]:
+        old: Amendment = by_number[number]
+        said: dict = judged.get(f"{name} A{number}", {})
+        view: str = str(said.get("view") or NOT_REVIEWED)
+        loose: bool = old.effect in LOOSER or said.get("effect") in LOOSER
+        looser = looser or loose
+        alone: bool = old.fields.get("Approved by", "").startswith(SELF_APPROVED)
+        disputed: str = f", the reviewer says {said['effect']}" if said.get("effect") and said["effect"] != old.effect else ""
+        earlier.append((
+            f"Before that, A{number}: {old.effect}{disputed}; approved by {old.fields.get('Approved by', '')}; reviewer: {view}",
+            loose or alone or view not in ("reasonable", NOT_REVIEWED),
+        ))
     source: str = f"{DOC_NAMES[name]} A{entry.number}"
     if len(chain) > 1:
         source += f" (replaces {', '.join(f'A{n}' for n in chain[1:])})"
@@ -141,7 +162,9 @@ def _amendment_row(name: str, entry: Amendment, doc: Document, judged: dict[str,
         approved=entry.fields.get("Approved by", ""),
         note=note,
         effect=entry.effect,
-        looser=entry.effect in LOOSER or effect in LOOSER,
+        looser=looser,
+        loosens=loosens,
+        earlier=tuple(earlier),
     )
 
 

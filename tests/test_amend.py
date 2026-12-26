@@ -95,6 +95,22 @@ class TestAdd(unittest.TestCase):
                 self.assertEqual(self.wrapped(text), original)
                 self.assert_clean(text)
 
+    def test_blocks_that_are_easy_to_miss_stay_whole(self) -> None:
+        cases: dict[str, tuple[str, str, str]] = {
+            "indented code": ("Text.\n\n    x = 1\n\n    y = 2\n\nEnd.\n", "    y = 2", "    x = 1\n\n    y = 2"),
+            "table without outer pipes": ("Text.\n\nName | Value\n--- | ---\na | 1\nb | 2\n", "a | 1", "Name | Value\n--- | ---\na | 1\nb | 2"),
+            "heading after such a table": ("a | b\n- | -\n1 | 2\n# Next\n", "1 | 2", "a | b\n- | -\n1 | 2"),
+            "fence in a quote": ("> ```\n> x = 1\n> y = 2\n> ```\n\nEnd.\n", "> y = 2", "> ```\n> x = 1\n> y = 2\n> ```"),
+            "fence deep in a list": (
+                "- one\n  - two\n    ```\n    x = 1\n\n    y = 2\n    ```\n- three\n",
+                "    y = 2",
+                "- one\n  - two\n    ```\n    x = 1\n\n    y = 2\n    ```",
+            ),
+        }
+        for name, (doc, text, original) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.wrapped(add(doc, change(text=text))[0]), original)
+
     def test_marks_are_written_as_documented(self) -> None:
         text, _ = add(DOC, change(section="FR-4 Export"))
         block: str = "### FR-4 Export\nExport finishes within 5 seconds."
@@ -360,6 +376,47 @@ class TestBuild(CicadasTest):
         self.assertIn("amendment A1 was changed or removed", self.failures())
         path.write_text(DOC)
         self.assertIn("amendment A1 was changed or removed", self.failures())
+
+    def test_what_a_committed_entry_is_attached_to_cannot_change(self) -> None:
+        self.amend(text="- one")
+        self.amend(replaces=1, now="Third.")
+        self.amend(text="Import works.")
+        self.commit("amend")
+        path: Path = self.folder / "prd.md"
+        good: str = path.read_text()
+        for old, new, message in (
+            ("- Replaces: none", "- Replaces: whatever we like", "entry A1 must say `Replaces: none`"),
+            ("- Replaces: none", "- Replaces: none\n  FR-2 is dropped.", "entry A1 must say `Replaces: none`"),
+            ("- Replaces: A1", "- Replaces: A3", "the Replaces line of A2 was changed"),
+            ("- Replaces: A1", "- Replaces: none", "the Replaces line of A2 was changed"),
+        ):
+            with self.subTest(new):
+                path.write_text(good.replace(old, new, 1))
+                self.assertIn(message, self.failures())
+        block: str = "<!-- amended: A3 -->\nImport works.\n<!-- /amended: A3 -->\n> Amended: see [A3](#a3)\n"
+        self.assertIn(block, good)
+        moved: str = good.replace(block, "Import works.\n").replace("Second paragraph.\n", block.replace("Import works.", "Second paragraph."))
+        path.write_text(moved)
+        self.assertIn("the tags of A3 were moved", self.failures())
+        path.write_text(good)
+        self.assertEqual(self.failures(), "")
+
+    def test_renumbering_a_replacement_after_a_merge_is_fine(self) -> None:
+        path: Path = self.folder / "prd.md"
+        self.git("checkout", "-qb", "feat/a")
+        self.amend(text="- one", now="From a.")
+        self.commit("a")
+        ours: str = path.read_text()
+        self.git("checkout", "-qb", "feat/b", "main")
+        self.amend(text="Import works.", now="From b.")
+        self.amend(replaces=1, now="From b again.")
+        self.commit("b")
+        subprocess.run(["git", "merge", "feat/a"], capture_output=True)
+        merged: str = add(ours, change(text="Import works.", now="From b."))[0]
+        path.write_text(add(merged, change(replaces=2, now="From b again."))[0])
+        self.git("add", "-A")
+        self.git("commit", "-qm", "merge")
+        self.assertEqual(self.failures(), "")
 
     def test_renumbering_after_a_merge_is_fine(self) -> None:
         path: Path = self.folder / "prd.md"

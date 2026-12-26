@@ -228,6 +228,19 @@ class TestJoin(ChangesCase):
         self.assertEqual((row.source, row.built, row.anchor), ("technical brief A2 (replaces A1)", "Third.", "a2"))
         self.assertIn("Export finishes within 5 seconds.", row.original)
 
+    def test_a_replaced_amendment_keeps_its_warnings(self) -> None:
+        self.amend(section="FR-1 Export", approved_by="same agent that built it (m1)")
+        self.amend(replaces=1, now="Third.", effect="tightens")
+        judged: list[dict] = [{"amendment": "technical-brief.md A1", "view": "questionable", "effect": "removes"}]
+        self.check({"requirements": met("amended"), "amendments": judged})
+        (row,) = self.changes().rows
+        self.assertTrue(row.looser)
+        self.assertEqual(row.source_notes[0], ("Tightens the original", False))
+        self.assertEqual(row.source_notes[2], (
+            "Before that, A1: loosens, the reviewer says removes; approved by same agent that built it (m1); reviewer: questionable", True,
+        ))
+        self.assertIn("Loosened requirement: FR-1 Export", self.pr()[1])
+
     def test_which_record_counts(self) -> None:
         skip: dict = {"type": "skip", "kind": "requirements", "reason": "no time"}
         bare: dict = {"type": "review", "kind": "requirements", "met": 3, "of": 3, "by": "self", "model": "m"}
@@ -367,6 +380,15 @@ class TestOpenPr(ChangesCase):
                 self.assertEqual(code, 0)
                 self.assertIn("code changed after the final check", out)
                 self.assertFalse(target.exists())
+
+    def test_design_changes_and_self_approval_are_warnings(self) -> None:
+        self.amend("tech-design.md", text="Store data in files.", approved_by="same agent that built it (m1)")
+        found: dict = {"original": "One module.", "built": "Two", "view": "reasonable", "scope": "design"}
+        self.check({"requirements": met("met"), "differences": [found]})
+        code, out = self.pr()
+        self.assertEqual(code, 0)
+        for text in ("Approved by the same agent that built it: Store data", "Loosened design decision: Store data", "difference: One module."):
+            self.assertIn(text, out)
 
     def test_bare_count_is_a_warning(self) -> None:
         self.record("--verdict", "notes", "--by", "separate", "--model", "m", "--met", "1", "--of", "2")

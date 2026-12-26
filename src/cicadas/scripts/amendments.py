@@ -35,6 +35,7 @@ _FENCE_RE: re.Pattern[str] = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _ANCHOR_RE: re.Pattern[str] = re.compile(r'<a id="a(\d+)"></a>')
 _LABEL_RE: re.Pattern[str] = re.compile(rf"- ({'|'.join(LABELS)}): ?(.*)")
 _STAMP_RE: re.Pattern[str] = re.compile(r"^\d{8}-?\d{6}-")
+_DELIMITER_RE: re.Pattern[str] = re.compile(r"\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*")
 _LIST_RE: re.Pattern[str] = re.compile(r"\s*(?:[-*+]|\d+[.)])\s")
 
 
@@ -250,6 +251,8 @@ def structure_problems(doc: Document) -> list[tuple[int | None, str]]:
     for entry in doc.amendments:
         if entry.fields.get("Effect") not in EFFECTS:
             found.append((None, f"entry A{entry.number} has no valid effect"))
+        if "Replaces" in entry.fields and entry.fields["Replaces"] != "none" and entry.replaces is None:
+            found.append((None, f"entry A{entry.number} must say `Replaces: none` or name one amendment"))
         if entry.replaces is not None and entry.replaces not in by_number:
             found.append((None, f"A{entry.number} replaces A{entry.replaces}, which has no entry"))
         elif entry.number not in tagged and _root_effect(entry.number, by_number) != "adds":
@@ -306,11 +309,28 @@ def _find(doc: Document, change: Change) -> tuple[int, int]:
     return hits[0], hits[0] + len(wanted) - 1
 
 
+def _table_rows(lines: list[_Line]) -> set[int]:
+    """Lines that belong to a table, also one whose rows do not start with `|`."""
+    plain: list[str] = [line.text.strip() if line.kind == "text" and line.fence is None else "" for line in lines]
+    rows: set[int] = {i for i, text in enumerate(plain) if text.startswith("|")}
+    for i in range(1, len(plain)):
+        if "|" in plain[i] and "|" in plain[i - 1] and _DELIMITER_RE.fullmatch(plain[i]):
+            end: int = i
+            while end + 1 < len(plain) and plain[end + 1] and not re.match(r"#{1,6}\s|>|[-*+]\s", plain[end + 1]):
+                end += 1
+            rows.update(range(i - 1, end + 1))
+    return rows
+
+
 def _widen(lines: list[_Line], first: int, last: int) -> tuple[int, int]:
-    """Cover whole code fences, tables and list items, so the tags do not break them."""
+    """Cover whole code fences, tables, quotes and list items, so the tags do not break them."""
+    rows: set[int] = _table_rows(lines)
 
     def is_row(i: int) -> bool:
-        return 0 <= i < len(lines) and lines[i].kind == "text" and lines[i].fence is None and lines[i].text.lstrip().startswith("|")
+        return i in rows
+
+    def is_quote(i: int) -> bool:
+        return 0 <= i < len(lines) and lines[i].kind == "text" and lines[i].fence is None and lines[i].text.lstrip().startswith(">")
 
     def is_indented(i: int) -> bool:
         return lines[i].kind == "text" and bool(re.match(r"(?: {2,}|\t)\S", lines[i].text))
@@ -326,12 +346,19 @@ def _widen(lines: list[_Line], first: int, last: int) -> tuple[int, int]:
             first -= 1
         while is_row(last) and is_row(last + 1):
             last += 1
+        while is_quote(first) and is_quote(first - 1):
+            first -= 1
+        while is_quote(last) and is_quote(last + 1):
+            last += 1
         if is_indented(first):
             up: int = first - 1
             while up > 0 and (is_indented(up) or not lines[up].text.strip()):
                 up -= 1
             if up >= 0 and _LIST_RE.match(lines[up].text):
                 first = up
+            else:  # an indented code block, which may hold blank lines
+                first = next(i for i in range(up, first + 1) if i >= 0 and is_indented(i))
+                last = next((i for i in range(last + 1, len(lines)) if lines[i].text.strip() and not is_indented(i)), len(lines)) - 1
         if _LIST_RE.match(lines[first].text):
             down: int = last + 1
             while down < len(lines) and (is_indented(down) or not lines[down].text.strip()):
@@ -469,12 +496,26 @@ def _git(root: Path, *args: str) -> str | None:
 class _History:
     copies: dict[str, str] = field(default_factory=dict)  # document → its first committed copy
     entries: dict[str, dict[tuple[str, ...], int]] = field(default_factory=dict)  # document → every committed entry
+    context: dict[str, dict[tuple[str, ...], dict[str, object]]] = field(default_factory=dict)  # document → what each entry was attached to
     restarted: str | None = None  # commit of a kickoff that replaced an earlier one
 
 
 def _archived(root: Path, commit: str, name: str) -> set[str]:
     listed: str = _git(root, "ls-tree", "--name-only", commit, "./.cicadas/archive/") or ""
     return {folder for path in listed.splitlines() if _STAMP_RE.sub("", folder := path.rstrip("/").rsplit("/", 1)[-1]) == name}
+
+
+def _context(doc: Document, entry: Amendment) -> dict[str, object]:
+    """What an entry is attached to, without numbers, because a merge may change those. An ambiguous number says nothing."""
+    numbers: list[int] = [a.number for a in doc.amendments]
+    out: dict[str, object] = {}
+    if entry.fields.get("Replaces") == "none":
+        out["replaces"] = None
+    elif entry.replaces is not None and numbers.count(entry.replaces) == 1:
+        out["replaces"] = next(a.identity for a in doc.amendments if a.number == entry.replaces)
+    if numbers.count(entry.number) == 1 and [n for group in doc.tags for n in group].count(entry.number) == 1 and entry.number in doc.originals:
+        out["original"] = tuple(line.rstrip() for line in doc.originals[entry.number].split("\n") if line.strip())
+    return out
 
 
 def _history(root: Path, name: str) -> _History | None:
@@ -508,8 +549,12 @@ def _history(root: Path, name: str) -> _History | None:
             if path.startswith(f"{ORIGINALS}/"):
                 found.copies.setdefault(path.removeprefix(f"{ORIGINALS}/"), _git(root, "cat-file", "blob", blob) or "")
             elif path in AMENDABLE:
-                for entry in parse(_git(root, "cat-file", "blob", blob) or ""):
+                doc: Document = read(_git(root, "cat-file", "blob", blob) or "")
+                for entry in doc.amendments:
                     found.entries.setdefault(path, {}).setdefault(entry.identity, entry.number)
+                    context: dict[str, object] = found.context.setdefault(path, {}).setdefault(entry.identity, {})
+                    for key, value in _context(doc, entry).items():
+                        context.setdefault(key, value)
     return found
 
 
@@ -578,10 +623,18 @@ def problems(folder: Path, root: Path) -> tuple[list[Problem], list[str]]:
             continue
         current: str = _text(folder / name)
         failures += compare(name, original, current)
-        present: set[tuple[str, ...]] = {entry.identity for entry in parse(current)}
+        doc: Document = read(current)
+        present: dict[tuple[str, ...], tuple[int, dict[str, object]]] = {e.identity: (e.number, _context(doc, e)) for e in doc.amendments}
         for identity, number in (history.entries.get(name, {}) if history else {}).items():
             if identity not in present:
                 failures.append(Problem(name, f"amendment A{number} was changed or removed after it was committed"))
+                continue
+            now, attached = present[identity]
+            before: dict[str, object] = history.context[name][identity] if history else {}
+            if "replaces" in before and "replaces" in attached and before["replaces"] != attached["replaces"]:
+                failures.append(Problem(name, f"the Replaces line of A{now} was changed after it was committed"))
+            if "original" in before and "original" in attached and before["original"] != attached["original"]:
+                failures.append(Problem(name, f"the tags of A{now} were moved to other wording after it was committed"))
     late: list[str] = [n for n in (*FROZEN, *AMENDABLE) if (folder / n).is_file() and n not in copies and n not in committed]
     remarks += [f"{name} was added after kickoff, so it has no saved original" for name in late]
     return failures, remarks
