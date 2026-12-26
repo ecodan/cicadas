@@ -2,8 +2,9 @@
 
 ## Resolved
 
-- Judging contradictions and size (R10) and reporting spread (R9) added to FR-5, interfaces, acceptance and tasks.
-- Command names, including check-query and --work, match across documents.
+- Compared requirements, technical brief, operator experience, tech design, approach, tasks and decisions.
+- The tech design body was stale after the first revision and is rewritten; command names and options now match.
+- Name exemption is the same in the brief and the design.
 
 ## Unresolved
 

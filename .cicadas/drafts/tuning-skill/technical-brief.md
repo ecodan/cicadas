@@ -122,7 +122,9 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 - **Requirement:** One dated file, report then findings in ranked order, to `.cicadas/inbox/` in the main Cicadas checkout, else beside the drafts with a carry-over message.
 - **Acceptance criteria:**
   - Each finding has a title, problem, evidence, change and saving.
-  - Refused: project folder, build and branch names, git identity and remote names, paths, email addresses, inline code or fences, identifiers unknown to Cicadas, and eight consecutive words copied from project records, history or transcripts.
+  - `check-query` also refuses git identity, remote names, paths and emails.
+  - A record that cannot be re-read refuses the whole file.
+  - Refused (a build or branch name is exempt only when it is itself a Cicadas command or document name): project folder, build and branch names, git identity and remote names, paths, email addresses, inline code or fences, identifiers unknown to Cicadas, and eight consecutive words copied from project records, history or transcripts.
   - A missing project or transcripts folder refuses the whole file.
   - Facts, trial output and drafts inside any git work tree are refused.
   - From a linked worktree the file lands in the main checkout and git does not list it.

@@ -3,21 +3,22 @@
   "build_type": "initiative",
   "commit": true,
   "decision": {
-    "at": "2026-12-26T21:36:35Z",
+    "at": "2026-12-26T21:38:55Z",
     "reasons": [
       {
-        "code": "reviewer_block",
-        "detail": "reviewer verdict is BLOCK or has blocking findings",
-        "kind": "hard"
-      },
-      {
-        "code": "low_confidence",
-        "detail": "confidence 0.35 is below the extreme floor 0.5 for initiative",
+        "code": "previously_escalated",
+        "detail": "this run was escalated before",
         "kind": "hard"
       }
     ],
     "value": "escalate",
-    "warnings": []
+    "warnings": [
+      {
+        "code": "too_many_assumptions",
+        "detail": "8 assumptions > 3",
+        "kind": "soft"
+      }
+    ]
   },
   "escalated_once": true,
   "failure": null,
@@ -30,7 +31,7 @@
       "n": 1
     }
   ],
-  "frozen_hash": null,
+  "frozen_hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
   "history": [
     {
       "at": "2026-12-26T21:33:00Z",
@@ -57,6 +58,11 @@
       "at": "2026-12-26T21:37:07Z",
       "event": "plan_done",
       "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T21:38:55Z",
+      "event": "escalate",
+      "phase": "needs_review"
     }
   ],
   "initiative_profile": "technical",
@@ -68,7 +74,7 @@
   "max_check_attempts": 3,
   "name": "tuning-skill",
   "outcome": null,
-  "phase": "drafted",
+  "phase": "needs_review",
   "plan": [
     "intake",
     "draft:technical-brief.md",
@@ -79,9 +85,9 @@
     "consistency"
   ],
   "review": {
-    "confidence": 0.35,
-    "hash": "sha256:6c3ef719a76ab31bf616c939bd423564b60d73050fd887e27854be3d2bb7b4fa",
-    "verdict": "BLOCK"
+    "confidence": 0.8,
+    "hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+    "verdict": "PASS_WITH_NOTES"
   },
   "run_id": "2026-12-26T21:33:00Z-1fab",
   "schema_version": 1,
@@ -90,7 +96,7 @@
     "references": [],
     "sha256": "sha256:36cecbcc0ec9d16591ceb174c04513d01297090c7a5f9da3372adbbe3528b42c"
   },
-  "spec_set_hash": "sha256:9b98b36dfbf729beff9ab34ca995fb42179e94f4e8ce4a93f39e68d9f86672a3",
+  "spec_set_hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
   "step": {
     "attempts": 0,
     "id": "drafting_complete",
