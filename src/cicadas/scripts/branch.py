@@ -24,6 +24,7 @@ from utils import (
     worktree_path,
     worktree_policy,
 )
+from worktrees import list_worktrees
 
 
 def _write_context_md(worktree_dir: Path, cicadas: Path, modules: list[str], initiative: str | None) -> None:
@@ -87,6 +88,23 @@ def _resolve_parent_ref(root: Path, parent: str | None) -> str | None:
     return parent
 
 
+def _workspace_elsewhere(root: Path, initiative: str) -> Path | None:
+    """The other worktree that an owner record names as this initiative's, if any."""
+    for wt in list_worktrees(root)[1:]:
+        if wt.get("owner", {}).get("branch") == f"initiative/{initiative}" and Path(wt["path"]).resolve() != root.resolve():
+            return Path(wt["path"])
+    return None
+
+
+def _require_untouched_registry(root: Path, workspace: Path) -> None:
+    """Stop before a checkout that git would refuse, or that would replace an ignored registry.json."""
+    res = subprocess.run(["git", "status", "--porcelain", "--ignored", "--", ".cicadas/registry.json"], cwd=root, capture_output=True, text=True)
+    if res.stdout.strip():
+        print("[ERR]  .cicadas/registry.json here is modified, untracked or ignored; nothing was changed.")
+        print(f"fix: run this command in {workspace}")
+        sys.exit(1)
+
+
 def create_branch(name, intent, modules, initiative=None, from_branch=None, owner="unknown", worktree_dir_override=None, no_worktree=False, force_worktree=False):
     root = get_project_root()
     cicadas = root / ".cicadas"
@@ -107,14 +125,7 @@ def create_branch(name, intent, modules, initiative=None, from_branch=None, owne
             span.set_attribute("cicadas.initiative", initiative)
         span.set_attribute("cicadas.modules", modules)
 
-        # Check for module overlaps
         my_mods = {m.strip() for m in modules.split(",") if m.strip()}
-        conflicts = []
-        for b_name, b_info in registry.get("branches", {}).items():
-            overlap = my_mods.intersection(set(b_info.get("modules", [])))
-            if overlap:
-                conflicts.append(f"{b_name} (Overlaps: {', '.join(overlap)})")
-
         # Determine parent branch
         if from_branch:
             parent = from_branch
@@ -125,6 +136,11 @@ def create_branch(name, intent, modules, initiative=None, from_branch=None, owne
         else:
             parent = None
         parent_ref = _resolve_parent_ref(root, parent)
+
+        known = registry.get("initiatives", {}).get(initiative) if initiative else None
+        workspace = _workspace_elsewhere(root, initiative) if initiative and known is None else None
+        if workspace:
+            print(f"[INFO] This initiative is tracked in {workspace}; run this command there to use the partition plan.")
 
         # --- Worktree logic: decide path before creating git branch ---
         use_worktree = False
@@ -164,7 +180,7 @@ def create_branch(name, intent, modules, initiative=None, from_branch=None, owne
                 print(f"[WARN] Could not push {name} to remote. Push manually: git push -u origin {name}")
             # Create worktree
             try:
-                created = create_worktree(root, name, worktree_target)
+                created = create_worktree(root, name, worktree_target, initiative=initiative)
                 wt_path_str = str(created)
                 print(f"[OK]   Worktree created: {created}")
                 emit(initiative or name, "worktree.created", {"branch": name, "worktree_path": wt_path_str})
@@ -172,10 +188,12 @@ def create_branch(name, intent, modules, initiative=None, from_branch=None, owne
                 print(f"[INFO] context.md written to worktree root (canon summary + module snapshots + tasks)")
                 print(f"[INFO] Open this worktree in your editor or agent: {created}")
             except subprocess.CalledProcessError as e:
-                print(f"[ERR]  git worktree add failed: {e}")
+                print(f"[ERR]  git worktree add failed: {(e.stderr or str(e)).strip()}")
                 sys.exit(1)
         else:
             # Sequential (or unregistered) partition: standard checkout -b
+            if workspace:
+                _require_untouched_registry(root, workspace)
             checkout_cmd = ["git", "checkout", "-b", name]
             if parent_ref:
                 checkout_cmd.append(parent_ref)
@@ -185,8 +203,18 @@ def create_branch(name, intent, modules, initiative=None, from_branch=None, owne
                 print(f"[INFO] Pushed {name} to remote.")
             except subprocess.CalledProcessError:
                 print(f"[WARN] Could not push {name} to remote. Push manually: git push -u origin {name}")
+            # The checkout may have changed the registry: never save the copy read before it.
+            registry = load_json(get_registry_dir() / "registry.json")
+            if known is not None:
+                registry.setdefault("initiatives", {}).setdefault(initiative, known)
             _write_context_md(root, cicadas, list(my_mods), initiative)
             print(f"[INFO] context.md written to project root (canon summary + module snapshots + tasks)")
+
+        conflicts = []
+        for b_name, b_info in registry.get("branches", {}).items():
+            overlap = my_mods.intersection(set(b_info.get("modules", [])))
+            if overlap and b_name != name:
+                conflicts.append(f"{b_name} (Overlaps: {', '.join(overlap)})")
 
         # Register
         branch_info = {

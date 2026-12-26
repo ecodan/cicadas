@@ -8,5 +8,18 @@
       "created_at": "2026-12-26T05:56:57.597312+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/worktree-owners": {
+      "intent": "Worktree owner records, default_ref, has_landed, registry handling in branch",
+      "modules": [
+        "src/cicadas/scripts/worktrees.py",
+        "src/cicadas/scripts/kickoff.py",
+        "src/cicadas/scripts/branch.py",
+        "src/cicadas/scripts/utils.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-26T06:00:09.642975+00:00",
+      "initiative": "run-isolation"
+    }
+  }
 }

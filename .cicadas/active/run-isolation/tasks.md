@@ -23,13 +23,13 @@ next_section: "## Partition: feat/worktree-owners"
 
 ## Partition: feat/worktree-owners
 
-- [ ] FR-5: Add `worktrees.py` with `write_owner` and `read_owner`. Done when tests cover reading from a second checkout, two simultaneous creations, `git worktree move`, removal, and an unreadable file. <!-- id: 1 -->
-- [ ] FR-5: Add `list_worktrees` with the fallback for git before 2.7. Done when a `git` wrapper that rejects `worktree list` gives the same paths and branches. <!-- id: 2 -->
-- [ ] FR-5: Make `create_worktree` record the owner, match existing paths exactly and capture git output; pass the initiative from `kickoff` and `branch`. Done when owners are right for `kickoff --worktree`, `branch` and `--worktree-dir`. <!-- id: 3 -->
-- [ ] FR-3: In `branch`, re-read the registry after a plain checkout. When only an owner record knows the initiative, print the workspace path and stop early if `registry.json` is modified, untracked or ignored. Done when a feature from an unrelated checkout keeps both entries, and each of the three cases leaves branch and files unchanged. <!-- id: 4 -->
-- [ ] FR-3, FR-4: Add `branch_ready` to `kickoff`. Done when it registers and promotes without creating or pushing a branch, and existing kickoff and branch tests pass unedited. <!-- id: 5 -->
-- [ ] FR-6, FR-7: Add `default_ref`. Done when `test_default_ref_equal_ahead_behind_diverged_missing` passes, including no origin and no default. <!-- id: 6 -->
-- [ ] FR-6: Add `has_landed`. Done when `test_new_branch_without_commits_has_not_landed` passes, along with fast-forward, merge-commit and expired-reflog cases. <!-- id: 7 -->
+- [x] FR-5: Add `worktrees.py` with `write_owner` and `read_owner`. Done when tests cover reading from a second checkout, two simultaneous creations, `git worktree move`, removal, and an unreadable file. <!-- id: 1 -->
+- [x] FR-5: Add `list_worktrees` with the fallback for git before 2.7. Done when a `git` wrapper that rejects `worktree list` gives the same paths and branches. <!-- id: 2 -->
+- [x] FR-5: Make `create_worktree` record the owner, match existing paths exactly and capture git output; pass the initiative from `kickoff` and `branch`. Done when owners are right for `kickoff --worktree`, `branch` and `--worktree-dir`. <!-- id: 3 -->
+- [x] FR-3: In `branch`, re-read the registry after a plain checkout. When only an owner record knows the initiative, print the workspace path and stop early if `registry.json` is modified, untracked or ignored. Done when a feature from an unrelated checkout keeps both entries, and each of the three cases leaves branch and files unchanged. <!-- id: 4 -->
+- [x] FR-3, FR-4: Add `branch_ready` to `kickoff`. Done when it registers and promotes without creating or pushing a branch, and existing kickoff and branch tests pass unedited. <!-- id: 5 -->
+- [x] FR-6, FR-7: Add `default_ref`. Done when `test_default_ref_equal_ahead_behind_diverged_missing` passes, including no origin and no default. <!-- id: 6 -->
+- [x] FR-6: Add `has_landed`. Done when `test_new_branch_without_commits_has_not_landed` passes, along with fast-forward, merge-commit and expired-reflog cases, and a task branch or a pull that brought the work in. <!-- id: 7 -->
 
 ## Partition: feat/worktree-report
 

@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import tracing
 from utils import create_worktree, emit, get_project_root, get_registry_dir, load_config, load_json, parse_partitions_dag, print_hint, save_json, worktree_path, worktree_policy
@@ -24,7 +26,37 @@ def _approval_gate(name: str) -> None:
         sys.exit(1)
 
 
-def kickoff(name, intent, owner="unknown", force_worktree=False):
+def _create_initiative_branch(root: Path, registry: dict[str, Any], name: str, should_create_worktree: bool) -> None:
+    # Create initiative branch without switching (stay on current branch)
+    branch_name = f"initiative/{name}"
+    try:
+        subprocess.run(["git", "branch", branch_name], check=True, cwd=root)
+        print(f"[OK]   Created initiative branch: {branch_name}")
+    except subprocess.CalledProcessError:
+        print(f"[WARN] Could not create git branch {branch_name}")
+
+    try:
+        subprocess.run(["git", "push", "-u", "origin", branch_name], check=True, cwd=root)
+        print(f"[INFO] Pushed {branch_name} to remote.")
+    except subprocess.CalledProcessError:
+        print(f"[WARN] Could not push {branch_name} to remote. Push manually: git push -u origin {branch_name}")
+
+    if should_create_worktree:
+        wt_dir = worktree_path(root, branch_name)
+        try:
+            created = create_worktree(root, branch_name, wt_dir, initiative=name)
+            registry["initiatives"][name]["worktree_path"] = str(created)
+            save_json(get_registry_dir() / "registry.json", registry)
+            print(f"[OK]   Worktree created: {created}")
+            print(f"[INFO] Open this initiative in: {created}")
+        except Exception as e:
+            print(f"[WARN] Could not create worktree: {e}")
+    else:
+        print("[INFO] Initiative worktree creation is disabled by default; continuing in the current workspace.")
+
+
+def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool = False, branch_ready: bool = False) -> None:
+    """Promote drafts, register and create the initiative branch. `branch_ready` means the caller is already on it."""
     _approval_gate(name)
     root = get_project_root()
     cicadas = root / ".cicadas"
@@ -88,33 +120,8 @@ def kickoff(name, intent, owner="unknown", force_worktree=False):
             else:
                 print(f"[OK]   No module conflicts detected.")
 
-        # Create initiative branch without switching (stay on current branch)
-        branch_name = f"initiative/{name}"
-        try:
-            subprocess.run(["git", "branch", branch_name], check=True, cwd=root)
-            print(f"[OK]   Created initiative branch: {branch_name}")
-        except subprocess.CalledProcessError:
-            print(f"[WARN] Could not create git branch {branch_name}")
-
-        try:
-            subprocess.run(["git", "push", "-u", "origin", branch_name], check=True, cwd=root)
-            print(f"[INFO] Pushed {branch_name} to remote.")
-        except subprocess.CalledProcessError:
-            print(f"[WARN] Could not push {branch_name} to remote. Push manually: git push -u origin {branch_name}")
-
-        should_create_worktree = force_worktree or policy["initiatives"]
-        if should_create_worktree:
-            wt_dir = worktree_path(root, branch_name)
-            try:
-                created = create_worktree(root, branch_name, wt_dir)
-                registry["initiatives"][name]["worktree_path"] = str(created)
-                save_json(get_registry_dir() / "registry.json", registry)
-                print(f"[OK]   Worktree created: {created}")
-                print(f"[INFO] Open this initiative in: {created}")
-            except Exception as e:
-                print(f"[WARN] Could not create worktree: {e}")
-        else:
-            print("[INFO] Initiative worktree creation is disabled by default; continuing in the current workspace.")
+        if not branch_ready:
+            _create_initiative_branch(root, registry, name, force_worktree or policy["initiatives"])
 
         print(f"[OK]   Initiative kicked off: {name}")
 
