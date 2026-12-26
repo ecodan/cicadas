@@ -58,7 +58,7 @@ Python 3.11 standard library and git.
 | `scripts/report_changes.py` (new) | Joins amendments, the final check and the comparison into one result; writes it as Markdown |
 | `scripts/build_record.py` | `--changes`, `--builder-model` |
 | `scripts/report_view.py`, `report.py` | The section, the to-do lines, `--changes` |
-| `scripts/kickoff.py`, `prune.py` | Save and remove `original/` |
+| `scripts/kickoff.py`, `prune.py`, `abort.py` | Save and remove `original/` |
 | `scripts/open_pr.py` | The two refusals and the warnings |
 | `emergence/final-check.md` (new) | Reviewer instructions |
 
@@ -66,15 +66,19 @@ Python 3.11 standard library and git.
 
 **ADR-1: Save copies in `original/`, not only a hash or a commit.** Copies give exact line differences, work without git and survive a squash merge. Rejected: a hash (cannot show what changed); a kickoff commit (lost by squash or rebase).
 
-**ADR-2: Compare lines after removing Cicadas marks from both sides.** The comparison drops front matter, tag lines, the visible link lines, the Amendments section, blank lines and trailing spaces from both texts. Stripping both sides means example tags inside a document cannot cause a false alarm. Rejected: undoing the edits one by one, which breaks on hand-made merges.
+**ADR-2: Compare lines after removing well-formed Cicadas marks.** For amendable documents the comparison drops front matter, marks that match the grammar below, blank lines and trailing spaces, then compares line by line. Marks count only at the start of a line and outside a code fence, so fenced and indented examples are ordinary text on both sides. Anything that does not match the grammar exactly stays in and shows as a difference. `requirements.md` is compared whole, ignoring only line-ending style. Rejected: undoing the edits one by one, which breaks on hand-made merges.
 
-**ADR-3: The Amendments section has its own start and end markers.** A document may already have a heading with that name, and text after the section must still be compared.
+**ADR-3: The Amendments section has its own start and end markers.** A document may already have a heading with that name. The section must be the last thing in the document, be closed, and hold only entries; anything else is a problem, so text cannot hide there.
 
-**ADR-4: Tampering with a saved copy is judged against the commit that added it.** The baseline is the newest commit that added the file under `active/{name}/original/`; a different current blob fails. A new kickoff after `prune` adds the file again, so it gets a new baseline. If history does not hold that commit, the check says so and does not fail.
+**ADR-4: Tampering with a saved copy is judged against the commit that added it.** The baseline is the first version of each file committed under `active/{name}/original/` in this build's history. Any other current content fails, and so does a file that history has and the folder lacks. Deleting and adding again, or archiving, editing and unarchiving, does not reset it. It resets only where the whole build folder was absent from the parent commit and an archive folder of the same name still exists in the adding commit, which means an older build reused the name. `prune` deletes the initiative branch, so its kickoff is no longer in history. Without git or a commit, the check reports that and does not fail.
 
 **ADR-5: A block already inside an amendment is changed only with `--replaces`.** Nested or overlapping tags would leave no single current version. The new entry restates the whole block. Rejected: nested tags.
 
 **ADR-6: The final check extends the existing requirements record.** Readers and the PR prep script already use it. Rejected: a new file with its own staleness rules.
+
+**ADR-8: Entries are append-only, judged by history.** Every entry ever committed for the document in this build must still be present with the same text, ignoring its number and its `Replaces` line, because a merge of two partitions may renumber them.
+
+**ADR-9: Originals are copied inside drafts before the move.** Kickoff writes `drafts/{name}/original/` first and removes it if a copy fails, so a failure leaves everything as it was.
 
 **ADR-7: The report joins sources, it does not trust one.** Amendments come from the documents, unrecorded differences and views from the check, integrity from the comparison. An amendment the reviewer omitted is still shown.
 
@@ -85,7 +89,15 @@ Document lists in `amendments.py`:
 - `FROZEN = ("requirements.md",)`
 - `AMENDABLE = ("prd.md", "ux.md", "technical-brief.md", "operator-experience.md", "tech-design.md")`
 
-Entry in a document. Values of several lines are indented by two spaces under their label.
+Marks, each alone on a line at column 0. The closing tag repeats the opening tag's numbers, and the link line directly follows it with the same numbers.
+
+```
+<!-- amended: A1, A2 -->
+<!-- /amended: A1, A2 -->
+> Amended: see [A1](#a1), [A2](#a2)
+```
+
+Entry in a document. All eight labels are required, in this order. Values of several lines are indented by two spaces under their label.
 
 ```
 <!-- amendments:start -->
@@ -111,11 +123,23 @@ Final check file and record. `--changes` reads the first form; the record stores
 ```json
 {
   "requirements": [{"id": "FR-4", "result": "met | amended | not met", "evidence": "test or file:line"}],
-  "differences": [{"original": "…", "built": "…", "why": "", "amendment": "prd.md A1", "view": "reasonable | questionable | written after the code", "scope": "request | design"}]
+  "amendments": [{"amendment": "prd.md A1", "view": "reasonable | questionable | written after the code", "effect": "loosens", "note": ""}],
+  "differences": [{"original": "…", "built": "…", "why": "", "view": "questionable", "scope": "request | design"}]
 }
 ```
 
-`amendment` may be null. `why` may be empty, shown as "not explained". `scope` defaults to `request`.
+`amended` means met as amended; `not met` means neither the original nor its amendments are met. `amendments` judges recorded changes, and `effect` is the reviewer's own judgment. `differences` holds only what nobody recorded; `why` may be empty, shown as "not explained", and `scope` defaults to `request`. An amendment in `tech-design.md` belongs to the design list, others to the request. A judgment that names an amendment that does not exist is shown as a problem.
+
+Which record counts: the newest requirements record with a per-requirement list. A later skip or `--met`/`--of` record does not replace it.
+
+| `--by` | Models | Independence line |
+|---|---|---|
+| separate | differ | Checked by a different model with a fresh context |
+| separate | same | Checked by a separate agent with a fresh context, using the same model |
+| separate | builder's model not recorded | Checked by a separate agent with a fresh context |
+| self | any | Checked by the same agent that built it |
+
+`separate` is defined in the help and instructions as an agent that started without the builder's conversation.
 
 ## API & Interface Design
 
@@ -126,8 +150,8 @@ cicadas amend NAME --doc DOC (--text T | --text-file F | --section HEADING | --r
 cicadas amend NAME --check [--json]
 ```
 
-- `--text` must match whole lines. A match inside a code fence is widened to the whole fence. `--section` takes a heading's text and covers it to the next heading of the same or higher level.
-- `--new` is for an addition and requires `--title` and `--effect adds`. For an entry without tags, `--replaces` writes no tags either.
+- `--text` must match whole lines. Front matter and the Amendments section are never matched. A match inside a code fence or a table is widened to the whole of it. `--section` takes a heading's text and covers it to the next heading of the same or higher level, or to the Amendments section.
+- `--new` is for an addition and requires `--title` and `--effect adds`. For an entry without tags, `--replaces` writes no tags either, whatever its effect; the check follows `Replaces` back to the entry that added it.
 - `--model` is required with `--by agent`, `--approver-model` with `--approved-by separate`. `same` uses `--model` and requires `--by agent`.
 - A value containing a Cicadas marker is refused.
 - Exit 0 recorded or clean; 1 refused or a problem found.
@@ -143,11 +167,11 @@ def collect(build_folder: Path, root: Path, stale: bool) -> Changes
 def as_markdown(changes: Changes) -> str
 ```
 
-`cicadas record review ... --kind requirements --changes FILE [--builder-model M]`: `--changes` with another kind, together with `--met`/`--of`, or with `--verdict pass` while a requirement is not met is refused.
+`cicadas record review ... --kind requirements --changes FILE [--builder-model M]`: `--changes` without `--builder-model`, with another kind, together with `--met`/`--of`, or with `--verdict pass` while a requirement is not met is refused.
 
 `cicadas report NAME --changes`: prints `as_markdown` and writes no file.
 
-`open-pr`: for a registered branch or `initiative/{name}`, find the build folder in `active/` or `archive/`. Refuse on any problem from `problems`. On `initiative/{name}` also refuse when the latest requirements record has a result `not met`. Warn when there is no check, it is out of date, or it was a self-check, and for each amendment that loosens or removes.
+`open-pr`: for a registered branch or `initiative/{name}`, find the build folder in `active/` or `archive/`. Refuse on any problem from `problems`. On `initiative/{name}` also refuse when the record that counts has a result `not met`. Warn when a saved copy is not committed, when there is no check, it is out of date, or it was a self-check, and for each amendment that loosens or removes.
 
 ## Implementation Patterns & Conventions
 

@@ -30,7 +30,7 @@ Build the mechanism, then what reads it, then the instructions that tell agents 
 ## Partitions (Feature Branches)
 
 ### Partition 1: Amendments → `feat/amend-command`
-**Modules**: `src/cicadas/scripts/amendments.py`, `src/cicadas/scripts/amend.py`, `src/cicadas/scripts/kickoff.py`, `src/cicadas/scripts/prune.py`, `src/cicadas/scripts/command_registry.py`, `tests/test_amend.py`, `tests/test_kickoff.py`, `tests/test_prune.py`
+**Modules**: `src/cicadas/scripts/amendments.py`, `src/cicadas/scripts/amend.py`, `src/cicadas/scripts/kickoff.py`, `src/cicadas/scripts/prune.py`, `src/cicadas/scripts/abort.py`, `src/cicadas/scripts/command_registry.py`, `tests/test_amend.py`, `tests/test_kickoff.py`, `tests/test_prune.py`, `tests/test_abort.py`
 **Scope**: Saved originals, the command, the comparison (FR-1 to FR-3).
 **Dependencies**: None
 
@@ -42,7 +42,7 @@ cli
 
 #### Acceptance Criteria
 - [ ] `tests/test_amend.py` passes and covers a line, paragraphs, a table, a code block, a list item, an addition and a replacement; after each, `--check` exits 0.
-- [ ] Rewording a line, editing `requirements.md`, removing an entry and editing a committed saved copy each make `--check` exit 1.
+- [ ] Each of these makes `--check` exit 1: rewording a line, editing `requirements.md`, hiding prose in the Amendments section, removing or rewriting a committed entry, editing a committed saved copy, deleting and re-adding it, and removing `original/`.
 - [ ] Kickoff writes `original/` for an initiative and not for a tweak or bug.
 
 #### Implementation Steps
@@ -86,6 +86,7 @@ library
 - [ ] `tests/test_templates.py` fails if an instruction file again says to update specs before every commit, or contains `[Reflect Gap]`.
 - [ ] `SKILL.md` runs `final-check.md` before canon in the completion steps and lists the `amend` command.
 - [ ] `pr_prep.py verdict` blocks on an unmet requirement in the saved check and notes a self-check.
+- [ ] `SKILL.md` and the PR prep skill tell the agent to put the output of `report NAME --changes` in the pull request description.
 - [ ] `validate-skill src/cicadas` exits 0.
 
 #### Implementation Steps
@@ -97,13 +98,13 @@ Each partition uses the one before it: the report reads amendments, and the inst
 
 ```yaml partitions
 - name: feat/amend-command
-  modules: [src/cicadas/scripts/amendments.py, src/cicadas/scripts/amend.py, src/cicadas/scripts/kickoff.py, src/cicadas/scripts/prune.py]
+  modules: [src/cicadas/scripts/amendments.py, src/cicadas/scripts/amend.py, src/cicadas/scripts/kickoff.py, src/cicadas/scripts/prune.py, src/cicadas/scripts/abort.py, src/cicadas/scripts/command_registry.py, tests]
   depends_on: []
 - name: feat/final-check
-  modules: [src/cicadas/scripts/build_record.py, src/cicadas/scripts/report_changes.py, src/cicadas/scripts/report_view.py, src/cicadas/scripts/report.py, src/cicadas/scripts/open_pr.py]
+  modules: [src/cicadas/scripts/build_record.py, src/cicadas/scripts/report_changes.py, src/cicadas/scripts/report_view.py, src/cicadas/scripts/report.py, src/cicadas/scripts/open_pr.py, tests]
   depends_on: [feat/amend-command]
 - name: feat/one-way-specs
-  modules: [src/cicadas/SKILL.md, src/cicadas/implementation.md, src/cicadas/emergence, src/cicadas/headless/HEADLESS.md, src/cicadas/templates, src/cicadas/companions/cicadas-pr-prep]
+  modules: [src/cicadas/SKILL.md, src/cicadas/implementation.md, src/cicadas/emergence, src/cicadas/headless/HEADLESS.md, src/cicadas/templates, src/cicadas/companions/cicadas-pr-prep, src/cicadas/README.md, src/cicadas/scripts/archive.py, src/cicadas/scripts/create_lifecycle.py, src/cicadas/scripts/tutorial.py, README.md, HOW-TO.md, CLAUDE.md, agents.md, release-notes.md, tests]
   depends_on: [feat/final-check]
 ```
 

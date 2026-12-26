@@ -75,7 +75,9 @@ Kickoff copies `requirements.md`, `prd.md`, `ux.md`, `technical-brief.md`, `oper
 Acceptance:
 - After kickoff each copy is byte-identical to its document, and the folder is archived with the specs.
 - Tweaks and bugs get no `original/`.
-- `prune` removes `original/`, and a new kickoff saves a new copy.
+- `prune` and `abort` remove `original/` when they return specs to drafts, and a new kickoff saves a new copy.
+- A copy that fails stops kickoff before any file moves or anything is registered.
+- The instructions say to commit `original/` at kickoff.
 
 ### FR-2 Append amendments with a command
 `cicadas amend` tags the original text and appends an entry.
@@ -85,24 +87,29 @@ Acceptance:
 - The entry records what it changes, date and stage, the new version, why, who made it and with which model, who approved it, the effect, and what it replaces.
 - A second change to a block names the one it replaces and the tag lists both.
 - An added requirement gets an entry and no tags.
+- A match inside a code fence or a table is widened to the whole fence or table.
 - The command writes nothing and exits 1 when the text is not found, matches more than once, lies in an already amended block, or the document is `requirements.md`, a plan document or not kicked off.
 
 ### FR-3 Detect silent edits
 `cicadas amend NAME --check` compares each document with its saved copy.
 
 Acceptance:
-- Only tags, links, the Amendments section, front matter and blank lines may differ. Any other difference exits 1 and names the document and line.
-- Any change to `requirements.md` fails.
-- A tag without an entry, an entry whose tag is missing, and a repeated number fail.
-- A saved copy that differs from the version first committed fails. An uncommitted one is reported and does not fail.
-- A build without a saved copy prints "original not saved" and exits 0.
+- In amendable documents only well-formed tags, links and entries, front matter, blank lines and trailing spaces may differ. Any other difference exits 1 and names the document and line.
+- Any change to `requirements.md` fails, including front matter and added tags.
+- Text in the Amendments section that is not an entry, a section that is not closed or not last, a tag without an entry, an entry whose tag is missing, and a repeated number fail.
+- An entry that was committed and later changed or removed fails. Renumbering after a merge does not.
+- A saved copy that differs from the version this build first committed fails, also after it was deleted and added again, or archived, edited and unarchived. A saved copy or document that is missing now but was saved fails.
+- An uncommitted saved copy, and an amendable document added after kickoff, are reported and do not fail.
+- Example tags inside a code block, fenced or indented, are ordinary text.
+- A build that never had a saved copy prints "original not saved" and exits 0.
 
 ### FR-4 Record the final check
 `cicadas record review --kind requirements` accepts `--changes FILE` with a result per requirement and a list of differences.
 
 Acceptance:
 - Each requirement is `met`, `amended` or `not met` and has evidence. The counts are computed from the list.
-- Each difference has the original, what was built, why, the amendment or none, and the reviewer's view.
+- Each amendment can be judged: whether it is reasonable, its true effect, and whether it was written after the code it excuses.
+- Each unrecorded difference has the original, what was built, why, and the reviewer's view.
 - A malformed file is refused with a message naming the problem, and nothing is recorded.
 - The record says whether the reviewer was the builder or separate, and which model did each. The existing `--met`/`--of` form still works.
 
@@ -111,7 +118,7 @@ A section "What changed from the original request" follows "What was built".
 
 Acceptance:
 - It shows the count, how independent the check was, and a table: original, built, why, source, reviewer's view.
-- Order: unrecorded differences, then loosened or removed, then the rest.
+- Order: unrecorded differences, then loosened or removed, then the rest. An amendment counts as loosening if either the builder or the reviewer says so, and a disagreement is shown.
 - An amendment the reviewer did not mention still appears, marked "not reviewed".
 - Each amendment shows who approved it, and its source links to the document.
 - Design changes that do not affect the request are listed separately and are not counted.
@@ -121,8 +128,8 @@ Acceptance:
 ### FR-6 Carry it to the pull request
 Acceptance:
 - `cicadas report NAME --changes` prints the count, the independence line and the lists as Markdown, and the pull request instructions include them.
-- `open-pr` refuses when FR-3 fails, and on an initiative branch when the latest final check has a requirement that is not met.
-- Loosened requirements, self-approval and a missing final check are warnings only.
+- `open-pr` refuses when FR-3 fails, and on an initiative branch when the final check has a requirement that is not met, neither as written nor as amended. A later skip or a result without the per-requirement list does not lift this.
+- An uncommitted saved copy, loosened requirements, self-approval and a missing final check are warnings only.
 - The PR prep verdict reports the same unmet requirements as blockers and a self-run check as a note.
 
 ### FR-7 Point Reflect at unfinished work
