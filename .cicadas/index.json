@@ -348,6 +348,32 @@
       "modules": []
     },
     {
+      "timestamp": "2026-12-26T05:31:29.357178+00:00",
+      "branch": "tweak/final-pr-only-default",
+      "summary": "create-lifecycle defaults to one PR at the initiative merge; --pr-features opts into a PR per feature.",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T06:04:40.667554+00:00",
+      "branch": "feat/worktree-owners",
+      "summary": "Worktree owner records, default_ref, has_landed, branch_ready kickoff, registry handling in branch",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T06:10:07.779819+00:00",
+      "branch": "feat/worktree-report",
+      "summary": "Worktree report with owners and stale reasons in status and cleanup-worktree; leftovers after archive",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts",
+        "src/cicadas/SKILL.md"
+      ]
+    },
+    {
       "timestamp": "2026-12-26T06:12:40.436696+00:00",
       "branch": "feat/report-command",
       "summary": "cicadas.py report: gate and stage evidence rules, self-contained HTML page, get_events folder argument",
@@ -365,6 +391,24 @@
       "timestamp": "2026-12-26T06:18:32.014757+00:00",
       "branch": "build-report",
       "summary": "cicadas report: one offline HTML page per initiative with its flow, gates and evidence, built only from recorded state.",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T06:21:09.259713+00:00",
+      "branch": "feat/headless-workspace",
+      "summary": "Commit-enabled headless runs use a linked worktree on initiative/{name}; older runs are adopted; overlap covers every worktree",
+      "decisions": "",
+      "modules": [
+        "src/cicadas/scripts",
+        "src/cicadas/headless",
+        "evals/headless"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T06:23:38.628790+00:00",
+      "branch": "run-isolation",
+      "summary": "Headless runs work in their own worktree; worktrees record owners; status and cleanup-worktree report state, age and stale reasons.",
       "decisions": "",
       "modules": []
     }

@@ -121,6 +121,11 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - **Skill surface:** `headless/HEADLESS.md` runbook; `[Builder gate: id]` markers in emergence modules map to its gate table, enforced by `validate-skill`; `emergence/spec-review.md` is the reviewer module.
 - **Evals (advisory):** `evals/headless/` (not shipped) — tasktracker fixture, 24 scenarios, 66 synthetic sets (schema 1 regression and schema 2), Gavel configs, adapters, judges, `run_evals.py`, `reference-policy.json` (schema 1) and `reference-policy-v2.json`, `reports/`, and `advise.py`. `acceptance_missing_or_stale` is no longer produced.
 
+## Worktree Ownership and Run Isolation
+- Each worktree Cicadas creates has an owner record inside git's per-worktree directory, readable from any checkout and removed with the worktree. Unowned worktrees are never flagged as archived or inactive.
+- Merge state is judged against the default branch, or `origin/{default}` when it is ahead; the default branch is never cleaned up. A branch with no commits of its own is never reported as merged.
+- Commit-enabled headless runs live in a workspace worktree. `decide` combines the registries of all worktrees for module overlap and escalates when one cannot be read.
+
 ## Implementation Conventions
 
 - **Module-Awareness**: Feature branches declare their module scope in the registry to prevent silent merge conflicts.

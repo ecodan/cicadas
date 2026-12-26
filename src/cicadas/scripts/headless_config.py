@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from headless_common import caller_path, caller_root
 from utils import get_registry_dir
 
 LOG_FORMAT: str = "%(asctime)s [%(levelname)s] <%(filename)s:%(lineno)s> %(message)s"
@@ -166,12 +167,13 @@ def write_presets(name: str, pairs: list[str]) -> list[str]:
 
 def policy_path() -> Path:
     override: str | None = os.environ.get("CICADAS_REVIEW_POLICY")
-    return Path(override) if override else get_registry_dir() / "review-policy.json"
+    # Read from the calling checkout, so an uncommitted policy still applies to a run in its workspace.
+    return caller_path(override) if override else caller_root() / ".cicadas" / "review-policy.json"
 
 
 def global_config_path() -> Path:
     override: str | None = os.environ.get("CICADAS_GLOBAL_CONFIG")
-    return Path(override) if override else Path.home() / ".cicadas" / "config.json"
+    return caller_path(override) if override else Path.home() / ".cicadas" / "config.json"
 
 
 def resolve_approvers() -> list[str]:

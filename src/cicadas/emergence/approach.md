@@ -18,13 +18,13 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 
     > *"How do you want to handle PRs for this initiative?"*
     > 1. **No PRs** — merge directly at every boundary (fastest, solo work)
-    > 2. **Final merge only** — one PR when the initiative merges to master
-    > 3. **Full PR flow** — PR at every feature boundary + the initiative merge (default, team workflow)
+    > 2. **Final merge only** — one PR when the initiative merges to master (default)
+    > 3. **Full PR flow** — PR at every feature boundary + the initiative merge (team workflow)
 
     Then immediately run the common CLI `create-lifecycle` command with the matching flags:
     - Option 1 (no PRs): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {initiative} --no-pr-initiatives --no-pr-features`
-    - Option 2 (final only): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {initiative} --no-pr-features`
-    - Option 3 (full, default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {initiative}`
+    - Option 2 (final only, default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {initiative} --no-pr-features`
+    - Option 3 (full): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {initiative} --pr-features`
 
 2.  **Ingest**: Read `emergence-config.json` and `tech-design.md` from `.cicadas/drafts/{initiative}/` (or `.cicadas/active/{initiative}/` if the initiative was already kicked off). Determine `initiative_profile` (default to `"product"` when absent), then read the approved source artifacts for that profile:
     - `product`: `prd.md` and `ux.md`

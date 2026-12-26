@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -258,20 +259,23 @@ class TestFreezeAndVerify(DriverTest):
         self.assertEqual(res["outcome"], "failed_verification")
 
     def test_commit_per_step_only_run_folder(self) -> None:
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.email", "t@t"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.name", "t"], cwd=self.root, check=True)
+        self.init_git()
+        workspace = self.root.parent / f"{self.root.name}-initiative-{self.name}"
+        self.addCleanup(shutil.rmtree, workspace, True)
         self.start()
-        log = subprocess.check_output(["git", "log", "--format=%s"], cwd=self.root).decode()
+        log = subprocess.check_output(["git", "log", "--format=%s", f"initiative/{self.name}"], cwd=self.root).decode()
         self.assertIn("headless(demo): start", log)
         (self.root / "req.md").write_text("# Demo\n\nBuild a thing that does X. Done when X is observable in module m.\n")
-        subprocess.run(["git", "add", "req.md"], cwd=self.root, check=True)
-        FakeAgent(self.folder, self.name).write_step({"step": "intake"})
+        subprocess.run(["git", "add", "req.md"], cwd=self.root, check=True)  # staged here does not concern the run
+        folder = workspace / ".cicadas" / "drafts" / self.name
+        FakeAgent(folder, self.name).write_step({"step": "intake"})
+        (workspace / "req.md").write_text("staged in the workspace")
+        subprocess.run(["git", "add", "req.md"], cwd=workspace, check=True)
         code, res = run_cli("check", self.name)
         self.assertEqual((code, res["error"]["code"]), (1, "git_dirty"))
-        subprocess.run(["git", "commit", "-qm", "req"], cwd=self.root, check=True)
+        subprocess.run(["git", "reset", "-q"], cwd=workspace, check=True)
         self.assertEqual(run_cli("check", self.name)[0], 0)
-        files = subprocess.check_output(["git", "show", "--name-only", "--format=%s", "HEAD"], cwd=self.root).decode()
+        files = subprocess.check_output(["git", "show", "--name-only", "--format=%s", f"initiative/{self.name}"], cwd=self.root).decode()
         self.assertIn("headless(demo): intake:ok", files)
         self.assertNotIn("req.md", files)
 

@@ -72,7 +72,7 @@ MOCK_COMPLETE_PARTITION = """\
 [OK]   Pushed initiative/my-project"""
 
 MOCK_OPEN_PR = """\
-[OK]   Opening PR: feat/partition-1 → initiative/my-project
+[OK]   Opening PR: initiative/my-project → main
        https://github.com/your-org/your-repo/pull/42
 [INFO] Waiting for Builder merge confirmation..."""
 

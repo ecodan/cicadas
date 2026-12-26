@@ -11,6 +11,31 @@ If the `cicadas` command is on your PATH, `cicadas headless ...` is the same as 
 
 Files and exit codes are the only channel between roles. Commands print one JSON object with `--json`.
 
+## Where a run lives
+
+With commits enabled (the default) `start` creates a linked worktree on `initiative/{name}`, the **workspace**,
+from the default branch (or `origin/{default}` when that is ahead). The checkout you ran it from keeps its branch,
+index and files. With `commit=false`, without git, or when you are already on `initiative/{name}`, there is no
+separate workspace and everything happens where you are.
+
+- **Use the returned paths.** JSON carries `workspace` and absolute paths into it. Run `next`, `check`, `decide`,
+  `resume` and `approve` from any checkout. Write documents, verdicts, `feedback/round-N/*.md` and `answers.md`
+  in the run folder inside the workspace. `.cicadas/drafts/{name}/` where you ran `start` is now an unused copy.
+- **Run inside the workspace** anything else that takes the initiative's name (`get-events`, `emit-event`,
+  `create-lifecycle`); elsewhere they see only the old copy.
+- **After kickoff** the workspace stays. Start features there: `cicadas branch feat/x --initiative {name} ...`.
+  For a tweak or bug add `--from initiative/{name}`, because those branches otherwise start from the default
+  branch, which does not have the specs.
+- **Restart** an ended run by editing the requirements in the workspace, then `start {name} --restart`. It uses
+  the workspace's copy and prints its path. To start over from the original folder or a newer base, delete the
+  workspace and its branch first.
+- **Abandoned run:** its workspace is unmerged, so cleanup will not remove it. Keep what you need, then
+  `git worktree remove PATH` and `git branch -D initiative/{name}`. These discard the run's work: only a person
+  or orchestrator who means to should run them.
+- The review policy is read from the checkout where the command is run.
+- A run started by an older version is copied into a workspace at its next `check`, `scope`, `decide`,
+  `escalate`, `approve` or `resume`.
+
 ## The loop (drafting agent)
 
 ```
@@ -65,7 +90,7 @@ With no policy file the default is `enforce`: a clean run auto-approves and kick
 writes a file; `policy set KEY VALUE` edits it (`mode`, `sampling.rate`, `protected_paths`, `SIGNAL.BUILD_TYPE[.warn|.extreme]`).
 
 **Hard triggers always escalate (exit 10):** a protected path, a migration, a new runtime dependency, a suspected
-directive, module overlap with active work, a reviewer `BLOCK`, unresolved consistency findings, a stale or missing
+directive, module overlap with active work in any worktree (or a worktree whose work cannot be read), a reviewer `BLOCK`, unresolved consistency findings, a stale or missing
 reviewer verdict (`stale_verdict`, `missing_verdict`), a required document the reviewer did not read (`unread_document`;
 the reviewer lists what it read in `files_read`), a source that changed after start, a run that was escalated before,
 and random sampling (`sampled`, 5% by default, so a human sees a share of clean runs).

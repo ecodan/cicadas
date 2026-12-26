@@ -9,7 +9,7 @@ When no human is present and the work is a tweak, bug or initiative with a writt
 - Read `src/cicadas/headless/HEADLESS.md` first. Never ask a human; resolve every question by a preset, a recorded decision in `decisions.md`, or `headless escalate`.
 - Loop: `headless next {name} --json`, write the document it names, `headless check {name} --json`; repeat until `drafting_complete`. Then stop.
 - Exit codes: 0 ok, 3 check failed (fix and retry), 10 needs review (wait for approval), 20 blocked (questions in `questions.md`), 1 failed.
-- The drafting agent never runs `decide`, `approve` or `kickoff`. Default policy is `enforce`: a clean run auto-approves, hard triggers (protected path, migration, new runtime dependency, directive, module overlap, reviewer block, unresolved findings, stale/missing verdict, unread document, sampling) always escalate, and soft signals only warn. `headless policy show|init|set` manages it. Interactive mode is unchanged.
+- The drafting agent never runs `decide`, `approve` or `kickoff`. Default policy is `enforce`: a clean run auto-approves, hard triggers (protected path, migration, new runtime dependency, directive, module overlap, reviewer block, unresolved findings, stale/missing verdict, unread document, sampling) always escalate, and soft signals only warn. `headless policy show|init|set` manages it. With commits enabled a run works in its own worktree; use the `workspace` path the commands return. Interactive mode is unchanged.
 
 ## Python / Environment
 
