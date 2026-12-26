@@ -376,6 +376,13 @@
         "src/cicadas/headless",
         "evals/headless"
       ]
+    },
+    {
+      "timestamp": "2026-12-26T06:23:38.628790+00:00",
+      "branch": "run-isolation",
+      "summary": "Headless runs work in their own worktree; worktrees record owners; status and cleanup-worktree report state, age and stale reasons.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

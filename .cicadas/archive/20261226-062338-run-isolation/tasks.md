@@ -55,6 +55,6 @@ next_section: "## Partition: feat/worktree-owners"
 
 ## Initiative Boundary
 
-- [ ] Run the full test suite and update the user manual, README and release notes. <!-- id: 90 -->
+- [x] Run the full test suite and update the user manual, README and release notes. <!-- id: 90 -->
 - [x] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: complete-initiative -->
 - [ ] Open PR: initiative/run-isolation → master and await merge approval before continuing <!-- id: PR-initiative -->

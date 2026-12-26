@@ -57,3 +57,4 @@
 {"timestamp":"2026-12-26T06:19:34.276630+00:00","type":"task.complete","initiative":"run-isolation","branch":"feat/headless-workspace","data":{"task_id":"47","summary":"headless-workspace task 47"}}
 {"timestamp":"2026-12-26T06:19:34.402749+00:00","type":"task.complete","initiative":"run-isolation","branch":"feat/headless-workspace","data":{"task_id":"48","summary":"headless-workspace task 48"}}
 {"timestamp":"2026-12-26T06:19:34.527145+00:00","type":"partition.complete","initiative":"run-isolation","branch":"feat/headless-workspace","data":{"partition":"feat/headless-workspace","summary":"Commit-enabled headless runs work in their own linked worktree; overlap covers every worktree"}}
+{"timestamp":"2026-12-26T06:23:38.480977+00:00","type":"specs.archived","initiative":"run-isolation","branch":"initiative/run-isolation","data":{"archive_name":"20261226-062338-run-isolation","type":"initiative"}}
