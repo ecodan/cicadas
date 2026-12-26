@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from amendments import drop_originals
 from utils import WorktreeDirtyError, get_default_branch, get_project_root, get_registry_dir, load_json, remove_worktree, save_json
 
 LIGHTWEIGHT_PREFIXES = ("tweak/", "fix/", "skill/")
@@ -33,6 +34,7 @@ def handle_docs(initiative_name, cicadas):
     if choice == "D":
         drafts = cicadas / "drafts" / initiative_name
         drafts.parent.mkdir(parents=True, exist_ok=True)
+        drop_originals(active)
         shutil.move(str(active), str(drafts))
         print(f"  Specs moved to drafts/{initiative_name}")
     else:
