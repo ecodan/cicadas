@@ -19,9 +19,10 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from build_record import CHECKS_FILE, blocking_reviews, latest_verdicts, parse_verdict, read_lines, unreadable_lines
+from build_record import CHECKS_FILE, GATE_KINDS, blocking_reviews, latest_verdicts, parse_verdict, read_lines, unreadable_lines
 from report_evidence import ARCHIVE_RE, find_folder
 from utils import get_project_root, load_json
+from worktrees import read_owner
 
 PREFIXES: tuple[str, ...] = ("initiative/", "fix/", "tweak/", "skill/")  # the name after these is the build's name
 
@@ -48,13 +49,16 @@ def _current_branch(root: Path) -> str | None:
 def build_name(root: Path, branch: str) -> str:
     """The build a branch belongs to, or '' when nothing says.
 
-    The registry is asked first. A linked worktree may not list its own branch, so the branch name and then
-    the records of active and archived builds are asked next.
+    The registry is asked first. A linked worktree may not list its own branch, so its owner record, then the
+    branch name and then the records of active and archived builds are asked next.
     """
     registry: dict = load_json(root / ".cicadas" / "registry.json")
     entry: dict = registry.get("branches", {}).get(branch) or {}
     if entry.get("initiative"):
         return str(entry["initiative"])
+    owner: dict = read_owner(root) or {}
+    if owner.get("branch") == branch and owner.get("initiative"):
+        return str(owner["initiative"])
     if branch.startswith(PREFIXES):
         return branch.split("/", 1)[1]
     archived: list[Path] = sorted((root / ".cicadas" / "archive").glob(f"*/{CHECKS_FILE}"), reverse=True)  # newest first
@@ -140,8 +144,27 @@ def check_review(initiative: str | None = None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Check review verdicts for the current initiative")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="With no kind: check the recorded verdicts. With `code` or `security`: have a second agent review this branch.",
+        epilog="Running a review exits 0 pass, 1 block, 2 when it could not run or gave no verdict (nothing recorded).",
+    )
+    parser.add_argument("kind", nargs="?", choices=GATE_KINDS, help="Run this review")
     parser.add_argument("--initiative", default=None, help="Initiative name (default: detected from current branch)")
-    args: argparse.Namespace = parser.parse_args()
-    raise SystemExit(check_review(initiative=args.initiative))
+    parser.add_argument("--base", help="Review the changes since this ref (default: where the branch left its parent)")
+    parser.add_argument("--tool", help="Tool that runs the reviewer (default: the review_tool setting, or the one installed)")
+    parser.add_argument("--model", help="Model that reviews (default: the review_model setting)")
+    parser.add_argument("--builder-model", help="Model that built the work; `auto` uses it")
+    args: argparse.Namespace = parser.parse_args(argv)
+    if args.kind is None:
+        if args.base or args.tool or args.model or args.builder_model:
+            parser.error("--base, --tool, --model and --builder-model go with `code` or `security`")
+        return check_review(initiative=args.initiative)
+    # Imported here: review_run imports this module.
+    from review_run import run_review
+
+    return run_review(args.kind, args.initiative, base=args.base, tool=args.tool, model=args.model, builder_model=args.builder_model)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -9,7 +9,18 @@ You are **not** a linter. You are not Reflect. Your job is to evaluate whether t
 
 ## Who Reviews
 
-The builder does not review their own work when another agent can be started. Hand code review and security review **each to its own new agent**: a subagent, a task, or a new session of your tool that starts without your conversation. This is part of the operation; do not wait for the Builder to ask for one.
+The builder does not review their own work when another agent can be started. Hand code review and security review **each to its own new agent**: one that starts without your conversation. This is part of the operation; do not wait for the Builder to ask for one.
+
+**Start it with the command.** Commit, then run each of these:
+
+```
+python {cicadas-dir}/scripts/cicadas.py review code --builder-model <your model>
+python {cicadas-dir}/scripts/cicadas.py review security --builder-model <your model>
+```
+
+Add `--model` when **Which Model Reviews** picks one that no setting names. The command starts a reviewer that can only read, saves its report in `reviews/` (ignored by git) and records the verdict, so skip steps 7 and 8. It can run for 30 minutes: run it in the background and wait. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded.
+
+**On exit 2, read the message.** Fix what it names and run again. **If the command cannot run** (no supported tool or model), start a subagent, a task or a new session of your tool, and record its review yourself (step 8).
 
 - Neither reviewer does the other's review or is given its findings. The two may run at the same time.
 - Give the reviewer only: the initiative name, the branch or diff range, this file, and which of the two reviews it is. Do not pass your conversation, handoff notes or account of the work.
@@ -20,7 +31,7 @@ This applies to `feat/`, `fix/` and `tweak/` branches. A review of an `initiativ
 
 ## Which Model Reviews
 
-1. A model the Builder names for this run. If it cannot be started, follow the next step and say so.
+1. A model the Builder names for this run, else the `review_model` setting: the project's `.cicadas/config.json`, then the user's `~/.cicadas/config.json`. `auto` or unset means go on to the next step, as does a model that cannot be started; say so.
 2. Otherwise a different model that is at least as capable as the builder's.
 3. Otherwise, or when you cannot tell how capable another model is, the builder's own model.
 

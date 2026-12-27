@@ -331,6 +331,26 @@ def summarise_coverage(path: Path, root: Path) -> dict:
 # ── Recording ────────────────────────────────────────────────────────────────
 
 
+def safe_to_record(folder: Path, root: Path) -> bool:
+    """A committed link must not send a record outside the project's state folder."""
+    return not (folder / CHECKS_FILE).is_symlink() and folder.resolve().is_relative_to((root / ".cicadas").resolve())
+
+
+def save_review(folder: Path, root: Path, record: dict, findings: str | None) -> None:
+    """Append a review record. Code and security findings go to a local file, never into the record.
+
+    Raises OSError, with nothing recorded, when the findings cannot be saved.
+    """
+    if not safe_to_record(folder, root):
+        raise OSError(errno.ELOOP, f"the build folder or its {CHECKS_FILE} is a link")
+    ensure_ignore_rules(root)
+    if record["kind"] in GATE_KINDS:  # these findings point at flaws
+        save_findings(folder, record, findings)
+    elif findings is not None:
+        record = {**record, "findings": findings}
+    _append(folder / CHECKS_FILE, record)
+
+
 def _stamp(root: Path) -> dict:
     branch: str | None = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
     return {
@@ -535,16 +555,13 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         record = {"type": "pr", "url": args.url, "timestamp": _now()}
     if args.action == "review":
-        ensure_ignore_rules(root)
-        if args.kind in GATE_KINDS:  # these findings point at flaws: a local file, not the committed record
-            try:
-                save_findings(folder, record, findings)
-            except OSError as error:
-                print(f"[ERR]  Nothing recorded: could not save the findings in {folder.name}/reviews: {error.strerror}")
-                return 1
-        elif findings is not None:
-            record["findings"] = findings
-    _append(folder / CHECKS_FILE, record)
+        try:
+            save_review(folder, root, record, findings)
+        except OSError as error:
+            print(f"[ERR]  Nothing recorded: could not save the review in {folder.name}: {error.strerror}")
+            return 1
+    else:
+        _append(folder / CHECKS_FILE, record)
     shown: bool = args.action == "review" and args.kind in GATE_KINDS and bool(record.get("branch"))
     where: str = f" for {record['branch']} at {str(record.get('commit'))[:7]}" if shown else ""
     print(f"Recorded {args.action}{where}")

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Added: separate code and security review, and `cicadas review code|security`.** Each review goes to its own new agent that did not build the work. The command starts one that can only read, gives it the request, the plan and the diff, saves the report locally and records the verdict. Claude Code is the supported tool; other harnesses use their own subagent.
+- `cicadas init --review-model <model or auto>` sets the model in `~/.cicadas/config.json`; a project may override it. `kickoff` warns when none is set.
+- **Behavior change:** a code or security `block` now stops `open-pr`. A later passing review of that branch lifts it, as does one on the initiative branch that contains the blocked commit.
+- **Behavior change:** review findings are no longer committed. `checks.jsonl` holds only verdicts, and Cicadas adds ignore rules under `.cicadas/`. Files your repository already tracks stay tracked; to stop, run `git ls-files -ci --exclude-standard .cicadas`, check the list, then `git rm --cached` those files. History is not rewritten.
+
 **Changed: PR descriptions no longer compare the build with the request.** They say what is in the change and whether it is good. The agent shows you the differences and settles them before the PR is opened; with no one present it opens the PR and lists them in its reply.
 
 **Added: a tuner for Cicadas maintainers** (`tools/tuner/TUNER.md`, not installed with Cicadas). On demand it reviews runs in any project for token use, the value of checks and newer techniques, can trial leaner drafting instructions, and writes a short throwaway report under the system temp directory.
