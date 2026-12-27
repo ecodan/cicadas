@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source_hash": "sha256:36cecbcc0ec9d16591ceb174c04513d01297090c7a5f9da3372adbbe3528b42c",
+  "met": true,
+  "criteria": [
+    {
+      "id": "requirements-intake.states-a-goal",
+      "pass": true,
+      "note": "A maintainer's tool that reviews Cicadas runs and proposes improvements.",
+      "severity": "blocking"
+    },
+    {
+      "id": "requirements-intake.has-acceptance-signal",
+      "pass": true,
+      "note": "R1-R13 each state observable behaviour.",
+      "severity": "blocking"
+    },
+    {
+      "id": "requirements-intake.identifies-affected-area",
+      "pass": true,
+      "note": "A new tool in the Cicadas repo, not shipped; reads .cicadas records; writes .cicadas/inbox/.",
+      "severity": "blocking"
+    },
+    {
+      "id": "requirements-intake.no-contradiction",
+      "pass": true,
+      "note": "Requirements and limits agree.",
+      "severity": "blocking"
+    }
+  ]
+}

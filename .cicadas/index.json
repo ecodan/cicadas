@@ -453,6 +453,24 @@
       "summary": "Specs travel one way: approved specs are saved at kickoff and changed only by recorded amendments, a final check compares the code with the original request, and the report and PR list every difference.",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-26T22:04:54.818934+00:00",
+      "branch": "initiative/tuning-skill",
+      "summary": "Maintainer tuner in tools/tuner: reviews runs for token use, check value and newer techniques; optional trials of leaner drafting instructions; private findings inbox.",
+      "decisions": "",
+      "modules": [
+        "tools/tuner"
+      ]
+    },
+    {
+      "timestamp": "2026-12-26T23:13:27.032611+00:00",
+      "branch": "initiative/tuning-skill",
+      "summary": "Tuner changed at the maintainer's request: no privacy filter or inbox; throwaway report under the system temp directory.",
+      "decisions": "",
+      "modules": [
+        "tools/tuner"
+      ]
     }
   ]
 }

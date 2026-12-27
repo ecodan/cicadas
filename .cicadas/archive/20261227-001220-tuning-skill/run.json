@@ -1,0 +1,121 @@
+{
+  "approval": {
+    "at": "2026-12-26T21:39:00Z",
+    "by": "separate-reviewer",
+    "hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+    "path": "human"
+  },
+  "build_type": "initiative",
+  "commit": true,
+  "decision": {
+    "at": "2026-12-26T21:38:55Z",
+    "reasons": [
+      {
+        "code": "previously_escalated",
+        "detail": "this run was escalated before",
+        "kind": "hard"
+      }
+    ],
+    "value": "escalate",
+    "warnings": [
+      {
+        "code": "too_many_assumptions",
+        "detail": "8 assumptions > 3",
+        "kind": "soft"
+      }
+    ]
+  },
+  "escalated_once": true,
+  "failure": null,
+  "feedback_rounds": [
+    {
+      "at": "2026-12-26T21:36:40Z",
+      "files": [
+        ".cicadas/drafts/tuning-skill/feedback/round-1/review.md"
+      ],
+      "n": 1
+    }
+  ],
+  "frozen_hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+  "history": [
+    {
+      "at": "2026-12-26T21:33:00Z",
+      "event": "start",
+      "phase": "drafting"
+    },
+    {
+      "at": "2026-12-26T21:34:27Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T21:36:35Z",
+      "event": "escalate",
+      "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-26T21:36:40Z",
+      "event": "resume_feedback",
+      "phase": "revising",
+      "round": 1
+    },
+    {
+      "at": "2026-12-26T21:37:07Z",
+      "event": "plan_done",
+      "phase": "drafted"
+    },
+    {
+      "at": "2026-12-26T21:38:55Z",
+      "event": "escalate",
+      "phase": "needs_review"
+    },
+    {
+      "at": "2026-12-26T21:39:00Z",
+      "by": "separate-reviewer",
+      "event": "approve",
+      "phase": "approved"
+    },
+    {
+      "at": "2026-12-26T21:39:10Z",
+      "event": "kicked_off",
+      "phase": "kicked_off"
+    }
+  ],
+  "initiative_profile": "technical",
+  "intake": {
+    "failed_criteria": [],
+    "met": true
+  },
+  "intent": "Cicadas tuner skill",
+  "max_check_attempts": 3,
+  "name": "tuning-skill",
+  "outcome": "approved",
+  "phase": "kicked_off",
+  "plan": [
+    "intake",
+    "draft:technical-brief.md",
+    "draft:operator-experience.md",
+    "draft:tech-design.md",
+    "draft:approach.md",
+    "draft:tasks.md",
+    "consistency"
+  ],
+  "review": {
+    "confidence": 0.8,
+    "hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+    "verdict": "PASS_WITH_NOTES"
+  },
+  "run_id": "2026-12-26T21:33:00Z-1fab",
+  "schema_version": 1,
+  "source": {
+    "path": "requirements.md",
+    "references": [],
+    "sha256": "sha256:36cecbcc0ec9d16591ceb174c04513d01297090c7a5f9da3372adbbe3528b42c"
+  },
+  "spec_set_hash": "sha256:337a130cb6ab35ccc13fb42ecc46047ab4e4f1ec2d706a788c1cbe36adf4a0d2",
+  "step": {
+    "attempts": 0,
+    "id": "drafting_complete",
+    "index": 7
+  }
+}

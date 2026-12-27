@@ -59,6 +59,10 @@ tests/test_templates.py: regression checks for the front matter contract and com
 
 A commit-enabled run works in its own linked worktree on `initiative/{name}`, leaving the caller's checkout unchanged; module overlap is checked across every worktree.
 
+## Maintainer tuner
+
+`tools/tuner/` (not shipped; runbook `TUNER.md`): on demand, reviews runs in any project for token use, the value of checks and newer techniques; optional trials of leaner drafting instructions; writes a throwaway report under the system temp directory, in general terms with no project details.
+
 ## Global install
 
 `pipx install git+https://github.com/ecodan/cicadas` gives a `cicadas` command; `cicadas install-skill --agent all` installs the skill into each vendor-confirmed harness's user-level folder (stamped copies, `--update`, `--uninstall`); `--agent NAME` also reaches experimental harnesses, `--project` installs into the repo, `--detect`/`--doctor` are read-only. All agent names and paths live in `scripts/harness_registry.py` (supported = vendor docs read; else experimental). `install.sh` remains for per-project installs and keeps its own agent list.
