@@ -112,18 +112,16 @@ if __name__ == "__main__":
     root = get_project_root()
     first_run = _is_first_run(root)
     settings: dict[str, str] = {k: v for k, v in (("review_model", args.review_model), ("review_tool", args.review_tool)) if v is not None}
-    # In an initialized project, saving a setting changes that setting only: init would also replace git hooks.
-    settings_only: bool = bool(settings) and (root / ".cicadas" / "registry.json").exists()
-    if not settings_only:
+    # Saving a setting changes that setting only: init would also create a project here and replace git hooks.
+    if not settings:
         init_cicadas(root)
-    if settings:
+    else:
         try:
             saved: Path = save_user_settings(settings)
         except (OSError, ValueError) as error:
             print(f"[ERR]  Review settings not saved: {error}")
             raise SystemExit(1) from error
         print(f"[OK]   Saved {', '.join(f'{k}={v}' for k, v in settings.items())} in {saved}")
-    if settings_only:
         raise SystemExit(0)
     try:
         config = load_config()

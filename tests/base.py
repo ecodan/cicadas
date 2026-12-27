@@ -22,6 +22,9 @@ class CicadasTest(unittest.TestCase):
         self.root = Path(self.test_dir)
         self.old_cwd = os.getcwd()
         os.chdir(self.test_dir)
+        # No test reads or writes the developer's own settings file.
+        self.old_user_config: str | None = os.environ.get("CICADAS_GLOBAL_CONFIG")
+        os.environ["CICADAS_GLOBAL_CONFIG"] = os.path.join(self.test_dir, "no-user-config.json")
 
         # Initialize .cicadas structure
         self.cicadas_dir = self.root / ".cicadas"
@@ -38,6 +41,10 @@ class CicadasTest(unittest.TestCase):
             json.dump({"entries": []}, f)
 
     def tearDown(self):
+        if self.old_user_config is None:
+            os.environ.pop("CICADAS_GLOBAL_CONFIG", None)
+        else:
+            os.environ["CICADAS_GLOBAL_CONFIG"] = self.old_user_config
         os.chdir(self.old_cwd)
         # Remove any linked worktrees before deleting the repo directory
         git_dir = self.root / ".git"
