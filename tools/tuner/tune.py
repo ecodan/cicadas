@@ -8,6 +8,7 @@ import argparse
 import json
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 import collect
@@ -28,6 +29,7 @@ def parser() -> argparse.ArgumentParser:
     gather.add_argument("projects", nargs="+", type=Path)
     gather.add_argument("--level", type=int, choices=(1, 2, 3), default=1, help="1 records; 2 adds git and pull requests; 3 adds transcripts")
     gather.add_argument("--transcripts", type=Path)
+    gather.add_argument("--since", type=date.fromisoformat, help="YYYY-MM-DD: only builds, commits and tokens from this day on")
     trials = subs.add_parser("trial", help="Compare current and leaner instructions").add_subparsers(dest="action", required=True)
     for action in ("prepare", "plan", "run"):
         sub = trials.add_parser(action)
@@ -44,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     args: argparse.Namespace = parser().parse_args(argv)
     try:
         if args.command == "collect":
-            facts: dict = collect.collect(args.projects, args.level, args.transcripts, CHECKOUT)
+            facts: dict = collect.collect(args.projects, args.level, args.transcripts, CHECKOUT, args.since)
             out: Path = scratch("review")
             (out / "facts.json").write_text(json.dumps(facts, indent=2), encoding="utf-8")
             print(collect.summary(facts))

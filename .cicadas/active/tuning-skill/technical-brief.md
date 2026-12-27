@@ -101,10 +101,13 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 <!-- /amended: A1 -->
 > Amended: see [A1](#a1)
 
+<!-- amended: A8 -->
 - **Acceptance criteria:**
   - A review with no findings is a run that changed nothing.
   - Under five occurrences is marked too few to judge.
   - An archived build with no test record is a skipped gate; all tasks ticked with a failed or missing test record is overstated progress; a lifecycle or review policy differing from the shipped default is an override.
+<!-- /amended: A8 -->
+> Amended: see [A8](#a8)
 
 ### FR-4: Outside techniques (source R6)
 
@@ -256,5 +259,27 @@ Nobody looks across Cicadas runs, so friction repeats. The maintainer cannot tel
 - By: builder agent (claude-sonnet-5-6)
 - Approved by: human
 - Effect: removes
+- Replaces: none
+
+<a id="a8"></a>
+### A8
+- Changes: Stopped work versus remarks
+- Date and stage: 2026-12-27, on initiative/tuning-skill at e92d979
+- Now: - Each check reports runs, how many stopped the work and how many only drew a remark; amendments are counted separately, not as a check.
+- Why: The first real run showed that counting any remark as a change overstated what checks achieve; the maintainer asked for the fix.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: replaces
+- Replaces: none
+
+<a id="a9"></a>
+### A9
+- Changes: Date range
+- Date and stage: 2026-12-27, on initiative/tuning-skill at e92d979
+- Now: collect takes --since YYYY-MM-DD and leaves out older builds, commits, pull requests and token records. Undated folders count as current work.
+- Why: The first real run had to cut out a week by hand; the maintainer asked for the fix.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: adds
 - Replaces: none
 <!-- amendments:end -->

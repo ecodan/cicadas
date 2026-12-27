@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -72,7 +73,7 @@ class TestCollect(TunerCase):
         self.assertIn(("technical-brief.md", "Risks and Rollback"), uncited)
         self.assertNotIn(("technical-brief.md", "Problem Statement"), uncited)
         review: dict = facts["checks"]["review:code"]
-        self.assertEqual((review["runs"], review["changed"], review["enough"]), (1, 0, False))
+        self.assertEqual((review["runs"], review["blocked"], review["remarked"], review["enough"]), (1, 0, 0, False))
         self.assertIn("tests", {g["gate"] for g in facts["gates_skipped"]})
         self.assertEqual(len(facts["overstated"]), 1)
         self.assertIsNone(facts["tokens"])
@@ -96,6 +97,40 @@ class TestCollect(TunerCase):
         self.assertEqual((tokens["input"], tokens["output"], tokens["cache_read"], tokens["messages"]), (10, 5, 100, 1))
         write(folder / "a.jsonl", json.dumps({"cwd": str(self.project)}) + "\n")
         self.assertIsNone(self.facts(3, folder)["tokens"])
+
+
+class TestCountsAndDates(TunerCase):
+    def build(self, name: str) -> Path:
+        return self.project / ".cicadas" / "archive" / name
+
+    def test_a_remark_is_not_counted_as_stopping_work(self) -> None:
+        records: list = [
+            {"type": "review", "kind": "code", "verdict": v, "findings": f} for v, f in (("notes", "tidy"), ("block", "bug"), ("pass", ""))
+        ]
+        write(self.build("20260301-000000-next") / "checks.jsonl", "".join(json.dumps(r) + "\n" for r in records))
+        write(self.build("20260301-000000-next") / "events.jsonl", json.dumps({"type": "spec.amended"}) + "\n")
+        facts: dict = self.facts()
+        row: dict = facts["checks"]["review:code"]
+        self.assertEqual((row["runs"], row["blocked"], row["remarked"]), (4, 1, 1))
+        self.assertEqual(facts["amendments"], 1)
+        self.assertNotIn("amendment", facts["checks"])
+
+    def test_since_leaves_out_older_builds_commits_and_tokens(self) -> None:
+        write(self.build("20260301-000000-next") / "tasks.md", "- [ ] one\n")
+        lines: list = [
+            {
+                "timestamp": f"2026-0{month}-01T10:00:00Z",
+                "cwd": str(self.project),
+                "message": {"id": f"m{month}", "usage": {"input_tokens": month, "output_tokens": 1}},
+            }
+            for month in (1, 3)
+        ]
+        write(self.tmp / "transcripts" / "a.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
+        facts: dict = collect.collect([self.project], 3, self.tmp / "transcripts", self.checkout, date(2026, 2, 1))
+        self.assertEqual([b["name"] for b in facts["builds"]], ["next"])
+        self.assertEqual(facts["tokens"]["input"], 3)
+        later: dict = collect.collect([self.project], 2, None, self.checkout, date(2099, 1, 1))
+        self.assertEqual(later["history"][0]["commits"], 0)
 
 
 class TestTranscriptsAndOutput(TunerCase):

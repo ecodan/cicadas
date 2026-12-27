@@ -10,6 +10,7 @@ import statistics
 import subprocess
 from collections import Counter
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -61,14 +62,16 @@ def as_dict(text: str) -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def builds(project: Path) -> list[dict[str, Any]]:
+def builds(project: Path, since: date | None = None) -> list[dict[str, Any]]:
     state: Path = project / ".cicadas"
     if not state.is_dir():
         raise ValueError(f"{project} has no .cicadas folder")
     found: list[dict[str, Any]] = []
     for location in ("drafts", "active", "archive"):
         for folder in sorted((state / location).glob("*")):
-            if folder.is_dir():
+            stamp: re.Match[str] | None = re.match(r"(\d{8})-", folder.name)
+            old: bool = bool(since and stamp and stamp.group(1) < f"{since:%Y%m%d}")  # undated folders are current work
+            if folder.is_dir() and not old:
                 found.append({"name": re.sub(r"^\d{8}-?\d{6}-", "", folder.name), "location": location, "folder": folder})
     return found
 
@@ -140,7 +143,7 @@ def _usages(value: object, owner: str | None = None) -> Iterator[tuple[str | Non
             yield from _usages(item, owner)
 
 
-def token_totals(projects: list[Path], folder: Path, not_read: list[str]) -> dict[str, int] | None:
+def token_totals(projects: list[Path], folder: Path, not_read: list[str], since: date | None = None) -> dict[str, int] | None:
     """Summed usage records, once per message id; None when there are none (never zero)."""
     keys: dict[str, tuple[str, ...]] = {
         "input": ("input_tokens", "prompt_tokens"),
@@ -151,6 +154,9 @@ def token_totals(projects: list[Path], folder: Path, not_read: list[str]) -> dic
     seen: dict[str, dict[str, int]] = {}
     for path, text in transcripts_for(projects, folder, not_read):
         for number, line in enumerate(json_lines(text)):
+            stamp: object = line.get("timestamp")
+            if since and isinstance(stamp, str) and stamp[:10] < since.isoformat():
+                continue
             for ident, usage in _usages(line):
                 counts: dict[str, int] = {k: next((usage[n] for n in names if isinstance(usage.get(n), int)), 0) for k, names in keys.items()}
                 if counts["input"] or counts["output"]:
@@ -160,13 +166,16 @@ def token_totals(projects: list[Path], folder: Path, not_read: list[str]) -> dic
     return {**{k: sum(c[k] for c in seen.values()) for k in keys}, "messages": len(seen)}
 
 
-def history(project: Path, not_read: list[str]) -> dict[str, Any]:
-    log: str | None = git(project, "log", "--all", "--name-only", "--format=%x00")
+def history(project: Path, not_read: list[str], since: date | None = None) -> dict[str, Any]:
+    window: list[str] = [f"--since={since.isoformat()}T00:00:00"] if since else []
+    log: str | None = git(project, "log", "--all", *window, "--name-only", "--format=%x00")
     if log is None:
         not_read.append(f"{project}: git history")
         return {"commits": 0, "records_only": 0, "pr_comments": None}
     commits: list[list[str]] = [[f for f in chunk.split("\n") if f] for chunk in log.split("\x00")[1:]]
     pulls: list[dict] | None = pull_requests(project, not_read)
+    if pulls is not None and since:
+        pulls = [p for p in pulls if str(p.get("createdAt", "9"))[:10] >= since.isoformat()]
     return {
         "commits": len(commits),
         "records_only": sum(1 for files in commits if files and all(f.startswith(".cicadas/") for f in files)),
@@ -177,7 +186,7 @@ def history(project: Path, not_read: list[str]) -> dict[str, Any]:
 def pull_requests(project: Path, not_read: list[str]) -> list[dict] | None:
     try:
         done: subprocess.CompletedProcess[str] = subprocess.run(
-            ["gh", "pr", "list", "--state", "all", "--limit", "100", "--json", "number,body,comments,reviews"],
+            ["gh", "pr", "list", "--state", "all", "--limit", "100", "--json", "number,createdAt,comments,reviews"],
             cwd=project,
             capture_output=True,
             text=True,
@@ -191,17 +200,20 @@ def pull_requests(project: Path, not_read: list[str]) -> list[dict] | None:
 
 
 class Checks:
+    """Runs of each check: how many stopped the work, and how many only had something to say."""
+
     def __init__(self) -> None:
         self.rows: dict[str, list[int]] = {}
 
-    def add(self, name: str, changed: bool, cost: int = 0) -> None:
-        row: list[int] = self.rows.setdefault(name, [0, 0, 0])
+    def add(self, name: str, blocked: bool, remarked: bool = False, cost: int = 0) -> None:
+        row: list[int] = self.rows.setdefault(name, [0, 0, 0, 0])
         row[0] += 1
-        row[1] += int(changed)
-        row[2] += cost
+        row[1] += int(blocked)
+        row[2] += int(remarked and not blocked)
+        row[3] += cost
 
     def as_dict(self) -> dict[str, dict[str, Any]]:
-        return {n: {"runs": r, "changed": c, "cost_words": w, "enough": r >= ENOUGH} for n, (r, c, w) in sorted(self.rows.items())}
+        return {n: {"runs": r, "blocked": b, "remarked": m, "cost_words": w, "enough": r >= ENOUGH} for n, (r, b, m, w) in sorted(self.rows.items())}
 
 
 def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
@@ -210,10 +222,12 @@ def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
     for record in records:
         kind: str = str(record.get("type"))
         if kind in ("tests", "qa"):
-            checks.add(kind, record.get("exit_code") != 0, words(json.dumps(record)))
+            checks.add(kind, record.get("exit_code") != 0, cost=words(json.dumps(record)))
         elif kind == "review":
             found: str = str(record.get("findings") or "")
-            checks.add(f"review:{record.get('kind')}", bool(found) or record.get("verdict") not in ("pass", "met"), words(found))
+            verdict: object = record.get("verdict")
+            remarked: bool = bool(found) or verdict not in ("pass", "met")
+            checks.add(f"review:{record.get('kind')}", verdict == "block", remarked, words(found))
     if (folder / "events.jsonl").exists():
         for event in json_lines(read(folder / "events.jsonl", not_read)):
             data: dict = event.get("data") if isinstance(event.get("data"), dict) else {}
@@ -221,15 +235,13 @@ def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
                 step: str = str(data.get("step"))
                 document: Path = folder / step.removeprefix("draft:")
                 cost: int = words(read(document, not_read)) if document.is_file() else 0
-                checks.add(f"headless.check:{step}", data.get("ok") is False, cost)
-            elif event.get("type") == "spec.amended":
-                checks.add("amendment", True, words(json.dumps(data)))
+                checks.add(f"headless.check:{step}", data.get("ok") is False, cost=cost)
     if (folder / "spec-review.json").exists():
         text: str = read(folder / "spec-review.json", not_read)
         review: dict = as_dict(text)
-        checks.add("review:spec", bool(review.get("findings")) or review.get("verdict") != "PASS", words(text))
+        checks.add("review:spec", review.get("verdict") == "BLOCK", bool(review.get("findings")), words(text))
     for feedback in folder.glob("feedback/round-*"):
-        checks.add("feedback round", True, sum(words(read(p, not_read)) for p in feedback.glob("*.md")))
+        checks.add("feedback round", True, cost=sum(words(read(p, not_read)) for p in feedback.glob("*.md")))
     return records
 
 
@@ -248,7 +260,7 @@ def _overrides(project: Path, found: list[dict[str, Any]], checkout: Path, not_r
     return out
 
 
-def collect(projects: list[Path], level: int, transcripts: Path | None, checkout: Path) -> dict[str, Any]:
+def collect(projects: list[Path], level: int, transcripts: Path | None, checkout: Path, since: date | None = None) -> dict[str, Any]:
     if level not in (1, 2, 3):
         raise ValueError("level must be 1, 2 or 3")
     if level == 3 and transcripts is None:
@@ -264,8 +276,9 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
     overrides: list[dict[str, str]] = []
     names: list[dict[str, str]] = []
     unrecorded: int = 0
+    amended: int = 0
     for project in projects:
-        found: list[dict[str, Any]] = builds(project)
+        found: list[dict[str, Any]] = builds(project, since)
         overrides += _overrides(project, found, checkout, not_read)
         for build in found:
             folder: Path = build["folder"]
@@ -285,6 +298,8 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
                     row[0] += 1
                     row[1] += int(heading.lower() in later or f"#{slug(heading)}" in later)
             records: list[dict] = _checks_of(folder, checks, not_read)
+            if (folder / "events.jsonl").exists():
+                amended += sum(e.get("type") == "spec.amended" for e in json_lines(read(folder / "events.jsonl", not_read)))
             recording: bool = (folder / "checks.jsonl").exists()  # builds from before check records cannot show a skipped gate
             unrecorded += int(build["location"] == "archive" and not recording)
             skipped += [{"build": build["name"], "gate": str(r.get("kind")), "why": "skipped"} for r in records if r.get("type") == "skip"]
@@ -300,6 +315,8 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
     files += [p for d in ("emergence", "templates", "rubrics") for p in sorted((instructions / d).glob("*.md"))]
     return {
         "level": level,
+        "since": since.isoformat() if since else None,
+        "amendments": amended,
         "projects": [str(p) for p in projects],
         "transcripts": str(transcripts.resolve()) if level == 3 and transcripts else None,
         "builds": names,
@@ -312,25 +329,27 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
         "predates_recording": unrecorded,
         "overstated": overstated,
         "overrides": overrides,
-        "history": [history(p, not_read) for p in projects] if level >= 2 else None,
-        "tokens": token_totals(projects, transcripts, not_read) if level == 3 and transcripts else None,
+        "history": [history(p, not_read, since) for p in projects] if level >= 2 else None,
+        "tokens": token_totals(projects, transcripts, not_read, since) if level == 3 and transcripts else None,
         "not_read": not_read,
     }
 
 
 def summary(facts: dict[str, Any]) -> str:
     """A short table for the terminal."""
+    window: str = f" since {facts['since']}" if facts["since"] else ""
     out: list[str] = [
-        f"Level {facts['level']}: {len(facts['projects'])} project(s), {len(facts['builds'])} build(s)",
+        f"Level {facts['level']}{window}: {len(facts['projects'])} project(s), {len(facts['builds'])} build(s)",
         "Words (not tokens) per document:",
     ]
     out += [f"  {n}: {d['count']} x, median {d['words_median']:.0f}" for n, d in facts["documents"].items()]
-    out.append("Checks (runs / changed something):")
-    out += [f"  {n}: {c['runs']} / {c['changed']}{'' if c['enough'] else '  (too few runs)'}" for n, c in facts["checks"].items()]
+    out.append("Checks (runs / stopped work / only remarked):")
+    out += [f"  {n}: {c['runs']} / {c['blocked']} / {c['remarked']}{'' if c['enough'] else '  (too few runs)'}" for n, c in facts["checks"].items()]
     gates: Counter[str] = Counter(g["gate"] for g in facts["gates_skipped"])
     out.append(f"Skipped gates: {dict(gates) or 'none'}. Overstated progress: {len(facts['overstated'])}. Overrides: {len(facts['overrides'])}.")
     if facts["predates_recording"]:
         out.append(f"{facts['predates_recording']} archived build(s) predate check records; their gates are unknown.")
+    out.append(f"Spec amendments: {facts['amendments']}")
     if facts["level"] == 3:
         out.append(f"Tokens: {facts['tokens'] or 'not found'}")
     out += [f"Not read: {item}" for item in facts["not_read"]]
