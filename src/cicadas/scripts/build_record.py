@@ -423,6 +423,8 @@ def main(argv: list[str] | None = None) -> int:
 
     root: Path = get_project_root()
     folder: Path | None = find_folder(args.initiative, root)
+    if args.action in ("review", "skip") and args.kind in GATE_KINDS:  # where the gate will look: not a same-named draft
+        folder = find_folder(args.initiative, root, drafts=False) or folder
     if folder is None:
         print(f"[ERR]  No draft, active or archived initiative named '{args.initiative}'.")
         return 1
@@ -442,10 +444,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.builder_model:
             record["builder_model"] = args.builder_model
         if args.branch:
-            if _git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{args.branch}") is None:
+            # an exact name from the list: rev-parse would also take expressions and, on some disks, another case
+            branches: list[str] = (_git(root, "for-each-ref", "--format=%(refname:strip=2)", "refs/heads/") or "").splitlines()
+            if args.branch not in branches:
                 print(f"[ERR]  Nothing recorded: there is no local branch '{args.branch}'.")
                 return 1
-            record["branch"] = args.branch
+            if args.branch != record["branch"]:  # not checked out here, so this checkout's commit and changes are not its own
+                record.update(branch=args.branch, commit=_git(root, "rev-parse", f"refs/heads/{args.branch}"), dirty=False)
         elif args.kind in GATE_KINDS and _git(root, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD":
             print("[ERR]  Nothing recorded: HEAD is detached, so the reviewed branch is unknown. Pass --branch.")
             return 1

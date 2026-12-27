@@ -216,6 +216,8 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         if latest:
             record = max(latest, key=lambda item: str(item[1].get("timestamp") or ""))[1]
             noted = sorted(key[0] for key, r in latest if r.get("verdict") == "notes")
+            if noted:  # show the review that left the notes: its reviewer, model and findings
+                record = max((r for _, r in latest if r.get("verdict") == "notes"), key=lambda r: str(r.get("timestamp") or ""))
     # review.md still counts when the only thing saved about code review is that it was skipped
     skipped_over_block: bool = bool(
         record

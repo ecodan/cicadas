@@ -748,16 +748,22 @@ def _branch_covers(build: Build, names: list[str]) -> tuple[str, ...]:
     return tuple(p for p in build.partitions if p in names or p.removeprefix("feat/") in names)
 
 
+def _heading_branches(review: str) -> list[str]:
+    """The branches named in the first `## Code Review:` heading of review.md."""
+    headings: list[str] = re.findall(r"^## Code Review:(.*)$", review, re.MULTILINE)
+    return [n.strip(" `\r") for n in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", headings[0]))] if headings else []
+
+
 def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ...]) -> list[Evidence]:
     records: list[dict] = read_lines(build.folder / CHECKS_FILE)
     latest: dict[tuple[str, str], dict] = latest_verdicts(records)
     reviewed: list[str] = [branch for branch, kind in latest if kind == "code"]
-    covered: tuple[str, ...] = _branch_covers(build, reviewed)
-    if "" in reviewed and build.kind != "initiative":  # a fix or tweak has one branch
-        covered = (build.final_branch,)
-    blocked_now: bool = any(r.get("kind") == "code" for r in blocking_reviews(records, build.final_branch))
-    # old records name no branch, so for coverage an initiative still asks review.md's heading
-    if reviewed and (covered or blocked_now or build.review is None):  # the records decide
+    if reviewed:  # the records decide; review.md can only say which partitions an old, branchless record covered
+        covered: tuple[str, ...] = _branch_covers(build, reviewed)
+        if "" in reviewed and build.kind != "initiative":  # a fix or tweak has one branch
+            covered = (build.final_branch,)
+        elif not covered and build.review is not None:
+            covered = _branch_covers(build, _heading_branches(build.review))
         blocked: list[str] = [str(r.get("branch") or "") for r in blocking_reviews(records, build.final_branch) if r.get("kind") == "code"]
         if blocked:
             where: str = ", ".join(b for b in blocked if b) or "an unrecorded branch"
@@ -766,10 +772,9 @@ def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ..
         return [Evidence(DONE, "code review record", CHECKS_FILE, covered, started=True)]
     if build.review is None:
         return []
-    headings: list[str] = re.findall(r"^## Code Review:(.*)$", build.review, re.MULTILINE)
     verdicts: list[str] = [v for line in build.review.splitlines() if (v := parse_verdict(line))]
     covers: tuple[str, ...] = ()
-    names: list[str] = [n.strip(" `\r") for n in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", headings[0]))] if headings else []
+    names: list[str] = _heading_branches(build.review)
     covers = _branch_covers(build, names)
     scope: str = f" for {', '.join(n for n in names if n)}" if names else ""
     if "BLOCK" in verdicts:

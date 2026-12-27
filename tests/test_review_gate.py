@@ -242,6 +242,53 @@ class TestGateEdges(GateCase):
     def test_an_unknown_branch_name_is_refused(self) -> None:
         self.assertEqual(self.record_cli("--branch", "feat/nope").returncode, 1)
 
+    def test_branch_must_be_an_exact_local_branch_name(self) -> None:
+        self.git("branch", "feat/a")
+        for name in ("feat/a~0", "feat/a^{commit}", "feat/a@{0}", "Feat/A"):
+            self.assertEqual(self.record_cli("--branch", name).returncode, 1, name)
+        self.assertFalse((self.folder / br.CHECKS_FILE).exists())
+
+    def test_named_branch_saves_that_branch_tip(self) -> None:
+        self.git("checkout", "-q", "-b", "feat/a")
+        (self.root / "app.py").write_text("a = 2\n")
+        self.git("commit", "-q", "-am", "work")
+        tip: str = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "initiative/n")
+        (self.root / "app.py").write_text("a = 3\n")  # uncommitted here, not on the reviewed branch
+        self.assertEqual(self.record_cli("--branch", "feat/a").returncode, 0)
+        saved: dict = br.read_lines(self.folder / br.CHECKS_FILE)[-1]
+        self.assertEqual((saved["commit"], saved["dirty"]), (tip, False))
+
+    def test_a_review_of_an_archived_build_is_not_saved_in_a_draft(self) -> None:
+        folder: Path = self.cicadas_dir / "archive" / "20260101-000000-t"
+        folder.mkdir(parents=True)
+        (folder / "tweaklet.md").write_text("x\n")
+        draft: Path = self.cicadas_dir / "drafts" / "t"
+        draft.mkdir(parents=True)
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPTS_DIR / "cicadas.py"),
+                "record",
+                "review",
+                "t",
+                "--kind",
+                "code",
+                "--verdict",
+                "pass",
+                "--by",
+                "self",
+                "--model",
+                "m",
+            ],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue((folder / br.CHECKS_FILE).exists())
+        self.assertFalse((draft / br.CHECKS_FILE).exists())
+
     def test_missing_security_review_warns(self) -> None:
         self.save(record("code", "pass", "feat/a", 1))
         code, out = self.gate("feat/a")
@@ -336,6 +383,20 @@ class TestReportRows(GateCase):
         row: rv.Check = self.row("Code review")
         self.assertEqual(row.status, rv.NOTES)
         self.assertIn("feat/a", row.detail)
+
+    def test_notes_row_shows_who_left_the_notes(self) -> None:
+        self.save({**record("code", "notes", "feat/a", 1, by="self"), "findings": "look here"}, record("code", "pass", "feat/b", 2))
+        row: rv.Check = self.row("Code review")
+        self.assertIn("Self-review", row.detail)
+        self.assertEqual(row.more, "look here")
+
+    def test_review_md_gives_only_coverage_to_records_without_a_branch(self) -> None:
+        self.register({"feat/a": "n"})
+        (self.folder / "review.md").write_text("## Code Review: feat/a\n**Verdict: BLOCK**\n")
+        self.save(record("code", "pass", None, 1))
+        build = ev.load("n", self.root)
+        assert build is not None
+        self.assertEqual(next(g for g in ev.evaluate_gates(build) if g.id == "code-review").state, ev.DONE)
 
     def test_file_order_does_not_revive_a_lifted_block(self) -> None:
         self.save(record("code", "pass", "initiative/n", 3), record("code", "block", "feat/a", 1))
