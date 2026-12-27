@@ -463,7 +463,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         record = {"type": "pr", "url": args.url, "timestamp": _now()}
     _append(folder / CHECKS_FILE, record)
-    where: str = f" for {record['branch']} at {str(record.get('commit'))[:7]}" if args.action == "review" and record.get("branch") else ""
+    shown: bool = args.action == "review" and args.kind in GATE_KINDS and bool(record.get("branch"))
+    where: str = f" for {record['branch']} at {str(record.get('commit'))[:7]}" if shown else ""
     print(f"Recorded {args.action}{where}")
     return 0
 

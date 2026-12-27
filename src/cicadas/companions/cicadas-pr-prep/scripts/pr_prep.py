@@ -557,7 +557,8 @@ def latest_verdicts(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict
     """The same rule as build_record.py in the main skill: the latest review by timestamp for each (branch, kind)."""
     found: dict[tuple[str, str], dict[str, Any]] = {}
     for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
-        if record.get("type") != "review" or record.get("kind") not in ("code", "security") or record.get("verdict") not in ("pass", "notes", "block"):
+        kind: Any = record.get("kind")
+        if record.get("type") != "review" or kind not in ("code", "security") or record.get("verdict") not in ("pass", "notes", "block"):
             continue
         branch: Any = record.get("branch")
         found[(branch if isinstance(branch, str) else "", str(record["kind"]))] = record
