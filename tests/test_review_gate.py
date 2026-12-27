@@ -535,8 +535,8 @@ class TestLocalFindings(GateCase):
         records: str = self.saved("--kind", "security", "--verdict", "block", "--findings", "f.md")
         self.assertNotIn("findings", records)
         self.assertNotIn("a flaw", records)
-        target: Path = self.folder / "reviews" / "feat-a-security.md"
-        self.assertEqual(target.read_text(), "- a flaw in app.py")
+        target: Path = self.folder / "reviews" / "feat%2Fa-security.md"
+        self.assertEqual(target.read_text().split("\n", 1)[1], "- a flaw in app.py")
         self.git("check-ignore", str(target))
         self.assertEqual(self.row("Security review").more, "- a flaw in app.py")
         target.unlink()
@@ -548,7 +548,37 @@ class TestLocalFindings(GateCase):
         (self.root / "f.md").write_text("- old")
         self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
         self.saved("--kind", "code", "--verdict", "pass")
-        self.assertFalse((self.folder / "reviews" / "feat-a-code.md").exists())
+        self.assertFalse((self.folder / "reviews" / "feat%2Fa-code.md").exists())
+
+    def test_two_branch_names_do_not_share_a_file(self) -> None:
+        (self.root / "f.md").write_text("- for a-b")
+        self.on("feat/a-b")
+        self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
+        self.on("feat/a/b")
+        self.saved("--kind", "code", "--verdict", "pass")
+        self.assertIn("- for a-b", (self.folder / "reviews" / "feat%2Fa-b-code.md").read_text())
+
+    def test_a_newer_record_from_elsewhere_does_not_get_older_findings(self) -> None:
+        self.on("feat/a")
+        (self.root / "f.md").write_text("- old flaw")
+        self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
+        self.save({**record("code", "notes", "feat/a", 1), "timestamp": "2999-01-01T00:00:00+00:00"})  # recorded in another checkout
+        self.assertEqual(self.row("Code review").more, "")
+
+    def test_links_are_neither_written_nor_read(self) -> None:
+        self.on("feat/a")
+        outside: Path = self.root / "outside"
+        outside.mkdir()
+        (self.folder / "reviews").symlink_to(outside, target_is_directory=True)
+        (self.root / "f.md").write_text("- a flaw")
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "build_record.py"), "review", "n", "--kind", "code", "--verdict", "block"]
+        command += ["--by", "self", "--model", "m", "--findings", "f.md"]
+        self.assertEqual(subprocess.run(command, cwd=self.root, capture_output=True, check=False).returncode, 1)
+        self.assertEqual(list(outside.iterdir()), [])
+        saved: dict = record("code", "notes", "feat/a", 1)
+        (outside / "feat%2Fa-code.md").write_text(f"<!-- review {saved['timestamp']} -->\nprivate")
+        self.save(saved)
+        self.assertEqual(self.row("Code review").more, "")
 
     def test_an_old_record_keeps_its_findings(self) -> None:
         self.on("feat/a")
@@ -567,7 +597,7 @@ class TestLocalFindings(GateCase):
             cwd=other, check=True, capture_output=True,
         )
         lines: list[str] = (other / ".cicadas" / ".gitignore").read_text().splitlines()
-        self.assertEqual((lines[0], lines.count("reviews/")), ("mine.txt", 1))
+        self.assertEqual((lines[0], lines.count("active/*/reviews")), ("mine.txt", 1))
         self.assertIn("checks.jsonl merge=union", (other / ".cicadas" / ".gitattributes").read_text())
 
 
@@ -577,6 +607,7 @@ class TestIgnoreRules(CicadasTest):
 
     def test_every_findings_path_and_nothing_else(self) -> None:
         self.init_git()
+        (self.root / ".gitignore").write_text(".env\n")
         ensure_ignore_rules(self.root)
         for path in (
             "active/x/reviews/feat-a-code.md", "reviews/r.md", "drafts/x/review.md", "active/x/security-review.md", "active/x/report.html",
@@ -586,9 +617,28 @@ class TestIgnoreRules(CicadasTest):
             self.assertTrue(self.ignored(f".cicadas/{path}"), path)
         for path in (
             "active/x/feedback/round-1/review.md", "drafts/x/feedback/round-1/review.md", "active/x/consistency-findings.md",
-            "active/x/checks.jsonl", "canon/slices/reviews/summary.md", "review-findings.md",
+            "active/x/checks.jsonl", "canon/slices/reviews/summary.md", "canon/review.md", "review-findings.md",
         ):
             self.assertFalse(self.ignored(f".cicadas/{path}"), path)
+        for path in ("canon/.env", "active/x/feedback/round-1/.env", "drafts/x/.env"):
+            self.assertTrue(self.ignored(f".cicadas/{path}"), f"{path}: the project's own rule no longer applies")
+
+    def test_init_kickoff_and_report_write_the_rules(self) -> None:
+        self.init_git()
+        rules: Path = self.cicadas_dir / ".gitignore"
+        commands: tuple[list[str], ...] = (["init.py", "--no-tutorial"], ["kickoff.py", "n", "--intent", "i"], ["report.py", "n"])
+        for script, *args in commands:
+            rules.unlink(missing_ok=True)
+            run = subprocess.run([sys.executable, str(SCRIPTS_DIR / script), *args], cwd=self.root, capture_output=True, text=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn("active/*/reviews", rules.read_text(), script)
+
+    def test_kickoff_writes_the_rules_in_its_new_worktree(self) -> None:
+        self.init_git()
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "kickoff.py"), "n", "--intent", "i", "--worktree"]
+        subprocess.run(command, cwd=self.root, capture_output=True, check=True)
+        saved: str = json.loads((self.cicadas_dir / "registry.json").read_text())["initiatives"]["n"]["worktree_path"]
+        self.assertTrue((Path(saved).expanduser() / ".cicadas" / ".gitignore").is_file())
 
 
 if __name__ == "__main__":

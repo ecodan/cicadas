@@ -46,6 +46,7 @@ def _create_initiative_branch(root: Path, registry: dict[str, Any], name: str, s
         wt_dir = worktree_path(root, branch_name)
         try:
             created = create_worktree(root, branch_name, wt_dir, initiative=name)
+            ensure_ignore_rules(Path(created))
             registry["initiatives"][name]["worktree_path"] = str(created)
             save_json(get_registry_dir() / "registry.json", registry)
             print(f"[OK]   Worktree created: {created}")

@@ -120,7 +120,7 @@ src/cicadas/
 
 **Decision:** `record review --kind code|security` writes findings to `{build folder}/reviews/{branch-slug}-{kind}.md`, not into `checks.jsonl`. `ensure_ignore_rules()` writes `.cicadas/.gitignore`, keeping existing lines:
 
-<!-- amended: A4 -->
+<!-- amended: A4, A5 -->
 ```
 reviews/
 review.md
@@ -134,8 +134,8 @@ escalation.md
 archive/*/feedback/
 archive/**/review-feedback.md
 ```
-<!-- /amended: A4 -->
-> Amended: see [A4](#a4)
+<!-- /amended: A4, A5 -->
+> Amended: see [A4](#a4), [A5](#a5)
 
 It also sets `checks.jsonl merge=union` in `.cicadas/.gitattributes`, since parallel branches append to it. It runs from `init`, `kickoff`, `record review`, `report`, `review code|security` and headless commits, so linked worktrees and builds already active get it. Kickoff instructions and headless `kickoff` commit both files.
 
@@ -267,4 +267,21 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: replaces
 - Replaces: none
+
+<a id="a5"></a>
+### A5
+- Changes: Ignore rules anchored to the build folders
+- Date and stage: 2026-12-27, on feat/local-findings at ab3886f
+- Now:
+  ```
+  # each of reviews, review.md, security-review.md, report.html, review-input,
+  # spec-review.json and escalation.md, anchored under /, drafts/*/, active/*/ and archive/*/
+  archive/*/feedback/
+  archive/**/review-feedback.md
+  ```
+- Why: Unanchored rules needed un-ignore lines for canon and feedback, and those overrode the project's own ignore rules there, so a root-ignored .env became addable. Found by both reviewers of Partition 2.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: replaces
+- Replaces: A4
 <!-- amendments:end -->

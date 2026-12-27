@@ -160,7 +160,7 @@ class TestFindingsStayLocal(WorkspaceTest):
         origin = self.add_origin()
         self.start()
         folder = self.draft()
-        local: tuple[str, ...] = ("review.md", "security-review.md", "report.html", "reviews/feat-a-code.md", "review-input/1/a.diff")
+        local: tuple[str, ...] = ("review.md", "security-review.md", "report.html", "reviews/feat%2Fa-code.md", "review-input/1/a.diff")
         for name in (*local, "feedback/round-1/review.md"):
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text("text")

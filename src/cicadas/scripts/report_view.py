@@ -16,11 +16,10 @@ from pathlib import Path
 from build_record import (
     CHECKS_FILE,
     CODE_ONLY,
-    FINDINGS_LIMIT,
     GATE_KINDS,
     blocking_reviews,
-    findings_path,
     latest_verdicts,
+    read_findings,
     read_lines,
     read_worktree_log,
 )
@@ -220,11 +219,7 @@ def _findings(build: Build, record: dict, kind: str) -> str:
     """The findings in an older record, else the local file for that branch; '' leaves the verdict alone."""
     if record.get("findings") or kind not in GATE_KINDS:
         return str(record.get("findings") or "")
-    try:
-        path: Path = findings_path(build.folder, str(record.get("branch") or ""), kind)
-        return path.read_text(encoding="utf-8", errors="replace")[:FINDINGS_LIMIT]
-    except OSError:
-        return ""
+    return read_findings(build.folder, record)
 
 
 def _review_check(build: Build, root: Path, records: list[dict], kind: str, label: str, gate: Result | None) -> Check:

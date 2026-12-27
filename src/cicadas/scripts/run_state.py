@@ -17,7 +17,7 @@ from typing import Any, Iterator
 
 import spec_hash
 from headless_config import policy_path, spec_folder
-from utils import RULE_FILES, ensure_ignore_rules, get_project_root
+from utils import LOCAL_ONLY, RULE_FILES, ensure_ignore_rules, get_project_root
 
 SCHEMA_VERSION: int = 1
 PHASES: tuple[str, ...] = (
@@ -185,10 +185,6 @@ def git_preflight(run: RunState) -> None:
         raise RunStateError("git_dirty", "other changes are staged; refusing to commit the run step", "commit or unstage them first")
 
 
-# What the ignore rules cover in a run folder. `-f` overrides those rules, so they are left out by name.
-LOCAL_ONLY: tuple[str, ...] = ("reviews", "review.md", "security-review.md", "report.html", "review-input", "spec-review.json", "escalation.md")
-
-
 def git_commit_step(run: RunState, step: str, extra: list[str] | None = None) -> None:
     """Commit only the run folder (plus any extra paths, e.g. kickoff's registry change) on the current branch."""
     if run.data.get("commit") is False:
@@ -204,7 +200,7 @@ def git_commit_step(run: RunState, step: str, extra: list[str] | None = None) ->
         for extra_path in [*RULE_FILES, *(extra or [])]:
             if (root / extra_path).exists() or subprocess.run(["git", "ls-files", "--error-unmatch", extra_path], cwd=root, capture_output=True).returncode == 0:
                 paths.append(extra_path)
-        paths += [f":(exclude){rel}/{name}" for name in LOCAL_ONLY]
+        paths += [f":(exclude){rel}/{name}" for name in LOCAL_ONLY]  # `-f` overrides the ignore rules
         subprocess.run(["git", "add", "-A", "-f", "--", *paths], cwd=root, check=True, capture_output=True)
         if subprocess.run(["git", "diff", "--cached", "--quiet", "--", *paths], cwd=root).returncode == 0:
             return

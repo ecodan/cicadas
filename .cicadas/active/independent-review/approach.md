@@ -60,8 +60,8 @@ cli
 3. Instructions.
 
 ### Partition 2: Keep findings local → `feat/local-findings`
-**Modules**: `scripts/build_record.py`, `scripts/report_view.py`, `scripts/report_evidence.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/run_state.py`, `scripts/headless_review.py`
-**Scope**: ADR-6, ADR-7.
+**Modules**: `scripts/build_record.py`, `scripts/report_view.py`, `scripts/report_evidence.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/run_state.py`, `scripts/headless_review.py`, `scripts/report.py`, `scripts/review.py`, `emergence/code-review.md`, `SKILL.md`, `companions/cicadas-pr-prep`
+**Scope**: ADR-6, ADR-7, and A3.
 **Dependencies**: Requires Partition 1
 
 #### Artifact Type

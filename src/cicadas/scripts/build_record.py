@@ -24,6 +24,7 @@ Exit codes: 0 recorded, 1 recorded but the command failed, or nothing recorded.
 """
 
 import argparse
+import errno
 import json
 import re
 import subprocess
@@ -32,6 +33,7 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 from amendments import EFFECTS
 from utils import ensure_ignore_rules, get_default_branch, get_project_root, load_config, shorten_home
@@ -111,8 +113,46 @@ def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
 
 
 def findings_path(folder: Path, branch: str, kind: str) -> Path:
-    """Where the latest findings of one review are kept. The folder is ignored by git."""
-    return folder / "reviews" / f"{re.sub(r'[^A-Za-z0-9._-]+', '-', branch) or 'no-branch'}-{kind}.md"
+    """Where the latest findings of one review are kept. The folder is ignored by git.
+
+    The branch name is percent-encoded, so two branches never share a file.
+    """
+    return folder / "reviews" / f"{quote(branch, safe='') or 'no-branch'}-{kind}.md"
+
+
+def _linked(path: Path) -> bool:
+    """A committed link could send a write, or a read, anywhere."""
+    return path.is_symlink() or path.parent.is_symlink()
+
+
+def _marker(record: dict) -> str:
+    """The first line of a findings file, saying which record it belongs to."""
+    return f"<!-- review {record.get('timestamp')} -->\n"
+
+
+def save_findings(folder: Path, record: dict, text: str | None) -> None:
+    """Write the findings of a code or security record, or remove an earlier review's. Raises OSError."""
+    target: Path = findings_path(folder, str(record.get("branch") or ""), str(record.get("kind")))
+    if _linked(target):
+        raise OSError(errno.ELOOP, "it is a link")
+    if text is None:
+        target.unlink(missing_ok=True)
+        return
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(_marker(record) + text, encoding="utf-8")
+
+
+def read_findings(folder: Path, record: dict) -> str:
+    """The local findings of this very record, or '' when there are none here."""
+    target: Path = findings_path(folder, str(record.get("branch") or ""), str(record.get("kind")))
+    if _linked(target):
+        return ""
+    try:
+        text: str = target.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    marker: str = _marker(record)
+    return text[len(marker):][:FINDINGS_LIMIT] if text.startswith(marker) else ""
 
 
 def _saw(root: Path, review: dict, blocked: dict) -> bool:
@@ -492,15 +532,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "review":
         ensure_ignore_rules(root)
         if args.kind in GATE_KINDS:  # these findings point at flaws: a local file, not the committed record
-            target: Path = findings_path(folder, record["branch"], args.kind)
             try:
-                if findings is None:
-                    target.unlink(missing_ok=True)  # an earlier review's findings are not this one's
-                else:
-                    target.parent.mkdir(exist_ok=True)
-                    target.write_text(findings, encoding="utf-8")
+                save_findings(folder, record, findings)
             except OSError as error:
-                print(f"[ERR]  Nothing recorded: could not save the findings to {target.name}: {error.strerror}")
+                print(f"[ERR]  Nothing recorded: could not save the findings in {folder.name}/reviews: {error.strerror}")
                 return 1
         elif findings is not None:
             record["findings"] = findings
