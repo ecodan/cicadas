@@ -159,21 +159,6 @@ Scan the diff for logic bugs detectable without running the code:
 
 ---
 
-## Security Review
-
-Review the diff, and the code it touches, for:
-
-- Secrets, keys or tokens committed to code
-- Injection: SQL, shell or template strings built from input
-- Input used as a path, URL or query without validation
-- Missing authentication or authorization
-- Unsafe file, process or deserialization handling
-- New or changed dependencies that carry risk
-
-Each finding cites `file:line`, says how it could be exploited and how to fix it, and is **Blocking** or **Advisory**. The verdict line is the same as for code review. Record it with `--kind security`.
-
----
-
 ### Lightweight Mode (fix/ and tweak/ branches)
 
 Run checks **a through e** in order. Skip Architectural Conformance and Module Scope (no `tech-design.md` or `approach.md` to reference).
@@ -195,6 +180,21 @@ Run checks **a through e** in order. Skip Architectural Conformance and Module S
 **e. Correctness Scan** — same as Full mode g.
 
 **f. Code Quality** — same as Full mode h.
+
+---
+
+## Security Review
+
+Review the diff, and the code it touches, for:
+
+- Secrets, keys or tokens committed to code
+- Injection: SQL, shell or template strings built from input
+- Input used as a path, URL or query without validation
+- Missing authentication or authorization
+- Unsafe file, process or deserialization handling
+- New or changed dependencies that carry risk
+
+Each finding cites `file:line`, says how it could be exploited and how to fix it, and is **Blocking** or **Advisory**. The verdict line is the same as for code review. Record it with `--kind security`.
 
 ---
 
