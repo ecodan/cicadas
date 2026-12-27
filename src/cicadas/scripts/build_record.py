@@ -449,7 +449,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.branch not in branches:
                 print(f"[ERR]  Nothing recorded: there is no local branch '{args.branch}'.")
                 return 1
-            if args.branch != record["branch"]:  # not checked out here, so this checkout's commit and changes are not its own
+            if not record["branch"]:  # detached: what is checked out is what was reviewed, so keep its commit
+                if _git(root, "merge-base", "--is-ancestor", "HEAD", f"refs/heads/{args.branch}") is None:
+                    print(f"[ERR]  Nothing recorded: the commit checked out here is not on '{args.branch}'.")
+                    return 1
+                record["branch"] = args.branch
+            elif args.branch != record["branch"]:  # another branch is checked out, so this commit and its changes are not the reviewed ones
                 record.update(branch=args.branch, commit=_git(root, "rev-parse", f"refs/heads/{args.branch}"), dirty=False)
         elif args.kind in GATE_KINDS and _git(root, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD":
             print("[ERR]  Nothing recorded: HEAD is detached, so the reviewed branch is unknown. Pass --branch.")

@@ -248,6 +248,20 @@ class TestGateEdges(GateCase):
             self.assertEqual(self.record_cli("--branch", name).returncode, 1, name)
         self.assertFalse((self.folder / br.CHECKS_FILE).exists())
 
+    def test_detached_head_keeps_its_own_commit_when_the_branch_is_named(self) -> None:
+        self.git("checkout", "-q", "-b", "feat/a")
+        older: str = self.git("rev-parse", "HEAD")
+        self.git("commit", "-q", "--allow-empty", "-m", "later")
+        self.git("checkout", "-q", "--detach", older)
+        self.assertEqual(self.record_cli("--branch", "feat/a").returncode, 0)
+        self.assertEqual(br.read_lines(self.folder / br.CHECKS_FILE)[-1]["commit"], older)
+
+    def test_detached_commit_outside_the_named_branch_is_refused(self) -> None:
+        self.git("branch", "feat/a")
+        self.git("checkout", "-q", "--detach")
+        self.git("commit", "-q", "--allow-empty", "-m", "elsewhere")
+        self.assertEqual(self.record_cli("--branch", "feat/a").returncode, 1)
+
     def test_named_branch_saves_that_branch_tip(self) -> None:
         self.git("checkout", "-q", "-b", "feat/a")
         (self.root / "app.py").write_text("a = 2\n")
@@ -389,6 +403,17 @@ class TestReportRows(GateCase):
         row: rv.Check = self.row("Code review")
         self.assertIn("Self-review", row.detail)
         self.assertEqual(row.more, "look here")
+
+    def test_older_notes_do_not_make_the_row_out_of_date(self) -> None:
+        def commit(text: str) -> str:
+            (self.root / "app.py").write_text(text)
+            self.git("commit", "-q", "-am", text)
+            return self.git("rev-parse", "HEAD")
+
+        first: str = commit("a = 2\n")
+        second: str = commit("a = 3\n")
+        self.save({**record("code", "notes", "feat/a", 1), "commit": first}, {**record("code", "pass", "feat/b", 2), "commit": second})
+        self.assertEqual(self.row("Code review").status, rv.NOTES)
 
     def test_review_md_gives_only_coverage_to_records_without_a_branch(self) -> None:
         self.register({"feat/a": "n"})
