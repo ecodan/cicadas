@@ -34,7 +34,9 @@ if how.get("move"):
     subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "moved"], check=True)
 time.sleep(how.get("sleep", 0))
 if how.get("reject") and "--model" in sys.argv and sys.argv[sys.argv.index("--model") + 1] == how["reject"]:
-    print(json.dumps({{"is_error": True, "api_error_status": 404, "result": "no such model"}}))
+    if how.get("stderr"):
+        print('[tool:unrecognized_model] {{}}', file=sys.stderr)
+    print(json.dumps({{"is_error": True, "api_error_status": None if how.get("stderr") else 404, "result": "no such model"}}))
     sys.exit(1)
 report = how.get("report", "## Review\\n\\n- a finding\\n\\n**Verdict: PASS**")
 print(json.dumps({{"is_error": False, "result": report, "modelUsage": {{"small": {{"outputTokens": 1}}, "big-model": {{"outputTokens": 90}}}}}}))
@@ -292,6 +294,38 @@ class TestRunReview(ReviewCase):
         self.git("commit", "-q", "-m", "move dep")
         self.review("code", "--base", "HEAD~1")
         self.assertIn(f"Subproject commit {second}", self.calls()[0]["prompt"])
+
+    def test_a_model_rejected_on_stderr_falls_back_too(self) -> None:
+        self.review("code", "--builder-model", "x", fake={"reject": "x", "stderr": True})
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_the_review_tool_setting(self) -> None:
+        (self.outside / "user.json").write_text(json.dumps({"review_tool": "other-tool"}))
+        self.assertIn("'other-tool' is not a supported review tool", self.review("code", code=2))
+        (self.cicadas_dir / "config.json").write_text(json.dumps({"review_tool": "claude-code"}))
+        self.review("code")
+        self.assertEqual(self.cli("init.py", "--review-tool", "claude-code").returncode, 0)
+        self.assertEqual(json.loads((self.outside / "user.json").read_text()), {"review_tool": "claude-code"})
+
+    def test_a_pass_on_part_of_the_branch_does_not_lift_a_block(self) -> None:
+        self.review("security", code=1, fake={"report": "**Verdict: BLOCK**"})
+        self.commit("harmless.py")
+        self.assertIn("was not recorded", self.review("security", "--base", "HEAD~1"))
+        self.assertEqual([r["verdict"] for r in self.records()], ["block"])
+        self.review("security", "--base", "HEAD~1", code=1, fake={"report": "**Verdict: BLOCK**"})
+        self.assertEqual(len(self.records()), 2)
+
+    def test_another_initiative_cannot_take_a_branch_review(self) -> None:
+        (self.cicadas_dir / "active" / "other").mkdir()
+        self.assertIn("belongs to 'n'", self.review("code", "--initiative", "other", code=2))
+
+    def test_the_later_of_the_local_and_remote_initiative_branch_is_the_base(self) -> None:
+        self.git("checkout", "-q", "-b", "feat/b", "feat/a")
+        self.git("update-ref", "refs/remotes/origin/initiative/n", "feat/a")  # origin has merged feat/a; local has not
+        self.commit("only_b.py", "ONLY_B = 1\n")
+        self.review("code", "--initiative", "n")
+        self.assertIn("ONLY_B", self.calls()[0]["prompt"])
+        self.assertNotIn("THE_CHANGE", self.calls()[0]["prompt"])
 
     def test_no_supported_tool(self) -> None:
         (self.outside / "claude").unlink()

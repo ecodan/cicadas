@@ -226,6 +226,7 @@ python {cicadas-dir}/scripts/cicadas.py review security
 - It gets the original request, the plan and the diff. With no initiative for the branch, it reviews against the default branch and records nothing.
 - Set the model once with `cicadas.py init --review-model <model or auto>`; it is saved in `~/.cicadas/config.json`, and a project's `.cicadas/config.json` can override it.
 - Exit codes: 0 pass, 1 block, 2 could not run.
+- `--base` reviews part of a branch. A pass on part of a branch is not recorded; a block is.
 - Reports stay on your machine, in ignored `reviews/` folders. They point at flaws, so Cicadas never commits them. Only the verdict is committed.
 
 ### Step 6 — Create a PR

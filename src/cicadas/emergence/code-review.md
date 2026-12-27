@@ -20,7 +20,7 @@ python {cicadas-dir}/scripts/cicadas.py review security --builder-model <your mo
 
 Add `--model` when **Which Model Reviews** picks one that no setting names. The command starts a reviewer that can only read, saves its report in `reviews/` (ignored by git) and records the verdict, so skip steps 7 and 8. It can run for 30 minutes: run it in the background and wait. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded.
 
-**If the command cannot run** (exit 2, for example no supported tool), start a subagent, a task or a new session of your tool, and record its review yourself (step 8).
+**On exit 2, read the message.** Fix what it names and run again. **If the command cannot run** (no supported tool or model), start a subagent, a task or a new session of your tool, and record its review yourself (step 8).
 
 - Neither reviewer does the other's review or is given its findings. The two may run at the same time.
 - Give the reviewer only: the initiative name, the branch or diff range, this file, and which of the two reviews it is. Do not pass your conversation, handoff notes or account of the work.

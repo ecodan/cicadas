@@ -71,13 +71,46 @@ def _commit(root: Path, ref: str) -> str:
     return _git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
+def _initiative_base(root: Path, name: str) -> str | None:
+    """Where the partition left its initiative: by the local branch or origin's, whichever says later."""
+    bases: list[str] = []
+    for ref in (f"refs/heads/initiative/{name}", f"refs/remotes/origin/initiative/{name}"):
+        try:
+            bases.append(_git(root, "merge-base", ref, "HEAD").strip())
+        except CannotReview:
+            continue
+    if len(bases) == 2 and _contains(root, bases[1], bases[0]):
+        return bases[1]
+    return bases[0] if bases else None
+
+
+def _contains(root: Path, commit: str, earlier: str) -> bool:
+    try:
+        _git(root, "merge-base", "--is-ancestor", earlier, commit)
+    except CannotReview:
+        return False
+    return True
+
+
+def _narrowed(root: Path, branch: str, name: str, start: str) -> bool:
+    """Whether `start` leaves out commits of the branch, so a pass would not speak for all of it."""
+    try:
+        whole: str = _base(root, branch, name, None)
+    except CannotReview:
+        return False
+    return whole != start and _contains(root, start, whole)
+
+
 def _base(root: Path, branch: str, name: str, asked: str | None) -> str:
     """The commit the changes are counted from."""
     if asked:
         return _git(root, "merge-base", _commit(root, asked), "HEAD").strip()
-    parents: list[str] = []
     if branch.startswith("feat/") and name:
-        parents = [f"refs/heads/initiative/{name}", f"refs/remotes/origin/initiative/{name}"]
+        found: str | None = _initiative_base(root, name)
+        if found:
+            return found
+        print(f"[WARN] There is no initiative/{name} branch; counting changes from the default branch.")
+    parents: list[str] = []
     # full names: git would take a tag called `main` before the branch
     merged: str | None = default_ref(root)
     if merged:
@@ -300,7 +333,11 @@ def run_review(
         if branch == "HEAD":
             raise CannotReview("HEAD is detached; check out the branch to review")
         head: str = _commit(root, "HEAD")  # what the reviewer is given, even if the branch moves meanwhile
-        name: str = initiative or build_name(root, branch)
+        placed: str = build_name(root, branch)
+        name: str = initiative or placed
+        # a `block` saved in another build's folder would not stop this branch's PR
+        if initiative and placed and placed != initiative and all(find_folder(n, root, drafts=False) for n in (placed, initiative)):
+            raise CannotReview(f"'{branch}' belongs to '{placed}', not '{initiative}'")
         if name and not NAME.fullmatch(name):  # it is put in the reviewer's instructions, and the branch may supply it
             raise CannotReview(f"{json.dumps(name)} is not a usable initiative name")
         if not NAME.fullmatch(branch.replace("/", "-")):
@@ -338,6 +375,8 @@ def run_review(
         print(f"[INFO] {kind.capitalize()} review of {branch} ({start[:7]}..{head[:7]}) with {tool_name}, model {chosen or 'the default'}.")
         print(f"[INFO] This can take up to {TIME_LIMIT // 60} minutes.", flush=True)
         answer: Answer = _ask(root, launch, program, prompt, chosen, fallback)
+        # a pass on part of the branch must not lift an earlier `block`; a `block` on any part stands
+        partial: bool = bool(base) and folder is not None and answer.verdict != "block" and _narrowed(root, branch, name, start)
 
         record: dict = {
             "type": "review", "kind": kind, "verdict": answer.verdict, "by": "separate", "model": answer.model,
@@ -350,6 +389,9 @@ def run_review(
             ensure_ignore_rules(root)
             save_findings(root / ".cicadas", record, answer.report)
             where: Path = findings_path(root / ".cicadas", branch, kind)
+        elif partial:
+            save_findings(folder, record, answer.report)
+            where = findings_path(folder, branch, kind)
         else:
             save_review(folder, root, record, answer.report)
             where = findings_path(folder, branch, kind)
@@ -371,6 +413,8 @@ def run_review(
     print(f"Report: {where}")
     if folder is None:
         print("[INFO] No initiative, so nothing was recorded.")
+    elif partial:
+        print("[WARN] --base left out part of the branch, so this pass was not recorded. Review without --base to record one.")
     return 1 if answer.verdict == "block" else 0
 
 

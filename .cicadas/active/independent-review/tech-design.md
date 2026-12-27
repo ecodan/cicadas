@@ -284,4 +284,15 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: replaces
 - Replaces: A4
+
+<a id="a6"></a>
+### A6
+- Changes: A pass on part of a branch is not recorded
+- Date and stage: 2026-12-27, on feat/review-command at f6b71dc
+- Now: When `--base` leaves out commits of the branch, `cicadas review code|security` records a `block` but not a pass; it saves the report and says so.
+- Why: A review narrowed with --base could record a pass that lifts an earlier block without seeing the flawed code. Found by the security review of Partition 4.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: adds
+- Replaces: none
 <!-- amendments:end -->
