@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Changed: PR descriptions no longer compare the build with the request.** They say what is in the change and whether it is good. The agent shows you the differences and settles them before the PR is opened; with no one present it opens the PR and lists them in its reply.
+
 **Added: a tuner for Cicadas maintainers** (`tools/tuner/TUNER.md`, not installed with Cicadas). On demand it reviews runs in any project for token use, the value of checks and newer techniques, can trial leaner drafting instructions, and writes a short throwaway report under the system temp directory.
 
 **Fixed: committed state no longer carries your home directory.** `registry.json`, archive metadata, `events.jsonl` and `checks.jsonl` now write `~` in its place, so your username stays out of the repo. Existing files are not rewritten, and documents an agent writes by hand are not checked.
@@ -10,7 +12,7 @@
 - Kickoff saves the approved documents in `original/`. `requirements.md` is then frozen. A change to the PRD, UX, technical brief, operator experience or tech design is recorded with the new `cicadas amend`: the original wording stays, wrapped in tags, and an entry says what changed, why, who made it and who approved it. No step needs a human.
 - `cicadas amend {name} --check` finds specs that were reworded silently, and saved originals or amendments that were changed later.
 - New final check (`emergence/final-check.md`): a reviewer, ideally a different model with a fresh context, compares the code with the original request. `record review --kind requirements` takes the result with `--changes` and `--builder-model`.
-- The build report has a new section, "What changed from the original request". `report {name} --changes` prints it for the pull request.
+- The build report has a new section, "What changed from the original request". `report {name} --changes` prints it as Markdown.
 - **Behavior change:** `open-pr` refuses when a spec was reworded silently or, for an initiative, when the final check found a requirement that is not met.
 - Reflect now runs when a partition finishes or changes course, and corrects only what unfinished work relies on. Builds already underway have no saved original; they keep working and the report says so.
 
