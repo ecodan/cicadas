@@ -131,7 +131,8 @@ def build_prompt(root: Path, kind: str, branch: str, name: str, folder: Path | N
     else:
         request = "\n\n".join(_documents(root, folder)) or "No specs were found. Say so in the report."
     task: str = "Security Review section" if kind == "security" else "code review algorithm (not the security review)"
-    return f"""You are the reviewer. Do the {kind} review of branch `{branch}`, changes `{base[:12]}..{head[:12]}`{f", initiative `{name}`" if folder else ""}.
+    about: str = f", initiative `{name}`" if folder else ""
+    return f"""You are the reviewer. Do the {kind} review of branch `{branch}`, changes `{base[:12]}..{head[:12]}`{about}.
 
 Follow the {task} of the instructions below. You can only read: do not try to run commands or change files, and
 do not record anything. Do not open `review.md`, `security-review.md`, `checks.jsonl`, `handoff.md` or anything in a
