@@ -19,3 +19,5 @@
 {"timestamp":"2026-12-27T06:27:17.354562+00:00","type":"spec.amended","initiative":"independent-review","branch":"feat/local-findings","data":{"document":"tech-design.md","amendment":"A3","effect":"tightens"}}
 {"timestamp":"2026-12-27T06:27:21.998261+00:00","type":"spec.amended","initiative":"independent-review","branch":"feat/local-findings","data":{"document":"tech-design.md","amendment":"A4","effect":"replaces"}}
 {"timestamp":"2026-12-27T06:49:38.030640+00:00","type":"spec.amended","initiative":"independent-review","branch":"feat/local-findings","data":{"document":"tech-design.md","amendment":"A5","effect":"replaces"}}
+{"timestamp":"2026-12-27T07:13:29.578802+00:00","type":"task.complete","initiative":"independent-review","branch":"feat/local-findings","data":{"partition":"feat/local-findings"}}
+{"timestamp":"2026-12-27T07:13:29.706977+00:00","type":"partition.complete","initiative":"independent-review","branch":"feat/local-findings","data":{"partition":"feat/local-findings"}}

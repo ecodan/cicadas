@@ -135,7 +135,7 @@ cli
 #### Implementation Steps
 1. Spike the flags, sign-in, reported model and the hostile `CLAUDE.md`. If it fails, stop and tell the Builder.
 2. Settings and root detection.
-3. The command; Codex only if its flags are confirmed.
+3. The command, saving findings with `save_findings` in `build_record.py` after the record is made; Codex only if its flags are confirmed.
 4. Instructions and docs.
 5. The real trial.
 

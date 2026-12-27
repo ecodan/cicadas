@@ -38,16 +38,16 @@ next_section: "## Partition: feat/review-rules"
 
 ## Partition: feat/local-findings
 
-- [ ] Add `ensure_ignore_rules` with the ignore and attribute files, called from every writer; test from a linked worktree <!-- id: 20 -->
-- [ ] Commit the rule files at kickoff, headless included <!-- id: 21 -->
-- [ ] Save findings per branch and kind, and read them in the report; test <!-- id: 22 -->
-- [ ] Exclude findings from the forced headless add; test a run through kickoff with `git ls-files` <!-- id: 23 -->
-- [ ] Test headless approval in a clone without ignored files, with `consistency-findings.md` still committed and hashed <!-- id: 24 -->
-- [ ] Run the full suite <!-- id: 25 -->
-- [ ] Run lint <!-- id: 26 -->
-- [ ] Run Code Review <!-- id: 27 -->
-- [ ] Run Security review <!-- id: 28 -->
-- [ ] Run Reflect <!-- id: 29 -->
+- [x] Add `ensure_ignore_rules` with the ignore and attribute files, called from every writer; test from a linked worktree <!-- id: 20 -->
+- [x] Commit the rule files at kickoff, headless included <!-- id: 21 -->
+- [x] Save findings per branch and kind, and read them in the report; test <!-- id: 22 -->
+- [x] Exclude findings from the forced headless add; test a run through kickoff with `git ls-files` <!-- id: 23 -->
+- [x] Test headless approval in a clone without ignored files, with `consistency-findings.md` still committed and hashed <!-- id: 24 -->
+- [x] Run the full suite <!-- id: 25 -->
+- [x] Run lint <!-- id: 26 -->
+- [x] Run Code Review <!-- id: 27 -->
+- [x] Run Security review <!-- id: 28 -->
+- [x] Run Reflect <!-- id: 29 -->
 
 ## Partition: feat/findings-cleanup
 
