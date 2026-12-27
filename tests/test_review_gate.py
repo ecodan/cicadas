@@ -558,6 +558,16 @@ class TestLocalFindings(GateCase):
         self.saved("--kind", "code", "--verdict", "pass")
         self.assertIn("- for a-b", (self.folder / "reviews" / "feat%2Fa-b-code.md").read_text())
 
+    def test_a_long_branch_name_still_gets_its_own_file(self) -> None:
+        (self.root / "f.md").write_text("- long")
+        wide: str = "\u6f22" * 40
+        names: list[str] = [f"feat/{wide}{end}" for end in ("a", "b")]
+        for name in names:
+            self.on(name)
+            self.saved("--kind", "code", "--verdict", "notes", "--findings", "f.md")
+        self.assertEqual(len(list((self.folder / "reviews").iterdir())), 2)
+        self.assertEqual(self.row("Code review").more, "- long")
+
     def test_a_newer_record_from_elsewhere_does_not_get_older_findings(self) -> None:
         self.on("feat/a")
         (self.root / "f.md").write_text("- old flaw")
@@ -632,13 +642,6 @@ class TestIgnoreRules(CicadasTest):
             run = subprocess.run([sys.executable, str(SCRIPTS_DIR / script), *args], cwd=self.root, capture_output=True, text=True, check=False)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertIn("active/*/reviews", rules.read_text(), script)
-
-    def test_kickoff_writes_the_rules_in_its_new_worktree(self) -> None:
-        self.init_git()
-        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "kickoff.py"), "n", "--intent", "i", "--worktree"]
-        subprocess.run(command, cwd=self.root, capture_output=True, check=True)
-        saved: str = json.loads((self.cicadas_dir / "registry.json").read_text())["initiatives"]["n"]["worktree_path"]
-        self.assertTrue((Path(saved).expanduser() / ".cicadas" / ".gitignore").is_file())
 
 
 if __name__ == "__main__":

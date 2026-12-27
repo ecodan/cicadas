@@ -25,6 +25,7 @@ Exit codes: 0 recorded, 1 recorded but the command failed, or nothing recorded.
 
 import argparse
 import errno
+import hashlib
 import json
 import re
 import subprocess
@@ -115,9 +116,13 @@ def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
 def findings_path(folder: Path, branch: str, kind: str) -> Path:
     """Where the latest findings of one review are kept. The folder is ignored by git.
 
-    The branch name is percent-encoded, so two branches never share a file.
+    The branch name is percent-encoded, so two branches never share a file. A name too long for a file name is
+    cut and given a hash of the whole.
     """
-    return folder / "reviews" / f"{quote(branch, safe='') or 'no-branch'}-{kind}.md"
+    name: str = quote(branch, safe="") or "no-branch"
+    if len(name) > 150:
+        name = f"{name[:100]}-{hashlib.sha256(branch.encode('utf-8', errors='surrogateescape')).hexdigest()[:16]}"
+    return folder / "reviews" / f"{name}-{kind}.md"
 
 
 def _linked(path: Path) -> bool:
@@ -145,9 +150,9 @@ def save_findings(folder: Path, record: dict, text: str | None) -> None:
 def read_findings(folder: Path, record: dict) -> str:
     """The local findings of this very record, or '' when there are none here."""
     target: Path = findings_path(folder, str(record.get("branch") or ""), str(record.get("kind")))
-    if _linked(target):
-        return ""
     try:
+        if _linked(target):
+            return ""
         text: str = target.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ""

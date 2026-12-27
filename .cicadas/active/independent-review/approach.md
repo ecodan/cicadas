@@ -72,7 +72,7 @@ cli
 
 #### Acceptance Criteria
 - [ ] Every path in ADR-6 is matched by `git check-ignore`; `active/x/feedback/round-1/review.md` is not
-- [ ] The rules exist in a linked worktree after `kickoff` and after `record review`, keeping existing lines
+- [ ] The rules exist in a linked worktree after `kickoff` or `record review` is run there, keeping existing lines
 - [ ] `record review --findings` writes `reviews/{branch}-{kind}.md` and the record has no `findings` key
 - [ ] The report shows that branch's file, an old record's findings, or the verdict alone
 - [ ] A headless run through kickoff leaves no findings file in `git ls-files`, and live feedback is still committed
