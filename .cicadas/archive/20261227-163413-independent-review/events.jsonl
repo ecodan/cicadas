@@ -33,3 +33,4 @@
 {"timestamp":"2026-12-27T12:46:34.332746+00:00","type":"spec.amended","initiative":"independent-review","branch":"initiative/independent-review","data":{"document":"tech-design.md","amendment":"A7","effect":"adds"}}
 {"timestamp":"2026-12-27T16:26:10.851544+00:00","type":"spec.amended","initiative":"independent-review","branch":"initiative/independent-review","data":{"document":"tech-design.md","amendment":"A8","effect":"tightens"}}
 {"timestamp":"2026-12-27T16:26:15.712083+00:00","type":"spec.amended","initiative":"independent-review","branch":"initiative/independent-review","data":{"document":"technical-brief.md","amendment":"A1","effect":"adds"}}
+{"timestamp":"2026-12-27T16:34:13.127609+00:00","type":"specs.archived","initiative":"independent-review","branch":"initiative/independent-review","data":{"archive_name":"20261227-163413-independent-review","type":"initiative"}}
