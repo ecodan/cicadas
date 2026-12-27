@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from build_record import CHECKS_FILE, CODE_ONLY, read_lines, read_worktree_log
+from build_record import CHECKS_FILE, CODE_ONLY, blocking_reviews, read_lines, read_worktree_log
 from report_changes import Changes, collect, final_check, unmet
 from report_evidence import DONE, OPEN, SKIPPED, Build, Result, _git, _time, partition_merge, split_skip
 from worktrees import list_worktrees
@@ -207,8 +207,17 @@ def _coverage_checks(build: Build, root: Path, records: list[dict]) -> list[Chec
 
 
 def _review_check(build: Build, root: Path, records: list[dict], kind: str, label: str, gate: Result | None) -> Check:
-    record: dict | None = _latest(records, kind)
-    if record is None:
+    blocked: list[dict] = [r for r in blocking_reviews(records, build.final_branch) if r.get("kind") == kind]
+    record: dict | None = blocked[-1] if blocked else _latest(records, kind)
+    # review.md still counts when the only thing saved about code review is that it was skipped
+    skipped_over_block: bool = bool(
+        record
+        and record.get("type") == "skip"
+        and kind == "code"
+        and gate
+        and any(e.source == "review.md" and "BLOCK" in e.text for e in gate.evidence)
+    )
+    if record is None or skipped_over_block:
         if kind == "code" and build.review is not None and gate and any(e.source == "review.md" for e in gate.evidence):
             text: str = next(e.text for e in gate.evidence if e.source == "review.md")
             status: str = FAILED if "BLOCK" in text else NOTES if "NOTES" in text else PASSED
@@ -228,7 +237,9 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
             status = NOTES
     who: str = "Separate reviewer, not the author." if record.get("by") == "separate" else "Self-review: the author checked their own work."
     detail: str = f"{who} Model (as reported by the agent): {record.get('model', 'not given')}."
-    if _changed_since(build, root, record):
+    if blocked:
+        detail = f"Blocked on {record.get('branch') or 'an unrecorded branch'}. {detail}"
+    elif _changed_since(build, root, record):
         return Check(label, STALE, "Out of date", "The code changed after this review. " + detail)
     findings: str = str(record.get("findings") or "")
     return Check(label, status, headline, detail, "Findings" if findings else "", findings)

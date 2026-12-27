@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from build_record import CHECKS_FILE, blocking_reviews, latest_verdicts, parse_verdict, read_lines
 from get_events import get_events
-from review import parse_verdict
 from utils import get_default_branch, parse_partitions_dag
 
 DONE: str = "done"
@@ -742,17 +742,30 @@ def _resolve_task(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ...])
     return found
 
 
+def _branch_covers(build: Build, names: list[str]) -> tuple[str, ...]:
+    if build.final_branch in names:
+        return (WHOLE_BUILD,)
+    return tuple(p for p in build.partitions if p in names or p.removeprefix("feat/") in names)
+
+
 def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ...]) -> list[Evidence]:
+    records: list[dict] = read_lines(build.folder / CHECKS_FILE)
+    latest: dict[tuple[str, str], dict] = latest_verdicts(records)
+    reviewed: list[str] = [branch for branch, kind in latest if kind == "code"]
+    if reviewed:  # the records decide, so review.md is not read
+        blocked: list[str] = [str(r.get("branch") or "") for r in blocking_reviews(records, build.final_branch) if r.get("kind") == "code"]
+        if blocked:
+            where: str = ", ".join(b for b in blocked if b) or "an unrecorded branch"
+            covers: tuple[str, ...] = _branch_covers(build, blocked)
+            return [Evidence(OPEN, f"code review record: BLOCK on {where}", CHECKS_FILE, covers, decisive=True, started=True)]
+        return [Evidence(DONE, "code review record", CHECKS_FILE, _branch_covers(build, reviewed), started=True)]
     if build.review is None:
         return []
     headings: list[str] = re.findall(r"^## Code Review:(.*)$", build.review, re.MULTILINE)
     verdicts: list[str] = [v for line in build.review.splitlines() if (v := parse_verdict(line))]
     covers: tuple[str, ...] = ()
     names: list[str] = [n.strip(" `\r") for n in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", headings[0]))] if headings else []
-    if build.final_branch in names:
-        covers = (WHOLE_BUILD,)
-    else:
-        covers = tuple(p for p in build.partitions if p in names or p.removeprefix("feat/") in names)
+    covers = _branch_covers(build, names)
     scope: str = f" for {', '.join(n for n in names if n)}" if names else ""
     if "BLOCK" in verdicts:
         return [Evidence(OPEN, f"review.md: BLOCK{scope}", "review.md", covers, decisive=True, started=True)]

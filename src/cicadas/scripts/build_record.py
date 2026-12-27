@@ -24,6 +24,7 @@ Exit codes: 0 recorded, 1 recorded but the command failed, or nothing recorded.
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -44,6 +45,16 @@ RESULTS: tuple[str, ...] = ("met", "amended", "not met")
 VIEWS: tuple[str, ...] = ("reasonable", "questionable", "written after the code")
 SCOPES: tuple[str, ...] = ("request", "design")
 CODE_ONLY: tuple[str, ...] = (".", ":(exclude).cicadas")
+GATE_KINDS: tuple[str, ...] = ("code", "security")  # the reviews whose `block` stops a PR
+
+# Order matters: match longest string first so "PASS WITH NOTES" beats "PASS"
+_VERDICT_PATTERN: re.Pattern[str] = re.compile(r"\*\*Verdict:\s*(PASS WITH NOTES|BLOCK|PASS)\*\*")
+
+
+def parse_verdict(text: str) -> str | None:
+    """Return the verdict string from review.md content, or None if not found."""
+    m: re.Match[str] | None = _VERDICT_PATTERN.search(text)
+    return m.group(1) if m else None
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -80,6 +91,38 @@ def read_lines(path: Path) -> list[dict]:
         if isinstance(item, dict):
             found.append(item)
     return found
+
+
+# ── Verdicts ─────────────────────────────────────────────────────────────────
+
+
+def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
+    """The latest code and security review by timestamp for each (branch, kind). Old records have the branch ''."""
+    found: dict[tuple[str, str], dict] = {}
+    for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
+        kind: object = record.get("kind")
+        if record.get("type") != "review" or kind not in GATE_KINDS:
+            continue
+        branch: object = record.get("branch")
+        found[(branch if isinstance(branch, str) else "", str(kind))] = record
+    return found
+
+
+def blocking_reviews(records: list[dict], final_branch: str, branch: str | None = None) -> list[dict]:
+    """The `block` verdicts still standing, on one branch or (branch None) on every branch of the build.
+
+    A later review of the same kind on that branch, or on the build's final branch, lifts one. A skip does not.
+    """
+    latest: dict[tuple[str, str], dict] = latest_verdicts(records)
+    standing: list[dict] = []
+    for (name, kind), record in latest.items():
+        if record.get("verdict") != "block" or (branch is not None and name != branch):
+            continue
+        lift: dict | None = latest.get((final_branch, kind))
+        if lift and lift.get("verdict") != "block" and str(lift.get("timestamp") or "") > str(record.get("timestamp") or ""):
+            continue
+        standing.append(record)
+    return standing
 
 
 # ── Worktree log ─────────────────────────────────────────────────────────────
@@ -211,7 +254,9 @@ def summarise_coverage(path: Path, root: Path) -> dict:
 
 
 def _stamp(root: Path) -> dict:
+    branch: str | None = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
     return {
+        "branch": "" if branch in (None, "HEAD") else branch,
         "timestamp": _now(),
         "commit": _git(root, "rev-parse", "HEAD"),
         "dirty": bool(_git(root, "status", "--porcelain", "--", *CODE_ONLY)),

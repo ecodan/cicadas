@@ -538,6 +538,48 @@ def review_age(ctx: Context, path: Path) -> Finding | None:
     return None
 
 
+def saved_lines(ctx: Context) -> list[dict[str, Any]]:
+    """The records `cicadas record` saved for this build; unreadable lines are skipped."""
+    if ctx.spec_dir is None or not (ctx.spec_dir / "checks.jsonl").is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    for line in lines_of((ctx.spec_dir / "checks.jsonl").read_text(encoding="utf-8", errors="replace")):
+        try:
+            item: Any = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            out.append(item)
+    return out
+
+
+def latest_verdicts(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+    """The same rule as build_record.py in the main skill: the latest review by timestamp for each (branch, kind)."""
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
+        if record.get("type") != "review" or record.get("kind") not in ("code", "security"):
+            continue
+        branch: Any = record.get("branch")
+        found[(branch if isinstance(branch, str) else "", str(record["kind"]))] = record
+    return found
+
+
+def blocked_reviews(ctx: Context) -> list[Finding]:
+    """A code or security `block` still standing: this branch's on a partition, any branch's elsewhere."""
+    latest: dict[tuple[str, str], dict[str, Any]] = latest_verdicts(saved_lines(ctx))
+    partition: bool = ctx.branch.startswith("feat/")
+    final: str = f"initiative/{ctx.initiative}" if partition else ctx.branch
+    out: list[Finding] = []
+    for (branch, kind), record in latest.items():
+        if record.get("verdict") != "block" or (partition and branch != ctx.branch):
+            continue
+        lift: dict[str, Any] | None = latest.get((final, kind))
+        if lift and lift.get("verdict") != "block" and str(lift.get("timestamp") or "") > str(record.get("timestamp") or ""):
+            continue
+        out.append(Finding(BLOCK, f"The {kind} review blocked on {branch or 'an unrecorded branch'}; resolve its findings and review again"))
+    return out
+
+
 def saved_record(ctx: Context, kind: str) -> dict[str, Any] | None:
     """The latest thing `cicadas record` saved about a check, from the build's checks.jsonl."""
     if ctx.spec_dir is None or not (ctx.spec_dir / "checks.jsonl").is_file():
@@ -570,9 +612,7 @@ def saved_review(ctx: Context, record: dict[str, Any], level: str) -> list[Findi
     out: list[Finding] = []
     if not unchanged_since(ctx, record):
         out.append(Finding(level, "The code review is older than the code; run it again"))
-    if record.get("verdict") == "block":
-        out.append(Finding(BLOCK, "The code review verdict is BLOCK; resolve its blocking findings and review again"))
-    elif record.get("verdict") == "notes":
+    if record.get("verdict") == "notes":
         out.append(Finding(NOTE, "The code review passed with notes; read its findings"))
     if record.get("by") == "self":
         out.append(Finding(NOTE, "Code review was a self-review by the author"))
@@ -630,13 +670,23 @@ def review_findings(ctx: Context, specs: Path) -> list[Finding]:
     path: Path = specs / "review.md"
     level: str = BLOCK if ctx.branch.startswith(STRICT_REVIEW) else NOTE
     record: dict[str, Any] | None = saved_record(ctx, "code")
-    if record:
-        return saved_review(ctx, record, level)
+    blocks: list[Finding] = blocked_reviews(ctx)
+    verdicts: dict[tuple[str, str], dict[str, Any]] = latest_verdicts(saved_lines(ctx))
+    if any(kind == "code" for _, kind in verdicts):  # the records decide, so review.md is not read
+        if ctx.branch.startswith("feat/"):
+            record = verdicts.get((ctx.branch, "code")) or verdicts.get(("", "code"))
+        if record is None:
+            return [*blocks, Finding(level, "No code review was recorded for this branch; run the code review")]
+        return [*blocks, *saved_review(ctx, record, level)]
+    if record:  # a skip
+        if path.is_file() and parse_verdict(path.read_text(encoding="utf-8", errors="replace")) == "BLOCK":
+            blocks.append(Finding(BLOCK, "The code review verdict is BLOCK; resolve its blocking findings and review again"))
+        return [*blocks, *saved_review(ctx, record, level)]
     if not path.is_file():
-        return [Finding(level, f"No code review: {ctx.rel(path)} does not exist; run the code review")]
+        return [*blocks, Finding(level, f"No code review: {ctx.rel(path)} does not exist; run the code review")]
     text: str = path.read_text(encoding="utf-8", errors="replace")
     verdict: str | None = parse_verdict(text)
-    out: list[Finding] = []
+    out: list[Finding] = list(blocks)
     if verdict is None:
         out.append(Finding(level, f"{ctx.rel(path)} has no readable verdict; run the code review again"))
     elif verdict == "BLOCK":

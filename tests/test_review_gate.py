@@ -1,0 +1,276 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+"""Review records decide the gate: open-pr, `cicadas review`, the report and pr_prep must agree on a block."""
+
+import io
+import json
+import subprocess
+import sys
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+import build_record as br
+import open_pr
+import report_evidence as ev
+import report_view as rv
+import review
+from base import CicadasTest
+
+SRC: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas"
+SCRIPTS_DIR: Path = SRC / "scripts"
+PR_PREP: Path = SRC / "companions" / "cicadas-pr-prep" / "scripts" / "pr_prep.py"
+
+
+def record(kind: str, verdict: str, branch: str | None, at: int, by: str = "separate") -> dict:
+    out: dict = {"type": "review", "kind": kind, "verdict": verdict, "by": by, "model": "m", "timestamp": f"2026-01-01T00:00:{at:02d}+00:00"}
+    if branch is not None:
+        out["branch"] = branch
+    return out
+
+
+class TestLatestVerdicts(unittest.TestCase):
+    def test_latest_by_timestamp_not_file_order(self) -> None:
+        found = br.latest_verdicts([record("code", "pass", "feat/a", 2), record("code", "block", "feat/a", 1)])
+        self.assertEqual(found[("feat/a", "code")]["verdict"], "pass")
+
+    def test_kinds_and_branches_are_separate(self) -> None:
+        found = br.latest_verdicts([record("code", "pass", "feat/a", 1), record("security", "block", "feat/a", 2), record("code", "block", None, 3)])
+        self.assertEqual(sorted(found), [("", "code"), ("feat/a", "code"), ("feat/a", "security")])
+
+    def test_skips_and_final_check_are_not_verdicts(self) -> None:
+        skip: dict = {"type": "skip", "kind": "code", "reason": "r", "timestamp": "2026-01-01T00:00:09+00:00"}
+        self.assertEqual(br.latest_verdicts([skip, record("requirements", "block", "initiative/n", 1)]), {})
+
+    def test_damaged_values_do_not_raise(self) -> None:
+        found = br.latest_verdicts([{"type": "review", "kind": "code", "verdict": "block", "branch": 7, "timestamp": None}])
+        self.assertEqual(list(found), [("", "code")])
+
+
+class TestBlocking(unittest.TestCase):
+    def blocked(self, records: list[dict], branch: str | None = None) -> list[tuple[str, str]]:
+        return [(str(r.get("branch", "")), r["kind"]) for r in br.blocking_reviews(records, "initiative/n", branch)]
+
+    def test_a_branch_sees_only_its_own_block(self) -> None:
+        records = [record("security", "block", "feat/a", 1)]
+        self.assertEqual(self.blocked(records, "feat/a"), [("feat/a", "security")])
+        self.assertEqual(self.blocked(records, "feat/b"), [])
+        self.assertEqual(self.blocked(records), [("feat/a", "security")])
+
+    def test_later_pass_on_the_branch_lifts(self) -> None:
+        self.assertEqual(self.blocked([record("code", "block", "feat/a", 1), record("code", "notes", "feat/a", 2)]), [])
+
+    def test_later_pass_on_the_initiative_branch_lifts_only_its_kind(self) -> None:
+        records = [record("code", "block", "feat/a", 1), record("security", "block", "feat/a", 2), record("code", "pass", "initiative/n", 3)]
+        self.assertEqual(self.blocked(records), [("feat/a", "security")])
+
+    def test_earlier_initiative_pass_lifts_nothing(self) -> None:
+        records = [record("code", "pass", "initiative/n", 1), record("code", "block", "feat/a", 2)]
+        self.assertEqual(self.blocked(records), [("feat/a", "code")])
+
+    def test_old_records_without_a_branch(self) -> None:
+        self.assertEqual(self.blocked([record("code", "block", None, 1)]), [("", "code")])
+        self.assertEqual(self.blocked([record("code", "block", None, 1), record("code", "pass", "initiative/n", 2)]), [])
+
+
+class GateCase(CicadasTest):
+    """An initiative `n` with a registered partition, and records written by hand."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.init_git()
+        self.folder: Path = self.cicadas_dir / "active" / "n"
+        self.folder.mkdir(parents=True)
+        (self.folder / "tasks.md").write_text("## Partition: feat/a\n- [x] Run Code Review\n")
+        self.register({"feat/a": "n", "feat/b": "n"})
+        (self.root / "app.py").write_text("a = 1\n")
+        self.git("add", "app.py")
+        self.git("commit", "-q", "-m", "base")
+        self.git("branch", "-M", "main")
+        self.git("checkout", "-q", "-b", "initiative/n")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+
+    def register(self, branches: dict[str, str]) -> None:
+        entries: dict = {name: {"intent": "t", "modules": [], "initiative": owner} for name, owner in branches.items()}
+        (self.cicadas_dir / "registry.json").write_text(
+            json.dumps({"schema_version": "2.0", "initiatives": {"n": {"intent": "t"}}, "branches": entries})
+        )
+
+    def on(self, branch: str) -> None:
+        if branch != self.git("rev-parse", "--abbrev-ref", "HEAD"):
+            self.git("checkout", "-q", "-B", branch)
+
+    def save(self, *records: dict, folder: Path | None = None) -> None:
+        with open((folder or self.folder) / br.CHECKS_FILE, "a", encoding="utf-8") as handle:
+            handle.writelines(json.dumps(r) + "\n" for r in records)
+
+    def gate(self, branch: str) -> tuple[int, str]:
+        out: io.StringIO = io.StringIO()
+        with redirect_stdout(out):
+            code: int = open_pr._check_review_verdict(self.root, branch)
+        return code, out.getvalue()
+
+    def verdict(self, initiative: str | None = None) -> tuple[int, str]:
+        out: io.StringIO = io.StringIO()
+        with redirect_stdout(out):
+            code: int = review.check_review(initiative=initiative)
+        return code, out.getvalue()
+
+    def row(self, label: str) -> rv.Check:
+        build = ev.load("n", self.root)
+        assert build is not None
+        view: rv.View = rv.make_view(build, ev.evaluate_gates(build), [], self.root)
+        return next(c for c in view.checks if c.label == label)
+
+
+class TestRecordedBranch(GateCase):
+    def test_record_review_saves_the_branch(self) -> None:
+        self.on("feat/a")
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPTS_DIR / "cicadas.py"),
+                "record",
+                "review",
+                "n",
+                "--kind",
+                "code",
+                "--verdict",
+                "pass",
+                "--by",
+                "self",
+                "--model",
+                "m",
+            ],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(br.read_lines(self.folder / br.CHECKS_FILE)[-1]["branch"], "feat/a")
+
+
+class TestGate(GateCase):
+    def test_partition_refused_on_its_own_block_only(self) -> None:
+        self.save(record("security", "block", "feat/a", 1), record("code", "pass", "feat/a", 2), record("code", "pass", "feat/b", 3))
+        code, out = self.gate("feat/a")
+        self.assertEqual(code, 1)
+        self.assertIn("security review blocked on feat/a", out)
+        self.assertEqual(self.gate("feat/b")[0], 0)
+
+    def test_initiative_refused_on_any_branch(self) -> None:
+        self.save(record("code", "block", "feat/b", 1))
+        self.assertEqual(self.gate("initiative/n")[0], 1)
+
+    def test_archived_tweak_refused(self) -> None:
+        folder: Path = self.cicadas_dir / "archive" / "20260101-000000-t"
+        folder.mkdir(parents=True)
+        (folder / "tweaklet.md").write_text("- [x] Run Code Review\n")
+        self.save(record("code", "block", "tweak/t", 1), folder=folder)
+        self.assertEqual(self.gate("tweak/t")[0], 1)
+
+    def test_partition_missing_from_the_registry_is_still_gated(self) -> None:
+        """branch.py does not commit the registry, so a linked worktree may not list its own branch."""
+        self.register({})
+        self.save(record("code", "block", "feat/a", 1))
+        self.assertEqual(self.gate("feat/a")[0], 1)
+
+    def test_missing_review_warns_and_passes(self) -> None:
+        code, out = self.gate("feat/a")
+        self.assertEqual(code, 0)
+        self.assertIn("[WARN]", out)
+
+    def test_records_outrank_review_md(self) -> None:
+        (self.folder / "review.md").write_text("**Verdict: BLOCK**\n")
+        self.save(record("code", "pass", "feat/a", 1))
+        self.assertEqual(self.gate("feat/a")[0], 0)
+
+    def test_review_md_counts_without_a_code_record(self) -> None:
+        (self.folder / "review.md").write_text("**Verdict: BLOCK**\n")
+        skip: dict = {"type": "skip", "kind": "code", "reason": "r", "timestamp": "2026-01-01T00:00:01+00:00"}
+        self.save(record("security", "pass", "feat/a", 2), skip)
+        self.assertEqual(self.gate("feat/a")[0], 1)
+        self.assertEqual(self.row("Code review").status, rv.FAILED)
+
+    def test_skip_does_not_lift(self) -> None:
+        skip: dict = {"type": "skip", "kind": "code", "reason": "r", "timestamp": "2026-01-01T00:00:09+00:00"}
+        self.save(record("code", "block", "feat/a", 1), skip)
+        self.assertEqual(self.gate("feat/a")[0], 1)
+        self.assertEqual(self.row("Code review").status, rv.FAILED)
+
+    def test_open_pr_stops_on_a_security_block(self) -> None:
+        self.on("feat/a")
+        self.save(record("security", "block", "feat/a", 1))
+        out: io.StringIO = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(open_pr.open_pr(base_branch="initiative/n"), 1)
+
+
+class TestVerdictCommand(GateCase):
+    def test_current_partition(self) -> None:
+        self.save(record("code", "notes", "feat/a", 1), record("code", "block", "feat/b", 2))
+        self.on("feat/a")
+        code, out = self.verdict()
+        self.assertEqual((code, "PASS WITH NOTES" in out), (0, True))
+
+    def test_block(self) -> None:
+        self.save(record("code", "pass", "feat/a", 1), record("security", "block", "feat/a", 2))
+        self.on("feat/a")
+        self.assertEqual(self.verdict()[0], 1)
+
+    def test_partition_without_its_own_review(self) -> None:
+        self.save(record("code", "pass", "feat/b", 1))
+        self.on("feat/a")
+        self.assertEqual(self.verdict()[0], 2)
+
+    def test_named_initiative_covers_every_branch(self) -> None:
+        self.save(record("code", "block", "feat/b", 1))
+        self.assertEqual(self.verdict("n")[0], 1)
+
+
+class TestReportAgrees(GateCase):
+    def test_block_on_one_partition_shows_after_a_later_pass_elsewhere(self) -> None:
+        self.save(
+            record("code", "block", "feat/a", 1),
+            record("code", "pass", "feat/b", 2),
+            record("security", "block", "feat/a", 3),
+            record("security", "pass", "feat/b", 4),
+        )
+        for label in ("Code review", "Security review"):
+            row: rv.Check = self.row(label)
+            self.assertEqual(row.status, rv.FAILED, label)
+            self.assertIn("feat/a", row.detail)
+
+    def test_gate_row_follows_records_not_review_md(self) -> None:
+        self.register({"feat/a": "n"})  # the gate is per partition, and only this one is reviewed
+        (self.folder / "review.md").write_text("## Code Review: feat/a\n**Verdict: BLOCK**\n")
+        self.save(record("code", "pass", "feat/a", 1))
+        build = ev.load("n", self.root)
+        assert build is not None
+        gate = next(g for g in ev.evaluate_gates(build) if g.id == "code-review")
+        self.assertEqual(gate.state, ev.DONE)
+
+
+class TestPrPrepAgrees(GateCase):
+    def findings(self, branch: str) -> list[str]:
+        self.on(branch)
+        (self.folder / "approach.md").write_text("x\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "work")
+        run = subprocess.run([sys.executable, str(PR_PREP), "check", "--base", "main"], cwd=self.root, capture_output=True, text=True)
+        return [line for line in run.stdout.splitlines() if "BLOCK" in line and "review" in line.lower()]
+
+    def test_security_block_on_own_branch(self) -> None:
+        self.save(record("security", "block", "feat/a", 1), record("code", "pass", "feat/a", 2))
+        self.assertTrue(any("security review blocked on feat/a" in line for line in self.findings("feat/a")))
+
+    def test_initiative_sees_a_partition_block_after_a_later_pass(self) -> None:
+        self.save(record("code", "block", "feat/a", 1), record("code", "pass", "feat/b", 2))
+        self.assertTrue(any("code review blocked on feat/a" in line for line in self.findings("initiative/n")))
+
+
+if __name__ == "__main__":
+    unittest.main()
