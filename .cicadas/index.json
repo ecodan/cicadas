@@ -478,6 +478,13 @@
       "summary": "PR descriptions no longer include the comparison with the request; the Builder settles those differences before the PR is opened",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T03:49:05.592711+00:00",
+      "branch": "feat/review-rules",
+      "summary": "Code and security review each go to a separate agent; records name the branch and decide the open-pr gate",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
