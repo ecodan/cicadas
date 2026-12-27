@@ -25,12 +25,14 @@ from build_record import CHECKS_FILE, CODE_ONLY, findings_path, parse_verdict, s
 from harness_registry import REVIEW_LAUNCHES, ReviewLaunch
 from report_evidence import find_folder
 from review import build_name
-from utils import default_ref, ensure_ignore_rules, get_default_branch, get_project_root, review_setting
+from utils import default_ref, ensure_ignore_rules, get_default_branch, get_project_root, load_json, review_setting
+from worktrees import read_owner
 
 SKILL_DIR: Path = Path(__file__).resolve().parent.parent
 TIME_LIMIT: int = 30 * 60
 DIFF_LIMIT: int = 200_000  # characters; a larger diff is handed over as files
 NAME: re.Pattern[str] = re.compile(r"[\w.+@-]{1,200}")
+DIFF: tuple[str, ...] = ("diff", "--ignore-submodules=none")  # the repository must not hide a moved submodule
 VERDICT_LINES: int = 5  # the verdict line is the end of the report, not something quoted inside it
 # Findings and records are not part of the change under review.
 NOT_CONTENT: tuple[str, ...] = (
@@ -76,13 +78,29 @@ def _base(root: Path, branch: str, name: str, asked: str | None) -> str:
     parents: list[str] = []
     if branch.startswith("feat/") and name:
         parents = [f"refs/heads/initiative/{name}", f"refs/remotes/origin/initiative/{name}"]
-    parents += [ref for ref in (default_ref(root), get_default_branch(root)) if ref]
+    # full names: git would take a tag called `main` before the branch
+    merged: str | None = default_ref(root)
+    if merged:
+        parents.append(f"refs/remotes/{merged}" if merged.startswith("origin/") else f"refs/heads/{merged}")
+    parents.append(f"refs/heads/{get_default_branch(root)}")
     for parent in parents:
         try:
             return _git(root, "merge-base", parent, "HEAD").strip()
         except CannotReview:
             continue
     raise CannotReview("cannot tell where this branch started; pass --base")
+
+
+def _require_no_build(root: Path, branch: str, name: str) -> None:
+    """A review that belongs to a build must be recorded there: a `block` that is only printed stops nothing."""
+    registry: dict = load_json(root / ".cicadas" / "registry.json")
+    initiatives: dict = registry.get("initiatives") or {}
+    owner: dict = read_owner(root) or {}
+    if name and (name in initiatives or name in (owner.get("initiative"), (registry.get("branches", {}).get(branch) or {}).get("initiative"))):
+        raise CannotReview(f"'{branch}' belongs to '{name}', whose specs are not in this checkout. Commit them on its branch and merge it here")
+    active: bool = bool(initiatives) or any((root / ".cicadas" / "active").glob("*/"))
+    if not name and branch.startswith("feat/") and active:
+        raise CannotReview(f"cannot tell which initiative '{branch}' belongs to; pass --initiative")
 
 
 def _excluded() -> list[str]:
@@ -101,7 +119,7 @@ def _outside_project(root: Path, base: str, head: str) -> list[str]:
     if top == root.resolve():
         return []
     inside: str = root.resolve().relative_to(top).as_posix() + "/"
-    names: list[str] = _git(root, "diff", "--name-only", "--no-renames", "-z", base, head).split("\0")
+    names: list[str] = _git(root, *DIFF, "--name-only", "--no-renames", "-z", base, head).split("\0")
     return [name for name in names if name and not name.startswith(inside)]
 
 
@@ -136,7 +154,7 @@ def _diff(root: Path, base: str, head: str, run_folder: Path) -> str:
     """The diff as text, or, when it is large, where its per-file parts were written."""
     # `--text`: the repository's attributes must not turn changed lines into "Binary files differ".
     # `--relative`: names as seen from the project folder, which may be below the top of the repository.
-    plain: tuple[str, ...] = ("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--text", "--relative")
+    plain: tuple[str, ...] = (*DIFF, "--no-ext-diff", "--no-textconv", "--no-renames", "--text", "--relative")
     text: str = _git(root, *plain, base, head, "--", ".", *_excluded()).replace("\0", "")
     if len(text) <= DIFF_LIMIT:
         return text
@@ -155,7 +173,7 @@ def _diff(root: Path, base: str, head: str, run_folder: Path) -> str:
 
 def build_prompt(root: Path, kind: str, branch: str, name: str, folder: Path | None, base: str, head: str, run_folder: Path) -> str:
     instructions: str = (SKILL_DIR / "emergence" / "code-review.md").read_text(encoding="utf-8")
-    changed: str = _git(root, "diff", "--name-status", "--no-renames", "--relative", base, head)
+    changed: str = _git(root, *DIFF, "--name-status", "--no-renames", "--relative", base, head)
     mark: str = uuid.uuid4().hex
     if folder is None:
         request: str = "There is no initiative for this branch: there is no request or plan to check against. Say so in the report."
@@ -290,17 +308,23 @@ def run_review(
         folder: Path | None = find_folder(name, root, drafts=False) if name else None
         if initiative and folder is None:
             raise CannotReview(f"no active or archived initiative named '{initiative}'")
+        if folder is None:
+            _require_no_build(root, branch, name)
         start: str = _base(root, branch, name, base)
-        if not _git(root, "diff", "--name-only", start, head, "--", ".", *_excluded()).strip():
+        if not _git(root, *DIFF, "--name-only", start, head, "--", ".", *_excluded()).strip():
             raise CannotReview(f"'{branch}' has no changes since {start[:7]}; pass --base")
         dirty: bool = bool(_git(root, "status", "--porcelain", "--", *CODE_ONLY).strip())
         if dirty:
             print("[WARN] Uncommitted changes are not part of the diff the reviewer is given. Commit first.")
+        if folder is not None:
+            specs: list[str] = [f"{folder.relative_to(root).as_posix()}/{n}" for n in (*REQUEST_DOCS, *QUICK_DOCS, *PLAN_DOCS, "original")]
+            if _git(root, "status", "--porcelain", "--", *specs).strip():
+                print("[WARN] The specs have uncommitted changes; the reviewer reads them as they are now.")
 
         tool_name, launch, program = _pick_tool(root, tool)
         setting, source = review_setting("review_model")
         chosen: str | None = model or setting
-        if not model and source == "project" and _git(root, "diff", "--name-only", start, head, "--", ".cicadas/config.json").strip():
+        if not model and source == "project" and _git(root, *DIFF, "--name-only", start, head, "--", ".cicadas/config.json").strip():
             print(f"[WARN] This branch changes .cicadas/config.json, which picks the review model '{setting}'.")
         fallback: bool = chosen in (None, "auto")
         if fallback:
@@ -316,7 +340,7 @@ def run_review(
         answer: Answer = _ask(root, launch, program, prompt, chosen, fallback)
 
         record: dict = {
-            "type": "review", "kind": kind, "verdict": answer.verdict, "by": "separate", "model": answer.model, "tool": tool_name,
+            "type": "review", "kind": kind, "verdict": answer.verdict, "by": "separate", "model": answer.model,
             "branch": branch, "timestamp": datetime.now(UTC).isoformat(), "commit": head, "dirty": dirty,
         }
         if builder_model:

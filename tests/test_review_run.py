@@ -248,6 +248,51 @@ class TestRunReview(ReviewCase):
         (self.root / "claude").write_text("")
         self.assertTrue(review_run._from_repository(inner, self.root / "claude"))
 
+    def test_a_worktree_made_by_branch_records_in_its_initiative(self) -> None:
+        self.git("checkout", "-q", "initiative/n")
+        where: Path = self.root.parent / f"{self.root.name}-wt"
+        made = self.cli("branch.py", "feat/p", "--intent", "i", "--initiative", "n", "--worktree", "--worktree-dir", str(where))
+        self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+        self.assertNotIn("feat/p", (where / ".cicadas" / "registry.json").read_text())
+        (where / "p.py").write_text("p = 1\n")
+        subprocess.run(["git", "add", "p.py"], cwd=where, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "p"], cwd=where, check=True)
+        environment: dict[str, str] = {**self.environment, "FAKE": json.dumps({"report": "**Verdict: BLOCK**"})}
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "review.py"), "code"]
+        run = subprocess.run(command, cwd=where, env=environment, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        records: list[dict] = br.read_lines(where / ".cicadas" / "active" / "n" / br.CHECKS_FILE)
+        self.assertEqual([(r["branch"], r["verdict"]) for r in records if r.get("type") == "review"], [("feat/p", "block")])
+        self.assertIn("THE ORIGINAL REQUEST", self.calls()[0]["prompt"])
+
+    def test_a_partition_that_cannot_be_placed_is_not_reviewed_as_unrelated(self) -> None:
+        self.git("checkout", "-q", "-b", "feat/unlisted")
+        self.assertIn("pass --initiative", self.review("code", code=2))
+        registry: dict = {"initiatives": {"gone": {}}, "branches": {"feat/unlisted": {"initiative": "gone"}}}
+        (self.cicadas_dir / "registry.json").write_text(json.dumps(registry))
+        self.assertIn("specs are not in this checkout", self.review("code", code=2))
+        self.assertEqual(self.calls(), [])
+
+    def test_a_tag_named_like_the_default_branch_does_not_move_the_base(self) -> None:
+        self.git("checkout", "-q", "-b", "fix/thing", "main")
+        self.commit("early.py", "EARLY = 1\n")
+        self.commit("late.py", "LATE = 1\n")
+        self.git("tag", "main", "HEAD~1")
+        self.review("code")
+        self.assertIn("EARLY", self.calls()[0]["prompt"])
+
+    def test_an_ignored_submodule_still_shows_as_moved(self) -> None:
+        first: str = self.git("rev-parse", "HEAD")
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{first},dep")
+        (self.root / ".gitmodules").write_text('[submodule "dep"]\n\tpath = dep\n\turl = ./dep\n\tignore = all\n')
+        self.git("add", ".gitmodules")
+        self.git("commit", "-q", "-m", "add dep")
+        second: str = self.git("rev-parse", "HEAD")
+        self.git("update-index", "--cacheinfo", f"160000,{second},dep")
+        self.git("commit", "-q", "-m", "move dep")
+        self.review("code", "--base", "HEAD~1")
+        self.assertIn(f"Subproject commit {second}", self.calls()[0]["prompt"])
+
     def test_no_supported_tool(self) -> None:
         (self.outside / "claude").unlink()
         self.environment["PATH"] = "/usr/bin:/bin"
