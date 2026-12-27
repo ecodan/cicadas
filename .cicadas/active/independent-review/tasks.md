@@ -55,9 +55,9 @@ next_section: "## Partition: feat/review-rules"
 - [x] Add this repository's rule files, then untrack and delete every match <!-- id: 41 -->
 - [x] Remove `findings` from tracked code and security records <!-- id: 42 -->
 - [x] Verify the acceptance criteria <!-- id: 43 -->
-- [ ] Run the full suite <!-- id: 44 -->
-- [ ] Run Code Review <!-- id: 45 -->
-- [ ] Run Security review <!-- id: 46 -->
+- [x] Run the full suite <!-- id: 44 -->
+- [x] Run Code Review <!-- id: 45 -->
+- [x] Run Security review <!-- id: 46 -->
 
 ## Partition: feat/review-command
 
