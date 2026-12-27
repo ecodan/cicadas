@@ -478,6 +478,41 @@
       "summary": "PR descriptions no longer include the comparison with the request; the Builder settles those differences before the PR is opened",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T03:49:05.592711+00:00",
+      "branch": "feat/review-rules",
+      "summary": "Code and security review each go to a separate agent; records name the branch and decide the open-pr gate",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T11:40:48.534949+00:00",
+      "branch": "feat/local-findings",
+      "summary": "Review findings are kept in ignored local files per branch and record; a pass on the initiative branch lifts a partition's block only if it saw the blocked commit",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T12:11:33.017259+00:00",
+      "branch": "feat/findings-cleanup",
+      "summary": "Committed review findings are untracked and removed, and findings text is dropped from code and security records",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T12:43:02.138636+00:00",
+      "branch": "feat/review-command",
+      "summary": "cicadas review code|security starts a read-only second agent, saves its report locally and records the verdict; review_model setting",
+      "decisions": "",
+      "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T16:34:13.914260+00:00",
+      "branch": "independent-review",
+      "summary": "Separate code and security reviewers: cicadas review code|security, review model setting, record-based block gate, findings kept out of git",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

@@ -31,7 +31,8 @@ scripts/report.py, report_view.py, report_evidence.py: `report {initiative}` wri
 scripts/build_record.py: `record tests|qa|review|skip|pr` saves results with their commit to `checks.jsonl` in the build folder; worktree create/remove is logged in the shared git directory
 scripts/amendments.py, amend.py: record changes to approved specs beside the original wording; `--check` finds silent edits against `original/` and git history
 scripts/report_changes.py: joins amendments with the final check for the report, `report --changes` and open-pr
-scripts/review.py: read review.md verdict, return exit codes (0=PASS, 1=BLOCK, 2=missing)
+scripts/review.py: check recorded verdicts (0=PASS, 1=BLOCK, 2=not found); `review code|security` starts a read-only second agent
+scripts/review_run.py: builds the reviewer's prompt, runs it, saves findings locally and records the verdict; refuses a pass that did not see what was blocked
 scripts/install_skill.py + harness_registry.py: registry-driven skill install, grouped by directory; detect, doctor, legacy removal; installs the main skill and every companion as one set
 companions/cicadas-pr-prep: separate skill run before open-pr; scripts/pr_prep.py checks branch hygiene, records real gate results and changed-line coverage, ends READY / READY WITH NOTES / NOT READY, writes the PR description and an optional HTML page; advisory, open-pr does not require it
 scripts/signal.py: broadcast breaking change to peer branches
@@ -74,7 +75,7 @@ A commit-enabled run works in its own linked worktree on `initiative/{name}`, le
 - Specs travel one way: never rewrite one to match finished code. `requirements.md` is frozen; prd, ux, technical-brief, operator-experience and tech-design change only through `cicadas amend`; approach and tasks may be edited for unfinished work.
 - Reflect only when a partition finishes or changes course, and only for what unfinished partitions rely on.
 - Before canon, run the final check (`emergence/final-check.md`) against `original/`, ideally with a different model and fresh context.
-- Code Review (writes review.md) on feat branches; open_pr.py enforces BLOCK, silent spec edits and unmet requirements.
+- Code and security review each go to a separate agent; findings are never committed. open_pr.py enforces a code or security BLOCK, silent spec edits and unmet requirements.
 - Hints are on by default; disable globally via `hints: false` in `.cicadas/config.json`, or per-command via `--no-hints` flag.
 - Tracing is opt-in via `tracing.enabled: true` in `.cicadas/config.json`; all `tracing.*` calls must be wrapped in `try/except Exception` and must never duplicate or gate the wrapped operation — only `_run_script`-style work runs; tracing failures are swallowed.
 - Tests use real temp filesystems + real git repos (no mocks for I/O); base class in `tests/base.py`.

@@ -83,7 +83,7 @@ project-root/
 │   │   ├── utils.py                 # Shared utilities (path resolution, JSON I/O)
 │   │   ├── kickoff.py               # Promote drafts → active, register initiative
 │   │   ├── branch.py                # Register a feature branch, check module overlaps
-│   │   ├── review.py                # Parses review.md verdict
+│   │   ├── review.py                # Checks and runs code/security reviews
 │   │   ├── tokens.py                # Token usage log API
 │   │   └── ...                      # Other deterministic lifecycle scripts
 │   ├── templates/                   # Markdown templates
@@ -239,7 +239,7 @@ The reset rule is behavioral guidance, not a hard dependency. Correctness must s
    - What was implemented
    - **Changes from the request**: any amendments recorded
    - Test results
-5. **Code review Merge Gate**: A Code Review process happens to verify structured algorithm checks (task completeness, tech conformance). Code review outputs a persistent `review.md` artifact with a three-way verdict (`PASS`, `PASS WITH NOTES`, `BLOCK`) before allowing merge checks.
+5. **Review Gate**: Code review and security review each go to an agent that did not build the work. It sees the original request, the plan and the diff, and its verdict (`PASS`, `PASS WITH NOTES`, `BLOCK`) is recorded in `checks.jsonl`. A `BLOCK` stops the PR until a later review that was given what was blocked passes. Findings are never committed.
 6. Builder reviews and approves the PR.
 7. Merge the PR into the feature branch. Delete the task branch.
 
@@ -382,7 +382,7 @@ Run: `python src/cicadas/scripts/cicadas.py check`
 2. **Branch Only**: Only implement code on a registered feature branch, fix branch, tweak branch, or a task branch off of one.
 3. **Hard Stop**: After drafting specs, STOP and wait for the Builder to approve. After synthesis, STOP and wait for the Builder to review canon.
 4. **Tool Mandate**: NEVER manually edit `registry.json`. ALWAYS use the scripts.
-5. **Merge Boundaries**: A per-initiative `lifecycle.json` defines PR boundaries and step lists, with `python src/cicadas/scripts/cicadas.py open-pr` handling code review validation through `review.md` artifacts.
+5. **Merge Boundaries**: A per-initiative `lifecycle.json` defines PR boundaries and step lists, with `python src/cicadas/scripts/cicadas.py open-pr` refusing on a recorded code or security `BLOCK`.
 6. **Specs Travel One Way**: Never rewrite a spec to match finished code. Record a change to an approved document with `amend`, and list the changes in the PR description.
 7. **Canon Only at Completion**: Write to `.cicadas/canon/` only at completion, once, on the integration branch (initiative, fix, tweak, or skill) immediately before opening the PR. Never on `feat/` or `task/` branches during development.
 

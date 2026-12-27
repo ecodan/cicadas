@@ -6,7 +6,7 @@ import shutil
 import stat
 from pathlib import Path
 
-from utils import get_project_root, load_config, print_hint, save_json
+from utils import ensure_ignore_rules, get_project_root, load_config, print_hint, save_json, save_user_settings
 
 _HOOKS_SRC = Path(__file__).parent / "hooks"
 
@@ -72,6 +72,8 @@ def init_cicadas(root: Path) -> None:
         },
     )
 
+    ensure_ignore_rules(root)
+
     print(f"Initialized Cicadas in {cicadas}")
 
     _install_hooks(root)
@@ -103,11 +105,24 @@ if __name__ == "__main__":
     parser.add_argument("--no-hints", action="store_true", help="Suppress next-step hints")
     parser.add_argument("--tutorial", action="store_true", help="Run the interactive tutorial after init (skip prompt)")
     parser.add_argument("--no-tutorial", action="store_true", help="Skip the tutorial prompt after init")
+    parser.add_argument("--review-model", help="Model that reviews code, or 'auto'; saved in your user settings")
+    parser.add_argument("--review-tool", help="Tool that runs `cicadas review`, when more than one is installed; saved in your user settings")
     args = parser.parse_args()
 
     root = get_project_root()
     first_run = _is_first_run(root)
-    init_cicadas(root)
+    settings: dict[str, str] = {k: v for k, v in (("review_model", args.review_model), ("review_tool", args.review_tool)) if v is not None}
+    # Saving a setting changes that setting only: init would also create a project here and replace git hooks.
+    if not settings:
+        init_cicadas(root)
+    else:
+        try:
+            saved: Path = save_user_settings(settings)
+        except (OSError, ValueError) as error:
+            print(f"[ERR]  Review settings not saved: {error}")
+            raise SystemExit(1) from error
+        print(f"[OK]   Saved {', '.join(f'{k}={v}' for k, v in settings.items())} in {saved}")
+        raise SystemExit(0)
     try:
         config = load_config()
     except Exception:

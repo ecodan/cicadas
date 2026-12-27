@@ -21,7 +21,7 @@ from amendments import LIGHTWEIGHT, problems, sentence
 from build_record import CHECKS_FILE, CODE_ONLY, read_lines
 from report_changes import Changes, collect, final_check
 from report_evidence import find_folder
-from review import parse_verdict
+from review import ReviewState, branch_scope, build_name, review_state
 from utils import emit, get_default_branch, get_project_root, load_config, load_json, print_hint
 
 
@@ -61,29 +61,33 @@ def _bitbucket_pr_url(remote_url: str | None, source_branch: str | None, target_
 
 def _check_review_verdict(root: Path, current_branch: str) -> int:
     """
-    Check review.md verdict for the current branch's initiative.
-    Returns 0 to proceed, 1 to abort (BLOCK verdict).
-    Prints warnings for PASS WITH NOTES or missing review.md; does not abort those cases.
+    Refuse on a standing code or security `block` (see review.py). Returns 0 to proceed, 1 to abort.
+    Warns, without aborting, on notes and on a missing code review.
     """
-    registry: dict = load_json(root / ".cicadas" / "registry.json")
-    entry: dict | None = registry.get("branches", {}).get(current_branch)
-    if not entry:
-        return 0  # unregistered branch — no review gate applies
-    initiative: str = entry.get("initiative", "")
-    review_path: Path = root / ".cicadas" / "active" / initiative / "review.md"
-    if not review_path.exists():
-        print(f"[WARN] No review.md found for '{initiative}'. Run Code Review before opening a PR.")
+    name: str = build_name(root, current_branch)
+    state: ReviewState = review_state(root, name, branch_scope(current_branch)) if name else ReviewState(None)
+    if state.folder is None:
+        registered: bool = current_branch in load_json(root / ".cicadas" / "registry.json").get("branches", {})
+        if registered or current_branch.startswith("feat/"):
+            print(f"[WARN] No build was found for '{current_branch}', so no review verdict was checked.")
         return 0
-    verdict: str | None = parse_verdict(review_path.read_text())
-    if verdict == "BLOCK":
-        print(f"[BLOCK] Code review verdict for '{initiative}' is BLOCK.")
-        print("  Resolve all Blocking findings before opening a PR.")
-        print(f"  See: {review_path}")
-        emit(initiative, "pr.blocked", {"reason": "BLOCK verdict from code review", "branch": current_branch})
+    if state.damaged:
+        print(f"[WARN] {state.damaged} line(s) of {CHECKS_FILE} could not be read; a verdict may be missing.")
+    if state.blocks:
+        print(f"[BLOCK] Review verdict for '{name}' is BLOCK.")
+        for line in state.blocks:
+            print(f"  - {line}")
+        print("  Resolve the Blocking findings and review again before opening a PR.")
+        if state.folder.parent.name == "active":  # writing an event would recreate an archived build's folder
+            emit(name, "pr.blocked", {"reason": "BLOCK verdict from review", "branch": current_branch})
         return 1
-    if verdict == "PASS WITH NOTES":
-        print(f"[NOTE] Code review verdict for '{initiative}' is PASS WITH NOTES.")
+    if not state.reviewed:
+        print(f"[WARN] No code review recorded for '{name}' (no record and no review.md verdict). Run Code Review before opening a PR.")
+    elif state.notes:
+        print(f"[NOTE] Review verdict for '{name}' is PASS WITH NOTES.")
         print("  Advisory findings present — review recommended before merging.")
+    if state.reviewed and not state.security_reviewed:
+        print(f"[WARN] No security review recorded for '{name}'. Run it before opening a PR.")
     return 0
 
 

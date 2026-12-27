@@ -13,7 +13,16 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from build_record import CHECKS_FILE, CODE_ONLY, read_lines, read_worktree_log
+from build_record import (
+    CHECKS_FILE,
+    CODE_ONLY,
+    GATE_KINDS,
+    blocking_reviews,
+    latest_verdicts,
+    read_findings,
+    read_lines,
+    read_worktree_log,
+)
 from report_changes import Changes, collect, final_check, unmet
 from report_evidence import DONE, OPEN, SKIPPED, Build, Result, _git, _time, partition_merge, split_skip
 from worktrees import list_worktrees
@@ -206,9 +215,35 @@ def _coverage_checks(build: Build, root: Path, records: list[dict]) -> list[Chec
     ]
 
 
+def _findings(build: Build, record: dict, kind: str) -> str:
+    """The findings in an older record, else the local file for that branch; '' leaves the verdict alone."""
+    if record.get("findings") or kind not in GATE_KINDS:
+        return str(record.get("findings") or "")
+    return read_findings(build.folder, record)
+
+
 def _review_check(build: Build, root: Path, records: list[dict], kind: str, label: str, gate: Result | None) -> Check:
-    record: dict | None = _latest(records, kind)
-    if record is None:
+    blocked: list[dict] = [r for r in blocking_reviews(records, build.final_branch, root) if r.get("kind") == kind]
+    record: dict | None = blocked[-1] if blocked else _latest(records, kind)
+    noted: list[str] = []
+    shown: dict | None = None  # set when another review than the newest one has the notes
+    if not blocked and record and record.get("type") == "review" and kind in GATE_KINDS:
+        # the newest verdict by time, not by file order; notes on any branch still show
+        latest: list[tuple[tuple[str, str], dict]] = [(key, r) for key, r in latest_verdicts(records).items() if key[1] == kind]
+        if latest:
+            record = max(latest, key=lambda item: str(item[1].get("timestamp") or ""))[1]
+            noted = sorted(key[0] for key, r in latest if r.get("verdict") == "notes")
+            if noted:  # the review that left the notes gives reviewer, model and findings
+                shown = max((r for _, r in latest if r.get("verdict") == "notes"), key=lambda r: str(r.get("timestamp") or ""))
+    # review.md still counts when the only thing saved about code review is that it was skipped
+    skipped_over_block: bool = bool(
+        record
+        and record.get("type") == "skip"
+        and kind == "code"
+        and gate
+        and any(e.source == "review.md" and "BLOCK" in e.text for e in gate.evidence)
+    )
+    if record is None or skipped_over_block:
         if kind == "code" and build.review is not None and gate and any(e.source == "review.md" for e in gate.evidence):
             text: str = next(e.text for e in gate.evidence if e.source == "review.md")
             status: str = FAILED if "BLOCK" in text else NOTES if "NOTES" in text else PASSED
@@ -219,6 +254,8 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         return Check(label, NOT_RUN, "Not run", str(record.get("reason", "")))
     verdict: object = record.get("verdict")
     status: str = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
+    if noted:
+        status = NOTES
     if unmet(record):
         status = FAILED
     headline: str = {PASSED: "Passed", NOTES: "Passed with notes", FAILED: "Blocked"}[status]
@@ -226,11 +263,16 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         headline = f"{record.get('met')} of {record.get('of')} met"
         if record.get("met") != record.get("of") and status == PASSED:
             status = NOTES
-    who: str = "Separate reviewer, not the author." if record.get("by") == "separate" else "Self-review: the author checked their own work."
-    detail: str = f"{who} Model (as reported by the agent): {record.get('model', 'not given')}."
-    if _changed_since(build, root, record):
+    author: dict = shown or record  # `record`, the newest, still says whether the code changed since
+    who: str = "Separate reviewer, not the author." if author.get("by") == "separate" else "Self-review: the author checked their own work."
+    detail: str = f"{who} Model (as reported by the agent): {author.get('model', 'not given')}."
+    if any(noted):
+        detail = f"Notes on {', '.join(n for n in noted if n)}. {detail}"
+    if blocked:
+        detail = f"Blocked on {record.get('branch') or 'an unrecorded branch'}. {detail}"
+    elif _changed_since(build, root, record):
         return Check(label, STALE, "Out of date", "The code changed after this review. " + detail)
-    findings: str = str(record.get("findings") or "")
+    findings: str = _findings(build, author, kind)
     return Check(label, status, headline, detail, "Findings" if findings else "", findings)
 
 

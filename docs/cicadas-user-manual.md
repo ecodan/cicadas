@@ -103,7 +103,7 @@ Cicadas uses a two-layer branching hierarchy to manage concurrent work and ensur
 | **Reflect** | Passing a change of course on to partitions that are not built yet. Specs are never rewritten to match finished code. |
 | **Amendment** | A recorded change to an approved spec: the original wording stays, and an entry says what changed, why, and who approved it (`cicadas amend`). |
 | **Final Check** | Before the PR, a reviewer (ideally a different model with a fresh context) compares the code with your original request. The report and the PR list every difference. |
-| **Code Review** | Optional agent operation run before opening a PR or merging. Evaluates the diff against active specs, security patterns, correctness bugs, and code quality. Writes a structured `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python src/cicadas/scripts/cicadas.py open-pr ...` reads this verdict and blocks on `BLOCK`. |
+| **Code and Security Review** | Run before a partition or a fix/tweak is complete. Each review goes to its own agent that did not build the work (`python src/cicadas/scripts/cicadas.py review code\|security`, or your tool's own subagent). The reviewer sees the original request, the plan and the diff. Verdicts (`PASS` / `PASS WITH NOTES` / `BLOCK`) are recorded in `checks.jsonl`, and `open-pr` refuses on a `BLOCK`. Findings stay on your machine and are never committed. |
 | **Signal** | Broadcasting breaking changes to other peer branches. |
 | **Synthesis** | Updating Canon on the initiative branch at the end of an initiative, before the PR. Full for normal repos; targeted reconcile for large/mega repos. |
 | **Lifecycle** | Per-initiative `lifecycle.json` (in drafts/active) defines PR boundaries (specs, initiatives, features, tasks) and an ordered step list. Created during Approach (for example, `python src/cicadas/scripts/cicadas.py create-lifecycle {name}`). |
@@ -250,7 +250,7 @@ Hints are automatically suppressed when stdout is not a TTY (e.g., piped output,
       - Parallel `feat/` partitions still create linked worktrees by default.
       - Lightweight `fix/`, `tweak/`, and `skill/` branches now stay in the current workspace unless config or `--worktree` opts into a worktree.
     - **Reflect**: When a partition finishes or changes course, the Agent corrects what the remaining partitions rely on. If the work departs from what you approved, it records an amendment.
-    - **Code Review** (optional): *"Code review"* — the Agent evaluates the diff against specs, security, correctness, and code quality and writes `review.md` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict.
+    - **Code and security review**: *"Code review"* — the agent commits, then sends each review to a separate agent. A `BLOCK` from either stops `open-pr` until a later review passes.
     - **Complete Feature**: *"Code review and complete partition"* — merges back to the Initiative Branch.
 8.  **Complete Initiative**: *"Complete the initiative."*
     - On the Initiative Branch, updates Canon and **Archives** the specs, then opens the single PR to `main` (code + Canon + archive). No follow-up commit on `main`.

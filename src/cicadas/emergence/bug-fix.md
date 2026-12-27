@@ -21,6 +21,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     0d. **PR preference**: Ask *"Do you want to open a PR when merging this fix to master? (yes / no)"*, then run `create_lifecycle.py`:
         - **Yes** (default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features`
         - **No**: `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-initiatives --no-pr-features`
+    0e. **Review model**: Step 7 of [start-flow.md](./start-flow.md): ask only when no setting names one.
 
 1.  **Understand the Bug**: Ask the Builder for the observed behavior and reproduction steps if not already clear. [Builder gate: bug-repro]
 2.  **Analyze**: Quickly scan the codebase to identify the likely cause. Do not perform a deep refactor or redesign.

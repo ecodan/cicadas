@@ -54,6 +54,33 @@ def _experimental(name: str, label: str, user_dir: str | None, project_dir: str 
     return Harness(name=name, label=label, status=EXPERIMENTAL, user_dir=user_dir, project_dir=project_dir, **kw)  # type: ignore[arg-type]
 
 
+@dataclass(frozen=True)
+class ReviewLaunch:
+    """How to start a second agent that can read the repository and change nothing.
+
+    The argument list must keep the reviewed repository from steering the reviewer: no project instructions, hooks,
+    settings or servers. An entry is added only after that was tried against a hostile repository.
+    """
+
+    argv: tuple[str, ...]  # the prompt goes on standard input
+    model_flag: str
+    verified: str  # ISO date the behaviour was tried
+    unknown_model: str  # in the error output when the model name is not one of the tool's
+
+
+REVIEW_LAUNCHES: dict[str, ReviewLaunch] = {
+    "claude-code": ReviewLaunch(
+        argv=(
+            "claude", "-p", "--safe-mode", "--restricted", "--strict-mcp-config", "--tools", "Read,Grep,Glob",
+            "--output-format", "json", "--no-session-persistence",
+        ),
+        model_flag="--model",
+        verified="2026-12-27",
+        unknown_model="unrecognized_model",
+    ),
+}
+
+
 REGISTRY: tuple[Harness, ...] = (
     _supported(
         "claude-code",

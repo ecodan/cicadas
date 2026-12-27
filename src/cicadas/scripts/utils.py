@@ -34,8 +34,12 @@ def package_version() -> str:
 def get_project_root():
     """Detect .cicadas folder or .git folder to find root."""
     curr = Path.cwd()
+    home: Path = Path(os.path.expanduser("~")).resolve()  # the current folder is given resolved
     for parent in [curr] + list(curr.parents):
-        if (parent / ".cicadas").exists() or (parent / ".git").exists():
+        state: Path = parent / ".cicadas"
+        # `~/.cicadas` holds the user's settings; alone it must not turn the home folder into a project
+        is_state: bool = state.exists() and (parent.resolve() != home or (state / "registry.json").exists())
+        if is_state or (parent / ".git").exists():
             return parent
     return curr
 
@@ -133,9 +137,97 @@ def save_json(path, data):
         json.dump(shorten_home(data), f, indent=2, default=path_serializer)
 
 
+# Findings point a reader at flaws, so they stay on this machine. These are the names a build folder, or
+# `.cicadas/` itself, holds them under. The rules are anchored there: an un-ignore rule would override the
+# project's own ignore rules below it.
+LOCAL_ONLY: tuple[str, ...] = ("reviews", "review.md", "security-review.md", "report.html", "review-input", "spec-review.json", "escalation.md")
+IGNORE_RULES: tuple[str, ...] = (
+    *(f"{folder}{name}" for folder in ("/", "drafts/*/", "active/*/", "archive/*/") for name in LOCAL_ONLY),
+    "archive/*/feedback/",
+    "archive/**/review-feedback.md",
+)
+ATTRIBUTE_RULES: tuple[str, ...] = ("checks.jsonl merge=union",)  # parallel branches append to it
+RULE_FILES: tuple[str, ...] = (".cicadas/.gitignore", ".cicadas/.gitattributes")
+
+
+def ensure_ignore_rules(root: Path) -> None:
+    """Add any missing ignore and attribute rules under `.cicadas/`, keeping the lines already there. Never fails."""
+    if not (root / ".cicadas").is_dir():
+        return
+    for name, rules in zip(RULE_FILES, (IGNORE_RULES, ATTRIBUTE_RULES), strict=True):
+        path: Path = root / name
+        if path.is_symlink():  # it would be written wherever the link points
+            print(f"[WARN] {name} is a link and was left alone. Keep review findings out of git by hand.", file=sys.stderr)
+            continue
+        try:
+            old: bytes = path.read_bytes() if path.exists() else b""
+            present: set[bytes] = {line.strip() for line in old.splitlines()}
+            missing: list[str] = [rule for rule in rules if rule.encode() not in present]
+            if missing:
+                joint: bytes = b"" if not old or old.endswith(b"\n") else b"\n"
+                with open(path, "ab") as handle:
+                    handle.write(joint + "".join(f"{rule}\n" for rule in missing).encode())
+        except OSError as error:
+            print(f"[WARN] Could not update {name}: {error.strerror}. Keep review findings out of git by hand.", file=sys.stderr)
+
+
 def load_config() -> dict:
     """Load shared Cicadas config from the primary worktree."""
     return load_json(get_registry_dir() / "config.json")
+
+
+REVIEW_SETTINGS: tuple[str, ...] = ("review_model", "review_tool")
+# A model or tool name: it goes on a command line, so it must not look like an option.
+SETTING_VALUE: re.Pattern[str] = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,199}")
+
+
+def user_config_path() -> Path:
+    override: str | None = os.environ.get("CICADAS_GLOBAL_CONFIG")
+    return Path(override).expanduser() if override else Path(os.path.expanduser("~")) / ".cicadas" / "config.json"
+
+
+def _read_settings(path: Path) -> dict:
+    """The JSON object in a settings file; {} when it is missing. Raises ValueError when it cannot be read."""
+    if not path.exists():
+        return {}
+    try:
+        data: Any = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"could not read {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} does not hold a JSON object")
+    return data
+
+
+def review_setting(key: str) -> tuple[str | None, str | None]:
+    """(value, "project" or "user") for `review_model` or `review_tool`; (None, None) when neither file sets it."""
+    for source, path in (("project", get_registry_dir() / "config.json"), ("user", user_config_path())):
+        try:
+            value: Any = _read_settings(path).get(key)
+        except ValueError as error:
+            print(f"[WARN] Ignoring the {source} settings: {error}", file=sys.stderr)
+            continue
+        if isinstance(value, str) and SETTING_VALUE.fullmatch(value):
+            return value, source
+        if value is not None:
+            print(f"[WARN] Ignoring {key} in the {source} settings: not a usable value.", file=sys.stderr)
+    return None, None
+
+
+def save_user_settings(values: dict[str, str]) -> Path:
+    """Set only these keys in the user file. Raises ValueError, leaving the file alone, when it cannot be read."""
+    for key, value in values.items():
+        if key not in REVIEW_SETTINGS or not SETTING_VALUE.fullmatch(value):
+            raise ValueError(f"'{value}' is not a usable {key}")
+    path: Path = user_config_path()
+    data: dict = _read_settings(path)
+    data.update(values)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    target: Path = path.resolve()  # keep a linked settings file linked
+    temporary: Path = target.with_name(target.name + ".tmp")
+    temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, target)
+    return path
 
 
 def active_dir_name_for_branch(branch_name: str, initiative: str | None = None) -> str:

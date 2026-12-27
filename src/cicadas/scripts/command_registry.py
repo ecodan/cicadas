@@ -30,7 +30,7 @@ class CommandSpec:
 
 
 SCRIPT_COMMANDS: tuple[CommandSpec, ...] = (
-    CommandSpec("init", "Bootstrap project structure", "init.py", supports_script_help=False),
+    CommandSpec("init", "Bootstrap project structure", "init.py"),
     CommandSpec("kickoff", "Promote drafts, register initiative, create branch", "kickoff.py"),
     CommandSpec("branch", "Register a feature branch", "branch.py"),
     CommandSpec("status", "Show state, signals, and lifecycle next steps", "status.py", supports_script_help=False),
@@ -48,7 +48,7 @@ SCRIPT_COMMANDS: tuple[CommandSpec, ...] = (
     CommandSpec("amend", "Record a change to an approved spec, or check that nothing was changed silently", "amend.py"),
     CommandSpec("create-lifecycle", "Create lifecycle.json in drafts or active", "create_lifecycle.py", aliases=("create_lifecycle",)),
     CommandSpec("open-pr", "Open a PR from the current branch", "open_pr.py", aliases=("open_pr",)),
-    CommandSpec("review", "Check code review verdict for the current initiative", "review.py"),
+    CommandSpec("review", "Check review verdicts, or run a code or security review with a second agent", "review.py"),
     CommandSpec("scan-repo", "Scan the repo and write adaptive canon metadata", "scan_repo.py", aliases=("scan_repo",)),
     CommandSpec("synthesize", "Gather context and generate or apply a synthesis prompt", "synthesize.py"),
     CommandSpec("register-existing", "Register an existing branch in the Cicadas registry", "register_existing.py", aliases=("register_existing",)),

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from headless_common import caller_path, caller_root
-from utils import get_registry_dir
+from utils import get_registry_dir, user_config_path
 
 LOG_FORMAT: str = "%(asctime)s [%(levelname)s] <%(filename)s:%(lineno)s> %(message)s"
 logger: logging.Logger = logging.getLogger("cicadas.headless")
@@ -173,7 +173,7 @@ def policy_path() -> Path:
 
 def global_config_path() -> Path:
     override: str | None = os.environ.get("CICADAS_GLOBAL_CONFIG")
-    return caller_path(override) if override else Path.home() / ".cicadas" / "config.json"
+    return caller_path(os.path.expanduser(override)) if override else user_config_path()
 
 
 def resolve_approvers() -> list[str]:

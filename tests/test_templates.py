@@ -159,6 +159,46 @@ class TestSpecTemplates(unittest.TestCase):
             self.assertIn("--output", section)
         self.assertIn("skipped: reason", skill)
 
+    def test_reviews_go_to_separate_agents(self):
+        rules = (ROOT / "src" / "cicadas" / "emergence" / "code-review.md").read_text()
+        for wanted in (
+            "## Who Reviews",
+            "each to its own new agent",
+            "do not wait for the Builder to ask",
+            "--by self",
+            "## Which Model Reviews",
+            "at least as capable",
+            "## Security Review",
+            "--kind security",
+            "original/",
+            "handoff.md",
+            "`initiative/`",
+            "Commit the work first",
+            "Never commit `review.md` or `security-review.md`",
+        ):
+            self.assertIn(wanted, rules)
+        for tool in ("`Task` tool", "`Agent` tool", "Claude", "Codex", "Opus", "Sonnet", "GPT"):
+            self.assertNotIn(tool, rules)
+
+    def test_other_instructions_point_to_the_review_rules(self):
+        base = ROOT / "src" / "cicadas"
+        for name in ("SKILL.md", "implementation.md", "headless/HEADLESS.md", "templates/tasks.md"):
+            self.assertIn("code-review.md", (base / name).read_text(), name)
+        skill = (base / "SKILL.md").read_text()
+        self.assertNotIn("not written to disk", skill)
+        self.assertLessEqual(len(skill.split()), 7369)
+
+    def test_the_command_is_the_default_way_to_review(self):
+        base = ROOT / "src" / "cicadas"
+        rules = (base / "emergence" / "code-review.md").read_text()
+        commands: tuple[str, ...] = ("cicadas.py review code", "cicadas.py review security", "--builder-model")
+        for wanted in (*commands, "in the background", "If the command cannot run", "`review_model`"):
+            self.assertIn(wanted, rules)
+        flow = (base / "emergence" / "start-flow.md").read_text()
+        for wanted in ("[Builder gate: review-model]", "init --review-model"):
+            self.assertIn(wanted, flow)
+        self.assertIn("| `review-model` |", (base / "headless" / "HEADLESS.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -207,11 +207,27 @@ Repeat for each partition defined in your Approach. Partitions that don't depend
 
 ### Step 5 — Code review and complete the partition
 
-Before merging, the agent runs a structured code review against specs, security patterns, and code quality, then merges the partition into the initiative branch.
+Before merging, a second agent that did not build the work reviews it: once for code (specs, correctness, quality) and once for security. A `block` from either stops `open-pr`. Then the partition merges into the initiative branch.
 
 > 💬 **Tell your agent:** *"Code review and complete partition"*
 
 Repeat Steps 4–5 for each partition.
+
+#### Run a review yourself
+
+On any Cicadas project, from the branch to review:
+
+```bash
+python {cicadas-dir}/scripts/cicadas.py review code
+python {cicadas-dir}/scripts/cicadas.py review security
+```
+
+- The reviewer is a new session of your agent tool that can read the repository and change nothing. Claude Code is the supported tool today.
+- It gets the original request, the plan and the diff. With no initiative for the branch, it reviews against the default branch and records nothing.
+- Set the model once with `cicadas.py init --review-model <model or auto>`; it is saved in `~/.cicadas/config.json`, and a project's `.cicadas/config.json` can override it.
+- Exit codes: 0 pass, 1 block, 2 could not run.
+- `--base` reviews part of a branch. A pass on part of a branch is not recorded; a block is.
+- Reports stay on your machine, in ignored `reviews/` folders. They point at flaws, so Cicadas never commits them. Only the verdict is committed.
 
 ### Step 6 — Create a PR
 
