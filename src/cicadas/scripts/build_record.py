@@ -117,7 +117,8 @@ def open_blocks(records: list[dict], branch: str, kind: str) -> list[dict]:
     """Every `block` of one kind on a branch since its last recorded pass: a later block does not replace them."""
     found: list[dict] = []
     for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
-        if record.get("type") != "review" or record.get("kind") != kind or record.get("branch") != branch:
+        saved: object = record.get("branch")  # old records have no branch at all
+        if record.get("type") != "review" or record.get("kind") != kind or (saved if isinstance(saved, str) else "") != branch:
             continue
         if record.get("verdict") == "block":
             found.append(record)
@@ -364,6 +365,27 @@ def save_review(folder: Path, root: Path, record: dict, findings: str | None) ->
     _append(folder / CHECKS_FILE, record)
 
 
+def _set_base(root: Path, folder: Path, args: argparse.Namespace, record: dict) -> str | None:
+    """Save where a hand-recorded review's changes started. Returns why a pass may not be recorded, or None."""
+    from review_run import normal_base, unseen_block  # here because review_run imports this module
+
+    branch: str = record["branch"]
+    commit: str = record["commit"]
+    normal: str | None = normal_base(root, branch, args.initiative, commit)
+    base: str | None = normal
+    if args.base:
+        base = None if args.base.startswith("-") else _git(root, "merge-base", args.base, commit)
+        if not base:
+            return f"cannot count changes from '{args.base}'"
+        if record["verdict"] != "block" and (not normal or normal == commit or _git(root, "merge-base", "--is-ancestor", base, normal) is None):
+            return "--base leaves out part of the branch, so this cannot be a pass"
+    if base and base != commit:  # a merged branch says nothing about what was looked at
+        record["base"] = base
+    if record["verdict"] != "block" and unseen_block(root, folder, branch, args.initiative, args.kind, base or commit, commit):
+        return "an earlier `block` covers commits this review was not given. Name where its changes started with --base"
+    return None
+
+
 def _stamp(root: Path) -> dict:
     branch: str | None = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
     return {
@@ -503,6 +525,7 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--changes", help="JSON file with the final check: requirements, amendments, differences")
     review.add_argument("--builder-model", help="Model that built the work, as it reported itself")
     review.add_argument("--branch", help="Branch that was reviewed (default: the one checked out)")
+    review.add_argument("--base", help="Code and security: where the reviewed changes started, if not where the branch did")
     skip = subs.add_parser("skip", help="Save that a check was deliberately not run")
     skip.add_argument("initiative")
     skip.add_argument("--kind", required=True, choices=(*RUN_KINDS, *REVIEW_KINDS))
@@ -527,12 +550,6 @@ def main(argv: list[str] | None = None) -> int:
         return run_check(args.action, folder, root, command, args.junit, args.coverage)
     if args.action == "review":
         record: dict = {"type": "review", "kind": args.kind, "verdict": args.verdict, "by": args.by, "model": args.model, **_stamp(root)}
-        if args.kind in GATE_KINDS and record["branch"] and record["commit"]:
-            from review_run import normal_base  # here because review_run imports this module
-
-            base: str | None = normal_base(root, record["branch"], folder.name)
-            if base and base != record["commit"]:  # a merged branch says nothing about what was looked at
-                record["base"] = base
         findings: str | None = None
         if args.findings:
             try:
@@ -560,6 +577,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.kind in GATE_KINDS and _git(root, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD":
             print("[ERR]  Nothing recorded: HEAD is detached, so the reviewed branch is unknown. Pass --branch.")
             return 1
+        if args.kind in GATE_KINDS and record["branch"] and record["commit"]:
+            refused: str | None = _set_base(root, folder, args, record)
+            if refused:
+                print(f"[ERR]  Nothing recorded: {refused}.")
+                return 1
         if args.changes:
             try:
                 _add_changes(record, args)

@@ -545,6 +545,7 @@ class TestLocalFindings(GateCase):
 
     def test_a_review_without_findings_drops_the_earlier_ones(self) -> None:
         self.on("feat/a")
+        self.git("commit", "-q", "--allow-empty", "-m", "partition work")  # a branch with no commits has nothing to pass
         (self.root / "f.md").write_text("- old")
         self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
         self.saved("--kind", "code", "--verdict", "pass")

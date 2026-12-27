@@ -24,6 +24,7 @@ from pathlib import Path
 from build_record import (
     CHECKS_FILE,
     CODE_ONLY,
+    blocking_reviews,
     findings_path,
     open_blocks,
     parse_verdict,
@@ -82,12 +83,12 @@ def _commit(root: Path, ref: str) -> str:
     return _git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
-def _initiative_base(root: Path, name: str) -> str | None:
+def _initiative_base(root: Path, name: str, head: str) -> str | None:
     """Where the partition left its initiative: by the local branch or origin's, whichever says later."""
     bases: list[str] = []
     for ref in (f"refs/heads/initiative/{name}", f"refs/remotes/origin/initiative/{name}"):
         try:
-            bases.append(_git(root, "merge-base", ref, "HEAD").strip())
+            bases.append(_git(root, "merge-base", ref, head).strip())
         except CannotReview:
             continue
     if len(bases) == 2 and _contains(root, bases[1], bases[0]):
@@ -141,16 +142,22 @@ def _unseen_block(root: Path, records: list[dict], start: str, head: str) -> boo
     return False
 
 
-def _standing(folder: Path, branch: str, kind: str) -> list[dict]:
-    """The blocks a pass on this branch would lift: its own, and old ones saved with no branch."""
+def unseen_block(root: Path, folder: Path, branch: str, name: str, kind: str, start: str, head: str) -> bool:
+    """Whether a pass on this branch would lift a `block` without the diff from `start` having shown its commits."""
     records: list[dict] = read_lines(folder / CHECKS_FILE)
-    return open_blocks(records, branch, kind) + open_blocks(records, "", kind)
+    blocked: list[dict] = open_blocks(records, branch, kind) + open_blocks(records, "", kind)
+    if branch in (f"initiative/{name}", f"fix/{name}", f"tweak/{name}"):
+        # a pass on the build's final branch also lifts another branch's block once it holds the blocked commit
+        others: set[str] = {str(r.get("branch") or "") for r in blocking_reviews(records, branch, root) if r.get("kind") == kind}
+        for other in others - {branch, ""}:
+            blocked += [r for r in open_blocks(records, other, kind) if _contains(root, head, str(r.get("commit") or ""))]
+    return _unseen_block(root, blocked, start, head)
 
 
-def normal_base(root: Path, branch: str, name: str) -> str | None:
+def normal_base(root: Path, branch: str, name: str, head: str) -> str | None:
     """Where a review of the branch starts from when no base is asked for, or None when that cannot be told."""
     try:
-        return _base(root, branch, name, None)
+        return _base(root, branch, name, None, head)
     except CannotReview:
         return None
 
@@ -166,12 +173,12 @@ def _warn_own_instructions(root: Path, start: str) -> None:
         print(f"[WARN] This branch changes {relative}, the instructions the reviewer follows. Read that change yourself.")
 
 
-def _base(root: Path, branch: str, name: str, asked: str | None) -> str:
+def _base(root: Path, branch: str, name: str, asked: str | None, head: str = "HEAD") -> str:
     """The commit the changes are counted from."""
     if asked:
-        return _git(root, "merge-base", _commit(root, asked), "HEAD").strip()
+        return _git(root, "merge-base", _commit(root, asked), head).strip()
     if branch.startswith("feat/") and name:
-        found: str | None = _initiative_base(root, name)
+        found: str | None = _initiative_base(root, name, head)
         if found:
             return found
         print(f"[WARN] There is no initiative/{name} branch; counting changes from the default branch.")
@@ -183,7 +190,7 @@ def _base(root: Path, branch: str, name: str, asked: str | None) -> str:
     parents.append(f"refs/heads/{get_default_branch(root)}")
     for parent in parents:
         try:
-            return _git(root, "merge-base", parent, "HEAD").strip()
+            return _git(root, "merge-base", parent, head).strip()
         except CannotReview:
             continue
     raise CannotReview("cannot tell where this branch started; pass --base")
@@ -448,7 +455,7 @@ def run_review(
         if folder is not None and answer.verdict != "block":
             if narrowed:
                 unrecorded = "--base left out part of the branch"
-            elif _unseen_block(root, _standing(folder, branch, kind), start, head):
+            elif unseen_block(root, folder, branch, name, kind, start, head):
                 unrecorded = "an earlier `block` covers commits this review was not given"
 
         record: dict = {

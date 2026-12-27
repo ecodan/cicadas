@@ -306,4 +306,15 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: adds
 - Replaces: none
+
+<a id="a8"></a>
+### A8
+- Changes: A pass must have seen what was blocked
+- Date and stage: 2026-12-27, on initiative/independent-review at d261cf2
+- Now: A code or security pass, from `cicadas review` or `record review`, is not recorded when a standing block of that kind covered commits the review was not given: the branch's own blocks, blocks saved with no branch, and, on the build's final branch, other branches' blocks whose commit it holds. The command saves its report apart as {branch}-{kind}-partial.md, so the block's findings stay. Review records carry the commit the diff was counted from (base), which `record review --base` can name. A base counts as the whole branch only when it is at or before the one the branch is normally counted from. A blocked commit no longer in the branch (rebased or squashed) cannot be compared: the pass is recorded with a warning.
+- Why: Later reviews of the whole initiative and the final check found hand-recorded passes, old blocks and the initiative review outside the rule, and the rewritten-commit exception unstated.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: tightens
+- Replaces: A7
 <!-- amendments:end -->

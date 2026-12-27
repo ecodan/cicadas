@@ -91,7 +91,7 @@ On a `feat/` branch, judge only what that partition covers. Work another partiti
     python {cicadas-dir}/scripts/cicadas.py record review {initiative} --kind code|security \
         --verdict pass|notes|block --by self|separate --model <reviewer's model> --builder-model <builder's model> [--findings report.md]
     ```
-    `--findings` saves the report in `reviews/` for the build report; git ignores it. Run it with the reviewed branch checked out, or name it with `--branch`.
+    `--findings` saves the report in `reviews/` for the build report; git ignores it. Run it with the reviewed branch checked out, or name it with `--branch`. A pass is refused when an earlier block covered commits the review was not given; `--base` names where the reviewed changes started.
     `separate` only for an agent that started without the builder's conversation. A review repeated after fixes follows the same rules. These records, which name the branch, are what `open-pr` checks: a code or security `block` stops the PR until a later review passes, on that branch or on the initiative branch once it holds the blocked commit.
 
 ---

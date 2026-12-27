@@ -14,6 +14,7 @@
 
 ## Tasks
 <!-- Give each gate its own task line, starting with the action, e.g. "Run the full suite", "Run lint", "Run Code Review". -->
+<!-- Code Review and Security review each go to their own agent: see emergence/code-review.md. -->
 - [ ] Reproduce bug with a test case <!-- id: 0 -->
 - [ ] Implement fix <!-- id: 1 -->
 - [ ] Verify fix with the test case <!-- id: 2 -->

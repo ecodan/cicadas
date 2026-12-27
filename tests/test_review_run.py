@@ -366,7 +366,7 @@ class TestRunReview(ReviewCase):
 
     def test_an_old_block_with_no_branch_is_checked_too(self) -> None:
         blocked: str = self.git("rev-parse", "HEAD")
-        self.save({"type": "review", "kind": "code", "verdict": "block", "branch": "", "commit": blocked, "timestamp": "2026-01-01"})
+        self.save({"type": "review", "kind": "code", "verdict": "block", "commit": blocked, "timestamp": "2026-01-01"})
         self.git("branch", "-f", "initiative/n", blocked)
         self.commit("harmless.py")
         self.assertIn("was not recorded", self.review("code"))
@@ -378,6 +378,42 @@ class TestRunReview(ReviewCase):
         self.git("reset", "-q", "--hard", given)
         self.save({"type": "review", "kind": "code", "verdict": "block", "branch": "feat/a", "commit": later, "timestamp": "2026-01-01"})
         self.assertIn("was not recorded", self.review("code"))
+
+    def hand(self, verdict: str, *args: str) -> subprocess.CompletedProcess[str]:
+        fixed: tuple[str, ...] = ("review", "n", "--kind", "code", "--by", "separate", "--model", "m", "--verdict")
+        return self.cli("build_record.py", *fixed, verdict, *args)
+
+    def test_a_hand_recorded_pass_must_have_seen_what_was_blocked(self) -> None:
+        first: str = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.hand("block").returncode, 0)
+        self.git("branch", "-f", "initiative/n", first)
+        self.commit("harmless.py")
+        refused = self.hand("pass")
+        self.assertEqual(refused.returncode, 1, refused.stdout)
+        self.assertIn("an earlier `block`", refused.stdout)
+        narrow = self.hand("pass", "--base", "HEAD")
+        self.assertIn("leaves out part", narrow.stdout)
+        accepted = self.hand("pass", "--base", "main")
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        self.assertEqual([r["verdict"] for r in self.records()], ["block", "pass"])
+
+    def test_the_base_of_a_named_branch_is_its_own(self) -> None:
+        fork: str = self.git("rev-parse", "initiative/n")
+        self.git("checkout", "-q", "initiative/n")
+        made = self.hand("block", "--branch", "feat/a")
+        self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+        self.assertEqual(self.records()[-1]["base"], fork)
+
+    def test_the_initiative_review_must_show_a_partition_block_it_would_lift(self) -> None:
+        self.review("code", code=1, fake={"report": "**Verdict: BLOCK**"})
+        blocked: str = self.git("rev-parse", "HEAD")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "record")
+        self.git("branch", "-f", "main", blocked)  # the blocked code reached the default branch another way
+        self.git("checkout", "-q", "-B", "initiative/n", "feat/a")
+        self.commit("harmless.py")
+        self.assertIn("was not recorded", self.review("code", "--initiative", "n"))
+        self.assertEqual([r["verdict"] for r in self.records()], ["block"])
 
     def test_a_branch_that_changes_the_reviewer_instructions_is_flagged(self) -> None:
         inside: Path = self.root / "tools"
