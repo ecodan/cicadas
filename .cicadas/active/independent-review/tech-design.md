@@ -109,7 +109,10 @@ src/cicadas/
 
 ### ADR-5: Records decide the gate
 
+<!-- amended: A1, A2 -->
 **Decision:** Review records gain `branch`. The latest record by timestamp for each branch and kind is its verdict. A `feat/` PR checks its own branch; an initiative, fix or tweak PR checks all branches of the build. A `block` is lifted by a later non-block review of that kind on that branch or the initiative branch. A `skip` record lifts nothing. `review.md` is read only when a build has no code review record. The folder is found by name in active or archive. `open-pr`, plain `cicadas review` and the report (`report_evidence.py`, `report_view.py`) follow this. `cicadas-pr-prep` agrees on `block`; it keeps refusing missing or outdated reviews.
+<!-- /amended: A1, A2 -->
+> Amended: see [A1](#a1), [A2](#a2)
 
 **Rationale:** An ignored file does not follow branch switches, so it cannot gate. Records are committed. Old records have no `branch`; they form one group, lifted by an initiative-branch review.
 
@@ -212,3 +215,29 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 4. `feat/review-command` *(after 1 and 2)*.
 
 **Known risks:** the launch spike; reviewer isolation from findings is instruction only; during partition 1, findings are not passed to `record`, so none are committed before partition 2.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: A block with no branch counts on partition PRs
+- Date and stage: 2026-12-27, on feat/review-rules at 326e741
+- Now: **Decision:** Review records gain `branch`. The latest record by timestamp for each branch and kind is its verdict. A `feat/` PR checks its own branch and any `block` saved with no branch, which a later review of that kind on that branch or the initiative branch lifts; an initiative, fix or tweak PR checks all branches of the build. A `block` is lifted by a later non-block review of that kind on that branch or the initiative branch. A `skip` record lifts nothing. `review.md` is read only when a build has no code review record. The folder is found by name in active or archive. `open-pr`, plain `cicadas review` and the report (`report_evidence.py`, `report_view.py`) follow this. `cicadas-pr-prep` agrees on `block`; it keeps refusing missing or outdated reviews.
+- Why: Separate code and security review of Partition 1 found that a block saved with no branch (old records, or a review on a detached HEAD) was ignored on every partition PR.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: separate agent, fresh context (claude-opus-5-6)
+- Effect: tightens
+- Replaces: none
+
+<a id="a2"></a>
+### A2
+- Changes: A1's approval, given after the code was written
+- Date and stage: 2026-12-27, on feat/review-rules at 621bd73
+- Now: **Decision:** Review records gain `branch`. The latest record by timestamp for each branch and kind is its verdict. A `feat/` PR checks its own branch and any `block` saved with no branch, which a later review of that kind on that branch or the initiative branch lifts; an initiative, fix or tweak PR checks all branches of the build. A `block` is lifted by a later non-block review of that kind on that branch or the initiative branch. A `skip` record lifts nothing. `review.md` is read only when a build has no code review record. The folder is found by name in active or archive. `open-pr`, plain `cicadas review` and the report (`report_evidence.py`, `report_view.py`) follow this. `cicadas-pr-prep` agrees on `block`; it keeps refusing missing or outdated reviews.
+- Why: Corrects A1's approval record; the wording is unchanged. A1 was recorded as approved by a separate agent before any agent had been asked. The security reviewer was asked afterwards, once the code was written, and approved it. That reviewer also proposed the change, and it is not the Builder's approval.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: separate agent, fresh context (claude-opus-5-6)
+- Effect: tightens
+- Replaces: A1
+<!-- amendments:end -->

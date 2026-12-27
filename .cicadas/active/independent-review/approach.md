@@ -108,7 +108,7 @@ library
 2. Add the rules, untrack and delete matches, strip findings.
 
 ### Partition 4: Review command and setting → `feat/review-command`
-**Modules**: `scripts/review.py`, `scripts/harness_registry.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/headless_config.py`, `emergence/code-review.md`, `SKILL.md`, `headless/HEADLESS.md`, `README.md`, `release-notes.md`
+**Modules**: `scripts/review.py`, `scripts/harness_registry.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/headless_config.py`, `scripts/build_record.py`, `emergence/code-review.md`, `SKILL.md`, `headless/HEADLESS.md`, `README.md`, `release-notes.md`
 **Scope**: ADR-2, ADR-9, settings, the command, command-first wording.
 **Dependencies**: Requires Partitions 1 and 2
 
@@ -127,6 +127,7 @@ cli
 - [ ] Exit 0 pass, 1 block; 2 with nothing recorded on no tool, timeout or no verdict
 - [ ] A rejected builder-model name under `auto` falls back to the default and says so
 - [ ] A diff over the limit reaches the reviewer as files
+- [ ] The record names the commit the reviewer was given, even if the branch moved during the review
 - [ ] With no initiative, the report goes to `.cicadas/reviews/` and nothing is recorded
 - [ ] `validate-skill` passes with the `review-model` gate mapped
 - [ ] One real `review code` run on a named model produces a verdict <!-- NEEDS MANUAL REVIEW -->

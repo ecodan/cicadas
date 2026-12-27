@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from build_record import CHECKS_FILE, blocking_reviews, latest_verdicts, parse_verdict, read_lines
 from get_events import get_events
-from review import parse_verdict
 from utils import get_default_branch, parse_partitions_dag
 
 DONE: str = "done"
@@ -439,12 +439,12 @@ def _children(path: Path) -> dict[str, Path]:
     return {p.name: p for p in path.iterdir() if p.is_dir()} if path.is_dir() else {}
 
 
-def _find(name: str, registry_dir: Path, registry: dict) -> tuple[str, str, Path] | None:
+def _find(name: str, registry_dir: Path, registry: dict, drafts: bool = True) -> tuple[str, str, Path] | None:
     """Locate (name, location, folder). Names are matched against directory listings."""
     active: Path | None = _children(registry_dir / "active").get(name)
     if active and (name in _dict(registry.get("initiatives")) or any(p.name != "events.jsonl" for p in active.iterdir())):
         return name, "active", active
-    draft: Path | None = _children(registry_dir / "drafts").get(name)
+    draft: Path | None = _children(registry_dir / "drafts").get(name) if drafts else None
     if draft:
         return name, "draft", draft
     archives: list[tuple[str, str, Path]] = []
@@ -461,10 +461,10 @@ def _find(name: str, registry_dir: Path, registry: dict) -> tuple[str, str, Path
     return None
 
 
-def find_folder(name: str, root: Path) -> Path | None:
-    """The folder of a draft, active or archived build."""
+def find_folder(name: str, root: Path, drafts: bool = True) -> Path | None:
+    """The folder of a draft, active or archived build; `drafts=False` leaves drafts out."""
     registry: dict = _read_json([], root / ".cicadas" / "registry.json", {"initiatives": dict})
-    found: tuple[str, str, Path] | None = _find(name, root / ".cicadas", registry)
+    found: tuple[str, str, Path] | None = _find(name, root / ".cicadas", registry, drafts)
     return found[2] if found else None
 
 
@@ -742,17 +742,40 @@ def _resolve_task(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ...])
     return found
 
 
+def _branch_covers(build: Build, names: list[str]) -> tuple[str, ...]:
+    if build.final_branch in names:
+        return (WHOLE_BUILD,)
+    return tuple(p for p in build.partitions if p in names or p.removeprefix("feat/") in names)
+
+
+def _heading_branches(review: str) -> list[str]:
+    """The branches named in the first `## Code Review:` heading of review.md."""
+    headings: list[str] = re.findall(r"^## Code Review:(.*)$", review, re.MULTILINE)
+    return [n.strip(" `\r") for n in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", headings[0]))] if headings else []
+
+
 def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ...]) -> list[Evidence]:
+    records: list[dict] = read_lines(build.folder / CHECKS_FILE)
+    latest: dict[tuple[str, str], dict] = latest_verdicts(records)
+    reviewed: list[str] = [branch for branch, kind in latest if kind == "code"]
+    if reviewed:  # the records decide; review.md can only say which partitions an old, branchless record covered
+        covered: tuple[str, ...] = _branch_covers(build, reviewed)
+        if "" in reviewed and build.kind != "initiative":  # a fix or tweak has one branch
+            covered = (build.final_branch,)
+        elif not covered and build.review is not None:
+            covered = _branch_covers(build, _heading_branches(build.review))
+        blocked: list[str] = [str(r.get("branch") or "") for r in blocking_reviews(records, build.final_branch) if r.get("kind") == "code"]
+        if blocked:
+            where: str = ", ".join(b for b in blocked if b) or "an unrecorded branch"
+            covers: tuple[str, ...] = _branch_covers(build, blocked)
+            return [Evidence(OPEN, f"code review record: BLOCK on {where}", CHECKS_FILE, covers, decisive=True, started=True)]
+        return [Evidence(DONE, "code review record", CHECKS_FILE, covered, started=True)]
     if build.review is None:
         return []
-    headings: list[str] = re.findall(r"^## Code Review:(.*)$", build.review, re.MULTILINE)
     verdicts: list[str] = [v for line in build.review.splitlines() if (v := parse_verdict(line))]
     covers: tuple[str, ...] = ()
-    names: list[str] = [n.strip(" `\r") for n in re.split(r",|\band\b", re.sub(r"\([^)]*\)", "", headings[0]))] if headings else []
-    if build.final_branch in names:
-        covers = (WHOLE_BUILD,)
-    else:
-        covers = tuple(p for p in build.partitions if p in names or p.removeprefix("feat/") in names)
+    names: list[str] = _heading_branches(build.review)
+    covers = _branch_covers(build, names)
     scope: str = f" for {', '.join(n for n in names if n)}" if names else ""
     if "BLOCK" in verdicts:
         return [Evidence(OPEN, f"review.md: BLOCK{scope}", "review.md", covers, decisive=True, started=True)]
