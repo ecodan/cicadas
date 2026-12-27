@@ -257,6 +257,8 @@ python {cicadas-dir}/scripts/cicadas.py kickoff {initiative-name} --intent "desc
 4. Pushes the initiative branch to remote: `git push -u origin initiative/{name}` (done by script).
 5. Creates a linked worktree only when initiative worktrees are enabled in `.cicadas/config.json` or when kickoff is run with `--worktree`.
 
+Commit what it wrote, including `.cicadas/.gitignore` and `.cicadas/.gitattributes`.
+
 ### Start a Feature Branch (Registered)
 **When**: Starting a partition of work defined in `approach.md`.
 

@@ -16,7 +16,8 @@ Save what happened during a build, so `cicadas.py report` can show it.
 Records are appended to `checks.jsonl` in the build's folder. The worktree log
 lives in the shared git directory, so writing it never dirties a checkout.
 
-`--changes` is the final check: a result for every requirement, a judgment of
+Code and security findings are written to `reviews/` in that folder, which git ignores; the record holds only
+the verdict. `--changes` is the final check: a result for every requirement, a judgment of
 every amendment and the differences nobody recorded. See emergence/final-check.md.
 
 Exit codes: 0 recorded, 1 recorded but the command failed, or nothing recorded.
@@ -33,7 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from amendments import EFFECTS
-from utils import get_default_branch, get_project_root, load_config, shorten_home
+from utils import ensure_ignore_rules, get_default_branch, get_project_root, load_config, shorten_home
 from worktrees import common_git_dir
 
 CHECKS_FILE: str = "checks.jsonl"
@@ -109,12 +110,26 @@ def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
     return found
 
 
-def blocking_reviews(records: list[dict], final_branch: str, branch: str | None = None) -> list[dict]:
+def findings_path(folder: Path, branch: str, kind: str) -> Path:
+    """Where the latest findings of one review are kept. The folder is ignored by git."""
+    return folder / "reviews" / f"{re.sub(r'[^A-Za-z0-9._-]+', '-', branch) or 'no-branch'}-{kind}.md"
+
+
+def _saw(root: Path, review: dict, blocked: dict) -> bool:
+    """Whether the commit a review ran on contains the commit that was blocked. False when git cannot tell."""
+    commits: list[str] = [str(blocked.get("commit") or ""), str(review.get("commit") or "")]
+    if not all(re.fullmatch(r"[0-9a-f]{7,64}", commit) for commit in commits):
+        return False
+    return _git(root, "merge-base", "--is-ancestor", *commits) is not None
+
+
+def blocking_reviews(records: list[dict], final_branch: str, root: Path, branch: str | None = None) -> list[dict]:
     """The `block` verdicts still standing, on one branch or (branch None) on every branch of the build.
 
-    A later review of the same kind on that branch, or on the build's final branch, lifts one. A skip does not.
-    A block saved with no branch could be about any branch, so it counts on each, and a later review of the
-    branch being asked about lifts it too.
+    A later review of the same kind on that branch lifts one. One on the build's final branch lifts it only if
+    the commit it ran on contains the blocked commit: the partition may not have been merged yet. A skip does
+    not lift. A block saved with no branch could be about any branch, so it counts on each, and a later review
+    of the branch being asked about lifts it too. `root` is any folder of the repository.
     """
     latest: dict[tuple[str, str], dict] = latest_verdicts(records)
     standing: list[dict] = []
@@ -126,6 +141,7 @@ def blocking_reviews(records: list[dict], final_branch: str, branch: str | None 
             (lift := latest.get((lifter, kind))) is not None
             and lift.get("verdict") != "block"
             and str(lift.get("timestamp") or "") > str(record.get("timestamp") or "")
+            and (lifter != final_branch or _saw(root, lift, record))
             for lifter in lifters - {name}
         ):
             continue
@@ -433,9 +449,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_check(args.action, folder, root, command, args.junit, args.coverage)
     if args.action == "review":
         record: dict = {"type": "review", "kind": args.kind, "verdict": args.verdict, "by": args.by, "model": args.model, **_stamp(root)}
+        findings: str | None = None
         if args.findings:
             try:
-                record["findings"] = Path(args.findings).read_text(encoding="utf-8", errors="replace")[:FINDINGS_LIMIT]
+                findings = Path(args.findings).read_text(encoding="utf-8", errors="replace")[:FINDINGS_LIMIT]
             except OSError as error:
                 print(f"[ERR]  Could not read {args.findings}: {error.strerror}")
                 return 1
@@ -472,6 +489,21 @@ def main(argv: list[str] | None = None) -> int:
             print("[ERR]  The pull request address must start with https://")
             return 1
         record = {"type": "pr", "url": args.url, "timestamp": _now()}
+    if args.action == "review":
+        ensure_ignore_rules(root)
+        if args.kind in GATE_KINDS:  # these findings point at flaws: a local file, not the committed record
+            target: Path = findings_path(folder, record["branch"], args.kind)
+            try:
+                if findings is None:
+                    target.unlink(missing_ok=True)  # an earlier review's findings are not this one's
+                else:
+                    target.parent.mkdir(exist_ok=True)
+                    target.write_text(findings, encoding="utf-8")
+            except OSError as error:
+                print(f"[ERR]  Nothing recorded: could not save the findings to {target.name}: {error.strerror}")
+                return 1
+        elif findings is not None:
+            record["findings"] = findings
     _append(folder / CHECKS_FILE, record)
     shown: bool = args.action == "review" and args.kind in GATE_KINDS and bool(record.get("branch"))
     where: str = f" for {record['branch']} at {str(record.get('commit'))[:7]}" if shown else ""

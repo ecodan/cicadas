@@ -565,6 +565,14 @@ def latest_verdicts(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict
     return found
 
 
+def saw(root: Path, review: dict[str, Any], blocked: dict[str, Any]) -> bool:
+    """Whether the commit a review ran on contains the commit that was blocked. False when git cannot tell."""
+    commits: list[str] = [str(blocked.get("commit") or ""), str(review.get("commit") or "")]
+    if not all(re.fullmatch(r"[0-9a-f]{7,64}", commit) for commit in commits):
+        return False
+    return run_git(root, "merge-base", "--is-ancestor", *commits).returncode == 0
+
+
 def blocked_reviews(ctx: Context) -> list[Finding]:
     """A code or security `block` still standing: this branch's on a partition, any branch's elsewhere."""
     latest: dict[tuple[str, str], dict[str, Any]] = latest_verdicts(saved_lines(ctx))
@@ -579,6 +587,7 @@ def blocked_reviews(ctx: Context) -> list[Finding]:
             (lift := latest.get((lifter, kind))) is not None
             and lift.get("verdict") != "block"
             and str(lift.get("timestamp") or "") > str(record.get("timestamp") or "")
+            and (lifter != final or saw(ctx.root, lift, record))
             for lifter in lifters - {branch}
         ):
             continue

@@ -11,7 +11,7 @@ from typing import Any
 
 import tracing
 from amendments import save_originals
-from utils import create_worktree, emit, get_project_root, get_registry_dir, load_config, load_json, parse_partitions_dag, print_hint, save_json, worktree_path, worktree_policy
+from utils import create_worktree, emit, ensure_ignore_rules, get_project_root, get_registry_dir, load_config, load_json, parse_partitions_dag, print_hint, save_json, worktree_path, worktree_policy
 
 
 def _approval_gate(name: str) -> None:
@@ -105,6 +105,7 @@ def kickoff(name: str, intent: str, owner: str = "unknown", force_worktree: bool
         # Register
         registry.setdefault("initiatives", {})[name] = {"intent": intent, "owner": owner, "signals": [], "created_at": datetime.now(UTC).isoformat()}
         save_json(get_registry_dir() / "registry.json", registry)
+        ensure_ignore_rules(root)
         emit(name, "initiative.kicked_off", {"intent": intent})
         try:
             from run_state import mark_kicked_off
