@@ -546,6 +546,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[ERR]  No draft, active or archived initiative named '{args.initiative}'.")
         return 1
 
+    if not safe_to_record(folder, root):  # before anything is run or written
+        print(f"[ERR]  Nothing recorded: {folder.name} or its {CHECKS_FILE} is a link.")
+        return 1
+
     if args.action in RUN_KINDS:
         return run_check(args.action, folder, root, command, args.junit, args.coverage)
     if args.action == "review":

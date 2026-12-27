@@ -281,6 +281,10 @@ def main() -> int:
         return 0
     ensure_ignore_rules(get_project_root())
     output: Path = Path(args.output) if args.output else build.folder / "report.html"
+    # a committed link could overwrite any file; a path given with --output is the user's own choice
+    if not args.output and (output.is_symlink() or not build.folder.resolve().is_relative_to((get_project_root() / ".cicadas").resolve())):
+        print(f"[ERR]  Not written: {_shown(output)} or its folder is a link. Pass --output.")
+        return 1
     text: str = page(build, output, get_project_root())
     try:
         output.write_text(text, encoding="utf-8", errors="replace")
