@@ -318,10 +318,11 @@ git push origin initiative/{name}
 
 `archive --type initiative` also removes each registered feature worktree via the same safety checks (merged, pushed, clean; never `--force` unless you pass it) and prints the `cleanup-worktree` command for the feature branches. Add `--delete-branches` to `git branch -d` the merged feature branches in the same step.
 
+**Before the PR — settle the differences from the request**: run `python {cicadas-dir}/scripts/cicadas.py report {name} --changes` and tell the Builder, in plain words, how many requirements were met, how independent the check was, and each difference from the request. The Builder accepts each one or has it fixed; after a fix, run the final check again. Do not put it in the PR description: the PR says what is in the change and whether it is good. With no Builder present, do not wait: open the PR without it and list the differences in your hand-off reply; `report.html` keeps them.
+
 **Step 4 — Merge to main**:
 - If lifecycle has PR at initiatives: first see **Before Opening a PR**, then open a PR from `initiative/{name}` to main (`open-pr`), get review, merge the PR.
 - Or merge directly: `git checkout main && git merge initiative/{name}`, push.
-- Put the output of `python {cicadas-dir}/scripts/cicadas.py report {name} --changes` in the PR description: how many requirements were met, how independent the check was, and every difference from the request.
 - The PR contains the code, the synthesized canon, and the archive. There is no post-merge commit.
 - **Report instead of a long summary**: record the PR with `record pr`, then reply with the PR link, the path to `report.html` and anything under *What you need to do*, in a few lines. Link to the page; do not retell it. If `report` fails, say so and continue; it never blocks completion.
 - After the PR merges, generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`. Nothing new to commit.
@@ -388,7 +389,7 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 2. **Kickoff**: `python {cicadas-dir}/scripts/cicadas.py kickoff {name}`. Promotes the single spec to `active/`.
 3. **Branch**: `python {cicadas-dir}/scripts/cicadas.py branch {fix|tweak}/{name} --initiative {name}`. Forks directly from `main` in the current workspace by default; pass `--worktree` or enable lightweight worktrees in config to opt into a linked worktree.
 4. **Implement**: Work directly on the fix/tweak branch.
-5. **Tick the tasks** in `active/{name}/tweaklet.md` (or `buglet.md`). Do not rewrite the rest to match the code; say in the PR what turned out differently.
+5. **Tick the tasks** in `active/{name}/tweaklet.md` (or `buglet.md`). Do not rewrite the rest to match the code; tell the Builder what turned out differently before opening the PR.
 6. **Significance Check**: Evaluate if the change warrants a Canon update. If yes, synthesize and commit canon before proceeding.
 7. **Archive** *(on the fix/tweak branch — before opening the PR)*:
    ```

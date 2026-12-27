@@ -1,0 +1,1 @@
+{"type":"tests","timestamp":"2026-12-27T00:25:56.144261+00:00","commit":"2c42533c17567215d580b3cc4b13e2f95651d984","dirty":true,"exit_code":1,"command":"env PYTHONPATH=src/cicadas/scripts:tests python3 -m unittest discover -s tests"}

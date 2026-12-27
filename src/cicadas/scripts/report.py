@@ -5,7 +5,7 @@
 Write one self-contained HTML page: can this build be trusted, and what is left to do.
 
     cicadas.py report INITIATIVE [--output PATH]
-    cicadas.py report INITIATIVE --changes      (Markdown for the pull request)
+    cicadas.py report INITIATIVE --changes      (differences from the request, as Markdown)
 
 Exit codes: 0 page written (also when records are missing or malformed),
 1 unknown name or the page cannot be written.

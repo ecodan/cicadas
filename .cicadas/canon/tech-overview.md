@@ -121,7 +121,7 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - `kickoff.py` copies the approved documents to `original/`, committed with the specs; `prune` and `abort` remove the copies.
 - `amendments.py` wraps the changed block in `<!-- amended: An -->` tags and appends an entry (original, now, why, effect, stage, by, approved by). `amend.py` is the command; `--check` compares each document with its copy, and the copies and entries with git history, ignoring formatting-only differences. A committed entry must keep its text, the entry it replaces and the wording its tags enclose; numbers may change in a merge. `amend` rereads its result and writes nothing if it cannot be read back.
 - `emergence/final-check.md` instructs the reviewer. `record review --kind requirements --changes FILE` stores a result per requirement, a judgment per amendment and the differences nobody recorded, in `checks.jsonl`. A later skip or bare count does not replace it.
-- `report_changes.py` joins both into the report section "What changed from the original request" and into Markdown for the pull request (`report {name} --changes`).
+- `report_changes.py` joins both into the report section "What changed from the original request" and into Markdown the Builder reviews before the PR (`report {name} --changes`); PR descriptions do not include it.
 - Values read from `checks.jsonl` arrive with a branch, so they are validated before they reach git and escaped before they reach HTML or Markdown.
 
 ## Headless Mode
