@@ -25,16 +25,16 @@ next_section: "## Partition: feat/review-rules"
 
 ## Partition: feat/review-rules
 
-- [ ] Add `branch` to review records and `latest_verdicts`, by timestamp; test <!-- id: 1 -->
-- [ ] Make `open-pr` and `cicadas review` use records, with `review.md` only for builds without them; test each PR kind, lifting and old builds <!-- id: 2 -->
-- [ ] Make the report (`report_evidence.py`, `report_view.py`) agree with the gate, and `pr_prep` agree on `block`; test <!-- id: 3 -->
-- [ ] Write the reviewer rules, three modes, security review and commit-then-review in `code-review.md` <!-- id: 4 -->
-- [ ] Point `SKILL.md`, `implementation.md`, `HEADLESS.md` and the tasks template to it; add text checks, including the word limit and the self-review fallback <!-- id: 5 -->
-- [ ] Run the full suite <!-- id: 6 -->
-- [ ] Run lint <!-- id: 7 -->
-- [ ] Run Code Review <!-- id: 8 -->
-- [ ] Run Security review <!-- id: 9 -->
-- [ ] Run Reflect <!-- id: 10 -->
+- [x] Add `branch` to review records and `latest_verdicts`, by timestamp; test <!-- id: 1 -->
+- [x] Make `open-pr` and `cicadas review` use records, with `review.md` only for builds without them; test each PR kind, lifting and old builds <!-- id: 2 -->
+- [x] Make the report (`report_evidence.py`, `report_view.py`) agree with the gate, and `pr_prep` agree on `block`; test <!-- id: 3 -->
+- [x] Write the reviewer rules, three modes, security review and commit-then-review in `code-review.md` <!-- id: 4 -->
+- [x] Point `SKILL.md`, `implementation.md`, `HEADLESS.md` and the tasks template to it; add text checks, including the word limit and the self-review fallback <!-- id: 5 -->
+- [x] Run the full suite <!-- id: 6 -->
+- [x] Run lint <!-- id: 7 -->
+- [x] Run Code Review <!-- id: 8 -->
+- [x] Run Security review <!-- id: 9 -->
+- [x] Run Reflect <!-- id: 10 -->
 
 ## Partition: feat/local-findings
 
@@ -66,7 +66,7 @@ next_section: "## Partition: feat/review-rules"
 - [ ] Ignore a home `.cicadas` without `registry.json` when finding the root; test <!-- id: 62 -->
 - [ ] Add `init --review-model` and `--review-tool`, and the `kickoff` line; test <!-- id: 63 -->
 - [ ] Add launch entries: Claude Code, and Codex only if its documentation confirms the flags <!-- id: 64 -->
-- [ ] Add `review code` and `review security`, with model fallback, large diffs and time limit; test with a stand-in tool <!-- id: 65 -->
+- [ ] Add `review code` and `review security`, with model fallback, large diffs and time limit; record the commit the reviewer was given; test with a stand-in tool <!-- id: 65 -->
 - [ ] Make the command the default in the instructions, run in the background, with the `review-model` gate; text checks <!-- id: 66 -->
 - [ ] Update docs: README and release notes, including untracking old findings <!-- id: 67 -->
 - [ ] Run one real `cicadas review code` on a named model <!-- id: 68 -->
