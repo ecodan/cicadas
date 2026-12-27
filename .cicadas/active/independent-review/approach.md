@@ -108,7 +108,7 @@ library
 2. Add the rules, untrack and delete matches, strip findings.
 
 ### Partition 4: Review command and setting → `feat/review-command`
-**Modules**: `scripts/review.py`, `scripts/harness_registry.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/headless_config.py`, `scripts/build_record.py`, `emergence/code-review.md`, `SKILL.md`, `headless/HEADLESS.md`, `README.md`, `release-notes.md`
+**Modules**: `scripts/review.py`, `scripts/harness_registry.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/headless_config.py`, `scripts/build_record.py`, `emergence/code-review.md`, `SKILL.md`, `headless/HEADLESS.md`, `README.md`, `release-notes.md`, `scripts/review_run.py`, `scripts/command_registry.py`, `emergence/start-flow.md`, `emergence/tweak.md`, `emergence/bug-fix.md`, `emergence/clarify.md`, `src/cicadas/README.md`, `CLAUDE.md`
 **Scope**: ADR-2, ADR-9, settings, the command, command-first wording.
 **Dependencies**: Requires Partitions 1 and 2
 

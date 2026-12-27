@@ -30,7 +30,7 @@ class CommandSpec:
 
 
 SCRIPT_COMMANDS: tuple[CommandSpec, ...] = (
-    CommandSpec("init", "Bootstrap project structure", "init.py", supports_script_help=False),
+    CommandSpec("init", "Bootstrap project structure", "init.py"),
     CommandSpec("kickoff", "Promote drafts, register initiative, create branch", "kickoff.py"),
     CommandSpec("branch", "Register a feature branch", "branch.py"),
     CommandSpec("status", "Show state, signals, and lifecycle next steps", "status.py", supports_script_help=False),

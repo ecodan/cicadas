@@ -21,6 +21,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     0d. **PR preference**: Ask *"Do you want to open a PR when merging this tweak to master? (yes / no)"*, then run `create_lifecycle.py`:
         - **Yes** (default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features`
         - **No**: `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-initiatives --no-pr-features`
+    0e. **Review model**: Step 7 of [start-flow.md](./start-flow.md): ask only when no setting names one.
 
 1.  **Define Intent**: Clarify the specific improvement the Builder wants to make. [Builder gate: tweak-intake]
 2.  **Scope Check**: Verify the tweak is small (< 100 lines, no new dependencies).

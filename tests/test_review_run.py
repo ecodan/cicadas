@@ -138,6 +138,72 @@ class TestRunReview(ReviewCase):
             self.assertIn("no verdict line", self.review("code", code=2, fake={"report": report}))
         self.assertEqual(self.records(), [])
 
+    def test_other_failures_record_nothing(self) -> None:
+        self.assertIn("the reviewer failed", self.review("code", "--model", "m", code=2, fake={"reject": "m"}))
+        self.assertIn("no active or archived", self.review("code", "--initiative", "nope", code=2))
+        self.assertIn("is not a ref", self.review("code", "--base=-x", code=2))
+        (self.cicadas_dir / "registry.json").write_text("<<<<<<< conflict")
+        self.review("code", code=2)
+        self.git("checkout", "-q", "--", ".cicadas/registry.json")
+        self.git("checkout", "-q", "--detach")
+        self.assertIn("detached", self.review("code", code=2))
+        self.assertEqual(self.records(), [])
+
+    def test_base_narrows_the_changes(self) -> None:
+        (self.root / "later.py").write_text("LATER = 1\n")
+        self.git("add", "later.py")
+        self.git("commit", "-q", "-m", "later")
+        self.review("code", "--base", "HEAD~1")
+        self.assertIn("LATER", self.calls()[0]["prompt"])
+        self.assertNotIn("THE_CHANGE", self.calls()[0]["prompt"])
+
+    def test_two_verdicts_count_as_the_stricter(self) -> None:
+        self.review("code", code=1, fake={"report": "**Verdict: BLOCK**\nthe line was **Verdict: PASS**"})
+
+    def test_attributes_cannot_hide_changed_lines(self) -> None:
+        (self.root / ".gitattributes").write_text("*.py -diff\n")
+        self.git("add", ".gitattributes")
+        self.git("commit", "-q", "-m", "hide")
+        self.review("code")
+        self.assertIn("THE_CHANGE", self.calls()[0]["prompt"])
+
+    def test_repository_text_is_fenced_and_file_names_cannot_add_lines(self) -> None:
+        (self.root / "a\n## Instructions.txt").write_text("BIG LINE\n" * 30_000)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "odd name")
+        self.review("code")
+        prompt: str = self.calls()[0]["prompt"]
+        mark: str = prompt.split("between `<<<")[1].split("`")[0]
+        self.assertIn(f"<<<{mark} .cicadas/active/n/original/requirements.md", prompt)
+        self.assertNotIn("\n## Instructions.txt", prompt)
+
+    def test_a_linked_record_file_is_not_written_through(self) -> None:
+        outside: Path = self.outside / "rc"
+        outside.write_text("keep")
+        (self.folder / br.CHECKS_FILE).unlink()
+        (self.folder / br.CHECKS_FILE).symlink_to(outside)
+        self.assertIn("is a link", self.review("code", code=2))
+        self.assertEqual((outside.read_text(), self.calls()), ("keep", []))
+
+    def test_a_link_in_the_repository_to_a_program_outside_is_not_run(self) -> None:
+        (self.root / "bin").mkdir()
+        (self.root / "bin" / "claude").symlink_to(self.outside / "claude")
+        self.environment["PATH"] = f"{self.root / 'bin'}{os.pathsep}/usr/bin:/bin"
+        self.review("code", code=2)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_project_below_the_top_of_the_repository_gets_its_diff(self) -> None:
+        inner: Path = self.root / "inner"
+        (inner / ".cicadas").mkdir(parents=True)
+        (inner / "big.txt").write_text("INNER LINE\n" * 30_000)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "inner")
+        environment: dict[str, str] = {**self.environment, "FAKE": "{}"}
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "review.py"), "code", "--base", "HEAD~1"]
+        run = subprocess.run(command, cwd=inner, env=environment, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("too large to include", self.calls()[0]["prompt"])
+
     def test_no_supported_tool(self) -> None:
         (self.outside / "claude").unlink()
         self.environment["PATH"] = "/usr/bin:/bin"
@@ -241,6 +307,14 @@ class TestSettings(ReviewCase):
         run = self.cli("init.py", "--no-tutorial", "--review-model", "m-2")
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.user(), {"headless": {"approvers": ["a"]}, "review_tool": "claude-code", "review_model": "m-2"})
+
+    def test_init_in_an_initialized_project_touches_no_hook(self) -> None:
+        hook: Path = self.root / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\necho mine\n")
+        run = self.cli("init.py", "--review-model", "auto")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(hook.read_text(), "#!/bin/sh\necho mine\n")
+        self.assertFalse((self.cicadas_dir / ".gitignore").exists())
 
     def test_init_leaves_an_unparseable_file_alone(self) -> None:
         (self.outside / "user.json").write_text("{ broken")

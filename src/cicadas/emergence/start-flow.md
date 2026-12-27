@@ -42,7 +42,7 @@ Choose initiative, tweak or bug from the size and risk of the request; when unsu
 | Review model        | ✓          | ✓     | ✓   | —     |
 
 Initiatives run all steps except Publish destination. Tweaks and bugs run Name
-→ Draft folder → PR preference, then their own clarify/draft steps. Skills run
+→ Draft folder → PR preference → Review model, then their own clarify/draft steps. Skills run
 Name → Draft folder → Publish destination → PR preference, then
 `skill-create.md` (deprecated legacy path).
 
