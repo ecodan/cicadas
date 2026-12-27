@@ -61,20 +61,20 @@ next_section: "## Partition: feat/review-rules"
 
 ## Partition: feat/review-command
 
-- [ ] Spike the Claude Code flags, including a hostile `CLAUDE.md`; stop and tell the Builder if it fails <!-- id: 60 -->
-- [ ] Add `review_model` and `review_tool`, project over user; test <!-- id: 61 -->
-- [ ] Ignore a home `.cicadas` without `registry.json` when finding the root; test <!-- id: 62 -->
-- [ ] Add `init --review-model` and `--review-tool`, and the `kickoff` line; test <!-- id: 63 -->
-- [ ] Add launch entries: Claude Code, and Codex only if its documentation confirms the flags <!-- id: 64 -->
-- [ ] Add `review code` and `review security`, with model fallback, large diffs and time limit; record the commit the reviewer was given; test with a stand-in tool <!-- id: 65 -->
-- [ ] Make the command the default in the instructions, run in the background, with the `review-model` gate; text checks <!-- id: 66 -->
-- [ ] Update docs: README and release notes, including untracking old findings <!-- id: 67 -->
-- [ ] Run one real `cicadas review code` on a named model <!-- id: 68 -->
-- [ ] Run the full suite <!-- id: 69 -->
-- [ ] Run lint <!-- id: 70 -->
-- [ ] Run Code Review with `cicadas review code` <!-- id: 71 -->
-- [ ] Run Security review with `cicadas review security` <!-- id: 72 -->
-- [ ] Run Reflect <!-- id: 73 -->
+- [x] Spike the Claude Code flags, including a hostile `CLAUDE.md`; stop and tell the Builder if it fails <!-- id: 60 -->
+- [x] Add `review_model` and `review_tool`, project over user; test <!-- id: 61 -->
+- [x] Ignore a home `.cicadas` without `registry.json` when finding the root; test <!-- id: 62 -->
+- [x] Add `init --review-model` and `--review-tool`, and the `kickoff` line; test <!-- id: 63 -->
+- [x] Add launch entries: Claude Code, and Codex only if its documentation confirms the flags (Codex left out: not installed here, so a hostile repository could not be tried) <!-- id: 64 -->
+- [x] Add `review code` and `review security`, with model fallback, large diffs and time limit; record the commit the reviewer was given; test with a stand-in tool <!-- id: 65 -->
+- [x] Make the command the default in the instructions, run in the background, with the `review-model` gate; text checks <!-- id: 66 -->
+- [x] Update docs: README and release notes, including untracking old findings <!-- id: 67 -->
+- [x] Run one real `cicadas review code` on a named model <!-- id: 68 -->
+- [x] Run the full suite <!-- id: 69 -->
+- [x] Run lint <!-- id: 70 -->
+- [x] Run Code Review with `cicadas review code` <!-- id: 71 -->
+- [x] Run Security review with `cicadas review security` <!-- id: 72 -->
+- [x] Run Reflect <!-- id: 73 -->
 
 ## Initiative Boundary
 
