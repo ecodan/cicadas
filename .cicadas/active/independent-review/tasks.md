@@ -78,6 +78,6 @@ next_section: "## Partition: feat/review-rules"
 
 ## Initiative Boundary
 
-- [ ] Check requirement alignment with the final check, by a separate agent <!-- id: 90 -->
+- [x] Check requirement alignment with the final check, by a separate agent <!-- id: 90 -->
 - [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
 - [ ] Open PR: initiative/independent-review -> master and await merge approval before continuing <!-- id: 100 -->
