@@ -41,7 +41,9 @@ Use a weaker or cheaper model only when the Builder names it. If your harness ca
 
 In this order:
 
-1. **What was asked for:** `.cicadas/active/{initiative}/original/` (requirements, PRD or brief, UX) and the amendments recorded in the current specs. If an initiative has no `original/`, use the current documents and say so in the report. A fix or tweak has none: `buglet.md` or `tweaklet.md` is the request.
+The build's folder is `.cicadas/active/{initiative}/`, or, once archived, `.cicadas/archive/{timestamp}-{initiative}/`. Use the one that exists; do not create an `active/` folder for an archived build.
+
+1. **What was asked for:** `original/` in the build's folder (requirements, PRD or brief, UX) and the amendments recorded in the current specs. If an initiative has no `original/`, use the current documents and say so in the report. A fix or tweak has none: `buglet.md` or `tweaklet.md` is the request.
 2. **The plan:** the current `tech-design.md`, `approach.md` and `tasks.md`.
 3. **The diff**, and any other code in the repository it needs.
 
@@ -84,7 +86,7 @@ On a `feat/` branch, judge only what that partition covers. Work another partiti
     - `PASS` if zero Blocking and zero Advisory findings.
     The verdict is always advisory — the Builder retains merge authority.
 
-7. **Write to disk**: A code review writes `.cicadas/active/{initiative}/review.md`; a security review writes `security-review.md` beside it, headed `## Security Review: {branch-name}`. Overwrite any prior run. Use the template in `{cicadas-dir}/templates/review.md`. Omit sections with no findings. Never commit `review.md` or `security-review.md`: they point a reader at flaws.
+7. **Write to disk**: A code review writes `review.md` in the build's folder; a security review writes `security-review.md` beside it, headed `## Security Review: {branch-name}`. Overwrite any prior run. Use the template in `{cicadas-dir}/templates/review.md`. Omit sections with no findings. Never commit `review.md` or `security-review.md`: they point a reader at flaws.
 
 8. **Record** (the builder, once per review, on the branch reviewed):
     ```

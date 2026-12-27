@@ -32,6 +32,7 @@ WHOLE_BUILD: str = "*"
 UNIT: str = ""  # the single unit of a build with no known partitions
 
 ARCHIVE_RE: re.Pattern[str] = re.compile(r"^(\d{8})-?(\d{6})-(.+)$")
+REVIEW_LEFTOVERS: frozenset[str] = frozenset({"review.md", "security-review.md", "reviews", "events.jsonl"})
 FEAT_RE: re.Pattern[str] = re.compile(r"feat/[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*")
 SPEC_FILES: tuple[str, ...] = (
     "tasks.md",
@@ -442,7 +443,9 @@ def _children(path: Path) -> dict[str, Path]:
 def _find(name: str, registry_dir: Path, registry: dict, drafts: bool = True) -> tuple[str, str, Path] | None:
     """Locate (name, location, folder). Names are matched against directory listings."""
     active: Path | None = _children(registry_dir / "active").get(name)
-    if active and (name in _dict(registry.get("initiatives")) or any(p.name != "events.jsonl" for p in active.iterdir())):
+    registered: bool = name in _dict(registry.get("initiatives"))
+    held: set[str] = {p.name for p in active.iterdir()} if active else set()
+    if active and (registered or held - REVIEW_LEFTOVERS):
         return name, "active", active
     draft: Path | None = _children(registry_dir / "drafts").get(name) if drafts else None
     if draft:
@@ -454,11 +457,14 @@ def _find(name: str, registry_dir: Path, registry: dict, drafts: bool = True) ->
         if match and match.group(3) == name:
             archives.append((match.group(1) + match.group(2), folder_name, folder))
     if archives:
-        return name, "archive", max(archives)[2]
+        newest: Path = max(archives)[2]
+        # a review written by hand after archiving must not hide the archive's records
+        if not (active and held - {"events.jsonl"}) or (newest / CHECKS_FILE).is_file():
+            return name, "archive", newest
     exact: re.Match[str] | None = ARCHIVE_RE.match(name)
     if exact and name in folders:
         return exact.group(3), "archive", folders[name]
-    return None
+    return (name, "active", active) if active and held - {"events.jsonl"} else None
 
 
 def find_folder(name: str, root: Path, drafts: bool = True) -> Path | None:

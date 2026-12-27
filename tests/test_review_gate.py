@@ -7,6 +7,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -331,6 +332,36 @@ class TestGateEdges(GateCase):
         (self.cicadas_dir / "drafts" / "t").mkdir(parents=True)
         self.assertEqual(self.gate("tweak/t")[0], 1)
         self.assertFalse((self.cicadas_dir / "active" / "t").exists(), "refusing must not recreate the active folder")
+
+    def test_a_hand_written_review_does_not_hide_an_archived_block(self) -> None:
+        folder: Path = self.cicadas_dir / "archive" / "20260101-000000-t"
+        folder.mkdir(parents=True)
+        (folder / "tweaklet.md").write_text("x\n")
+        self.save(record("code", "block", "tweak/t", 1), folder=folder)
+        leftover: Path = self.cicadas_dir / "active" / "t"
+        leftover.mkdir(parents=True)
+        (leftover / "review.md").write_text("**Verdict: PASS**\n")
+        self.assertEqual(self.gate("tweak/t")[0], 1)
+
+    def test_record_and_report_do_not_write_through_links(self) -> None:
+        outside: tempfile.TemporaryDirectory = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        target: Path = Path(outside.name) / "target"
+        target.write_text("keep")
+        ran: Path = Path(outside.name) / "ran"
+        (self.folder / br.CHECKS_FILE).symlink_to(target)
+        (self.folder / "report.html").symlink_to(target)
+        commands: tuple[tuple[str, ...], ...] = (
+            ("record", "tests", "n", "--", "touch", str(ran)),
+            ("record", "skip", "n", "--kind", "qa", "--reason", "r"),
+            ("record", "pr", "n", "https://example.invalid/1"),
+            ("report", "n"),
+        )
+        for command in commands:
+            run = subprocess.run([sys.executable, str(SCRIPTS_DIR / "cicadas.py"), *command], cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1, f"{command}: {run.stdout}{run.stderr}")
+        self.assertEqual(target.read_text(), "keep")
+        self.assertFalse(ran.exists(), "the command must not run when nothing can be recorded")
 
     def test_unregistered_partition_of_an_archived_build(self) -> None:
         self.register({})
