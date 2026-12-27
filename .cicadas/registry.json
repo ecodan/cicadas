@@ -1,24 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "pr-description-scope": {
-      "intent": "PR descriptions say what is in the change and whether it is good; differences from the request are settled before the PR",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-27T00:19:47.133020+00:00"
-    }
-  },
-  "branches": {
-    "tweak/pr-description-scope": {
-      "intent": "keep the request comparison out of PR descriptions",
-      "modules": [
-        "skill",
-        "headless",
-        "pr-prep"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-27T00:19:48.309871+00:00",
-      "initiative": "pr-description-scope"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }

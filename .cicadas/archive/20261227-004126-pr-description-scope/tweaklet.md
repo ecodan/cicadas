@@ -12,8 +12,8 @@ A PR description answers "what is here, and is it good". Differences from the or
 - Unchanged: `open-pr` still refuses silently edited specs and unmet requirements; the build report still has its "What changed" section; `pr_prep.py` findings stay.
 
 ## Tasks
-- [ ] Update the two template tests and see them fail <!-- id: 10 -->
-- [ ] Change the skill, PR prep and wording files <!-- id: 11 -->
-- [ ] Run the full suite <!-- id: 12 -->
-- [ ] Run lint <!-- id: 13 -->
-- [ ] Significance Check: Does this warrant a Canon update? <!-- id: 14 -->
+- [x] Update the two template tests and see them fail <!-- id: 10 -->
+- [x] Change the skill, PR prep and wording files <!-- id: 11 -->
+- [x] Run the full suite <!-- id: 12 -->
+- [x] Run lint <!-- id: 13 -->
+- [x] Significance Check: Does this warrant a Canon update? <!-- id: 14 -->

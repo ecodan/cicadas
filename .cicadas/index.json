@@ -471,6 +471,13 @@
       "modules": [
         "tools/tuner"
       ]
+    },
+    {
+      "timestamp": "2026-12-27T00:41:26.205849+00:00",
+      "branch": "tweak/pr-description-scope",
+      "summary": "PR descriptions no longer include the comparison with the request; the Builder settles those differences before the PR is opened",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
