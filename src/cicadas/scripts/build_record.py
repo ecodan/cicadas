@@ -527,6 +527,12 @@ def main(argv: list[str] | None = None) -> int:
         return run_check(args.action, folder, root, command, args.junit, args.coverage)
     if args.action == "review":
         record: dict = {"type": "review", "kind": args.kind, "verdict": args.verdict, "by": args.by, "model": args.model, **_stamp(root)}
+        if args.kind in GATE_KINDS and record["branch"] and record["commit"]:
+            from review_run import normal_base  # here because review_run imports this module
+
+            base: str | None = normal_base(root, record["branch"], folder.name)
+            if base and base != record["commit"]:  # a merged branch says nothing about what was looked at
+                record["base"] = base
         findings: str | None = None
         if args.findings:
             try:

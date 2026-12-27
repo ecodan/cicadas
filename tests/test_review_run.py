@@ -350,6 +350,35 @@ class TestRunReview(ReviewCase):
         self.assertIn("was not recorded", self.review("code"))
         self.assertEqual([r["verdict"] for r in self.records()], ["block", "block"])
 
+    def test_a_block_recorded_by_hand_covers_the_whole_branch(self) -> None:
+        first: str = self.git("rev-parse", "HEAD")
+        self.commit("second.py")
+        made = self.cli("build_record.py", "review", "n", "--kind", "code", "--verdict", "block", "--by", "separate", "--model", "m")
+        self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+        self.git("branch", "-f", "initiative/n", first)
+        self.assertIn("was not recorded", self.review("code"))
+
+    def test_a_block_on_a_rewritten_commit_is_named_and_does_not_stop_a_pass(self) -> None:
+        self.review("code", code=1, fake={"report": "**Verdict: BLOCK**"})
+        self.git("commit", "-q", "--amend", "-m", "rewritten")
+        self.assertIn("not in this branch", self.review("code"))
+        self.assertEqual([r["verdict"] for r in self.records()], ["block", "pass"])
+
+    def test_an_old_block_with_no_branch_is_checked_too(self) -> None:
+        blocked: str = self.git("rev-parse", "HEAD")
+        self.save({"type": "review", "kind": "code", "verdict": "block", "branch": "", "commit": blocked, "timestamp": "2026-01-01"})
+        self.git("branch", "-f", "initiative/n", blocked)
+        self.commit("harmless.py")
+        self.assertIn("was not recorded", self.review("code"))
+
+    def test_a_block_on_a_later_commit_is_not_lifted_by_an_earlier_review(self) -> None:
+        given: str = self.git("rev-parse", "HEAD")
+        self.commit("later.py")
+        later: str = self.git("rev-parse", "HEAD")
+        self.git("reset", "-q", "--hard", given)
+        self.save({"type": "review", "kind": "code", "verdict": "block", "branch": "feat/a", "commit": later, "timestamp": "2026-01-01"})
+        self.assertIn("was not recorded", self.review("code"))
+
     def test_a_branch_that_changes_the_reviewer_instructions_is_flagged(self) -> None:
         inside: Path = self.root / "tools"
         shutil.copytree(SCRIPTS_DIR.parent, inside)

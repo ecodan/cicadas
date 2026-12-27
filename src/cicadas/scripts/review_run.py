@@ -116,24 +116,43 @@ def _narrowed(root: Path, branch: str, name: str, start: str) -> bool:
     return whole == _commit(root, "HEAD") or not _contains(root, whole, start)
 
 
-def _unseen_block(root: Path, records: list[dict], start: str) -> bool:
-    """Whether a standing `block` covered commits that a diff from `start` does not show."""
+def _unseen_block(root: Path, records: list[dict], start: str, head: str) -> bool:
+    """Whether a standing `block` covered commits that a diff from `start` does not show.
+
+    A blocked commit that is no longer part of the branch (rebased or squashed) cannot be compared; that is
+    said, not refused, or the block could never be lifted.
+    """
     for blocked in records:
         commit: str = str(blocked.get("commit") or "")
         before: str = str(blocked.get("base") or "")
-        if not (COMMIT.fullmatch(commit) and (not before or COMMIT.fullmatch(before))):
-            return True
-        try:
-            if not before:  # an older record: all that is known is the commit that was blocked
-                if _contains(root, start, commit):
-                    return True
-                continue
-            covered: list[str] = [commit, f"^{before}"]
-            if _git(root, "rev-list", "--count", *covered) != _git(root, "rev-list", "--count", *covered, f"^{start}"):
-                return True
-        except CannotReview:  # the blocked commit is gone, after a rebase: the review cannot be compared with it
+        if COMMIT.fullmatch(commit) and commit != head and _contains(root, commit, head):
+            return True  # blocked on a later commit, by a review that ran while this one did
+        if not (COMMIT.fullmatch(commit) and _contains(root, head, commit)):
+            when: str = str(blocked.get("timestamp") or "an unknown time")
+            print(f"[WARN] The `block` of {when} was on a commit that is not in this branch. Check that its code was reviewed.")
             continue
+        if not (COMMIT.fullmatch(before) and _contains(root, commit, before)):  # all that is known is the blocked commit
+            if _contains(root, start, commit):
+                return True
+            continue
+        covered: list[str] = [commit, f"^{before}"]
+        if _git(root, "rev-list", "--count", *covered) != _git(root, "rev-list", "--count", *covered, f"^{start}"):
+            return True
     return False
+
+
+def _standing(folder: Path, branch: str, kind: str) -> list[dict]:
+    """The blocks a pass on this branch would lift: its own, and old ones saved with no branch."""
+    records: list[dict] = read_lines(folder / CHECKS_FILE)
+    return open_blocks(records, branch, kind) + open_blocks(records, "", kind)
+
+
+def normal_base(root: Path, branch: str, name: str) -> str | None:
+    """Where a review of the branch starts from when no base is asked for, or None when that cannot be told."""
+    try:
+        return _base(root, branch, name, None)
+    except CannotReview:
+        return None
 
 
 def _warn_own_instructions(root: Path, start: str) -> None:
@@ -429,7 +448,7 @@ def run_review(
         if folder is not None and answer.verdict != "block":
             if narrowed:
                 unrecorded = "--base left out part of the branch"
-            elif _unseen_block(root, open_blocks(read_lines(folder / CHECKS_FILE), branch, kind), start):
+            elif _unseen_block(root, _standing(folder, branch, kind), start, head):
                 unrecorded = "an earlier `block` covers commits this review was not given"
 
         record: dict = {
