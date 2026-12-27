@@ -492,6 +492,13 @@
       "summary": "Review findings are kept in ignored local files per branch and record; a pass on the initiative branch lifts a partition's block only if it saw the blocked commit",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T12:11:33.017259+00:00",
+      "branch": "feat/findings-cleanup",
+      "summary": "Committed review findings are untracked and removed, and findings text is dropped from code and security records",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
