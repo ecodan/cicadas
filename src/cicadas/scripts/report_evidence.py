@@ -439,12 +439,12 @@ def _children(path: Path) -> dict[str, Path]:
     return {p.name: p for p in path.iterdir() if p.is_dir()} if path.is_dir() else {}
 
 
-def _find(name: str, registry_dir: Path, registry: dict) -> tuple[str, str, Path] | None:
+def _find(name: str, registry_dir: Path, registry: dict, drafts: bool = True) -> tuple[str, str, Path] | None:
     """Locate (name, location, folder). Names are matched against directory listings."""
     active: Path | None = _children(registry_dir / "active").get(name)
     if active and (name in _dict(registry.get("initiatives")) or any(p.name != "events.jsonl" for p in active.iterdir())):
         return name, "active", active
-    draft: Path | None = _children(registry_dir / "drafts").get(name)
+    draft: Path | None = _children(registry_dir / "drafts").get(name) if drafts else None
     if draft:
         return name, "draft", draft
     archives: list[tuple[str, str, Path]] = []
@@ -461,10 +461,10 @@ def _find(name: str, registry_dir: Path, registry: dict) -> tuple[str, str, Path
     return None
 
 
-def find_folder(name: str, root: Path) -> Path | None:
-    """The folder of a draft, active or archived build."""
+def find_folder(name: str, root: Path, drafts: bool = True) -> Path | None:
+    """The folder of a draft, active or archived build; `drafts=False` leaves drafts out."""
     registry: dict = _read_json([], root / ".cicadas" / "registry.json", {"initiatives": dict})
-    found: tuple[str, str, Path] | None = _find(name, root / ".cicadas", registry)
+    found: tuple[str, str, Path] | None = _find(name, root / ".cicadas", registry, drafts)
     return found[2] if found else None
 
 
@@ -752,13 +752,18 @@ def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ..
     records: list[dict] = read_lines(build.folder / CHECKS_FILE)
     latest: dict[tuple[str, str], dict] = latest_verdicts(records)
     reviewed: list[str] = [branch for branch, kind in latest if kind == "code"]
-    if reviewed:  # the records decide, so review.md is not read
+    covered: tuple[str, ...] = _branch_covers(build, reviewed)
+    if "" in reviewed and build.kind != "initiative":  # a fix or tweak has one branch
+        covered = (build.final_branch,)
+    blocked_now: bool = any(r.get("kind") == "code" for r in blocking_reviews(records, build.final_branch))
+    # old records name no branch, so for coverage an initiative still asks review.md's heading
+    if reviewed and (covered or blocked_now or build.review is None):  # the records decide
         blocked: list[str] = [str(r.get("branch") or "") for r in blocking_reviews(records, build.final_branch) if r.get("kind") == "code"]
         if blocked:
             where: str = ", ".join(b for b in blocked if b) or "an unrecorded branch"
             covers: tuple[str, ...] = _branch_covers(build, blocked)
             return [Evidence(OPEN, f"code review record: BLOCK on {where}", CHECKS_FILE, covers, decisive=True, started=True)]
-        return [Evidence(DONE, "code review record", CHECKS_FILE, _branch_covers(build, reviewed), started=True)]
+        return [Evidence(DONE, "code review record", CHECKS_FILE, covered, started=True)]
     if build.review is None:
         return []
     headings: list[str] = re.findall(r"^## Code Review:(.*)$", build.review, re.MULTILINE)

@@ -65,23 +65,29 @@ def _check_review_verdict(root: Path, current_branch: str) -> int:
     Warns, without aborting, on notes and on a missing code review.
     """
     name: str = build_name(root, current_branch)
-    if not name:
-        return 0  # nothing ties this branch to a build — no review gate applies
-    state: ReviewState = review_state(root, name, branch_scope(current_branch))
+    state: ReviewState = review_state(root, name, branch_scope(current_branch)) if name else ReviewState(None)
     if state.folder is None:
+        registered: bool = current_branch in load_json(root / ".cicadas" / "registry.json").get("branches", {})
+        if registered or current_branch.startswith("feat/"):
+            print(f"[WARN] No build was found for '{current_branch}', so no review verdict was checked.")
         return 0
+    if state.damaged:
+        print(f"[WARN] {state.damaged} line(s) of {CHECKS_FILE} could not be read; a verdict may be missing.")
     if state.blocks:
         print(f"[BLOCK] Review verdict for '{name}' is BLOCK.")
         for line in state.blocks:
             print(f"  - {line}")
         print("  Resolve the Blocking findings and review again before opening a PR.")
-        emit(name, "pr.blocked", {"reason": "BLOCK verdict from review", "branch": current_branch})
+        if state.folder.parent.name == "active":  # writing an event would recreate an archived build's folder
+            emit(name, "pr.blocked", {"reason": "BLOCK verdict from review", "branch": current_branch})
         return 1
     if not state.reviewed:
         print(f"[WARN] No code review recorded for '{name}' (no record and no review.md verdict). Run Code Review before opening a PR.")
     elif state.notes:
         print(f"[NOTE] Review verdict for '{name}' is PASS WITH NOTES.")
         print("  Advisory findings present — review recommended before merging.")
+    if state.reviewed and not state.security_reviewed:
+        print(f"[WARN] No security review recorded for '{name}'. Run it before opening a PR.")
     return 0
 
 

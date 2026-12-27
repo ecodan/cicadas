@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from build_record import CHECKS_FILE, CODE_ONLY, blocking_reviews, read_lines, read_worktree_log
+from build_record import CHECKS_FILE, CODE_ONLY, GATE_KINDS, blocking_reviews, latest_verdicts, read_lines, read_worktree_log
 from report_changes import Changes, collect, final_check, unmet
 from report_evidence import DONE, OPEN, SKIPPED, Build, Result, _git, _time, partition_merge, split_skip
 from worktrees import list_worktrees
@@ -209,6 +209,13 @@ def _coverage_checks(build: Build, root: Path, records: list[dict]) -> list[Chec
 def _review_check(build: Build, root: Path, records: list[dict], kind: str, label: str, gate: Result | None) -> Check:
     blocked: list[dict] = [r for r in blocking_reviews(records, build.final_branch) if r.get("kind") == kind]
     record: dict | None = blocked[-1] if blocked else _latest(records, kind)
+    noted: list[str] = []
+    if not blocked and record and record.get("type") == "review" and kind in GATE_KINDS:
+        # the newest verdict by time, not by file order; notes on any branch still show
+        latest: list[tuple[tuple[str, str], dict]] = [(key, r) for key, r in latest_verdicts(records).items() if key[1] == kind]
+        if latest:
+            record = max(latest, key=lambda item: str(item[1].get("timestamp") or ""))[1]
+            noted = sorted(key[0] for key, r in latest if r.get("verdict") == "notes")
     # review.md still counts when the only thing saved about code review is that it was skipped
     skipped_over_block: bool = bool(
         record
@@ -228,6 +235,8 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         return Check(label, NOT_RUN, "Not run", str(record.get("reason", "")))
     verdict: object = record.get("verdict")
     status: str = {"pass": PASSED, "notes": NOTES}.get(verdict, FAILED)
+    if noted:
+        status = NOTES
     if unmet(record):
         status = FAILED
     headline: str = {PASSED: "Passed", NOTES: "Passed with notes", FAILED: "Blocked"}[status]
@@ -237,6 +246,8 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
             status = NOTES
     who: str = "Separate reviewer, not the author." if record.get("by") == "separate" else "Self-review: the author checked their own work."
     detail: str = f"{who} Model (as reported by the agent): {record.get('model', 'not given')}."
+    if any(noted):
+        detail = f"Notes on {', '.join(n for n in noted if n)}. {detail}"
     if blocked:
         detail = f"Blocked on {record.get('branch') or 'an unrecorded branch'}. {detail}"
     elif _changed_since(build, root, record):

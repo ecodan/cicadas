@@ -46,6 +46,7 @@ VIEWS: tuple[str, ...] = ("reasonable", "questionable", "written after the code"
 SCOPES: tuple[str, ...] = ("request", "design")
 CODE_ONLY: tuple[str, ...] = (".", ":(exclude).cicadas")
 GATE_KINDS: tuple[str, ...] = ("code", "security")  # the reviews whose `block` stops a PR
+VERDICTS: tuple[str, ...] = ("pass", "notes", "block")  # anything else is not a verdict and lifts nothing
 
 # Order matters: match longest string first so "PASS WITH NOTES" beats "PASS"
 _VERDICT_PATTERN: re.Pattern[str] = re.compile(r"\*\*Verdict:\s*(PASS WITH NOTES|BLOCK|PASS)\*\*")
@@ -101,7 +102,7 @@ def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
     found: dict[tuple[str, str], dict] = {}
     for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
         kind: object = record.get("kind")
-        if record.get("type") != "review" or kind not in GATE_KINDS:
+        if record.get("type") != "review" or kind not in GATE_KINDS or record.get("verdict") not in VERDICTS:
             continue
         branch: object = record.get("branch")
         found[(branch if isinstance(branch, str) else "", str(kind))] = record
@@ -112,17 +113,33 @@ def blocking_reviews(records: list[dict], final_branch: str, branch: str | None 
     """The `block` verdicts still standing, on one branch or (branch None) on every branch of the build.
 
     A later review of the same kind on that branch, or on the build's final branch, lifts one. A skip does not.
+    A block saved with no branch could be about any branch, so it counts on each, and a later review of the
+    branch being asked about lifts it too.
     """
     latest: dict[tuple[str, str], dict] = latest_verdicts(records)
     standing: list[dict] = []
     for (name, kind), record in latest.items():
-        if record.get("verdict") != "block" or (branch is not None and name != branch):
+        if record.get("verdict") != "block" or (branch is not None and name not in (branch, "")):
             continue
-        lift: dict | None = latest.get((final_branch, kind))
-        if lift and lift.get("verdict") != "block" and str(lift.get("timestamp") or "") > str(record.get("timestamp") or ""):
+        lifters: set[str] = {final_branch} | ({branch} if branch is not None and not name else set())
+        if any(
+            (lift := latest.get((lifter, kind))) is not None
+            and lift.get("verdict") != "block"
+            and str(lift.get("timestamp") or "") > str(record.get("timestamp") or "")
+            for lifter in lifters - {name}
+        ):
             continue
         standing.append(record)
     return standing
+
+
+def unreadable_lines(path: Path) -> int:
+    """How many non-empty lines of a JSON-lines file are not an object."""
+    try:
+        text: str = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    return sum(1 for line in text.split("\n") if line.strip()) - len(read_lines(path))
 
 
 # ── Worktree log ─────────────────────────────────────────────────────────────
@@ -391,6 +408,7 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--of", type=int, dest="total", help="Requirements checked")
     review.add_argument("--changes", help="JSON file with the final check: requirements, amendments, differences")
     review.add_argument("--builder-model", help="Model that built the work, as it reported itself")
+    review.add_argument("--branch", help="Branch that was reviewed (default: the one checked out)")
     skip = subs.add_parser("skip", help="Save that a check was deliberately not run")
     skip.add_argument("initiative")
     skip.add_argument("--kind", required=True, choices=(*RUN_KINDS, *REVIEW_KINDS))
@@ -423,6 +441,14 @@ def main(argv: list[str] | None = None) -> int:
             record.update(met=args.met, of=args.total)
         if args.builder_model:
             record["builder_model"] = args.builder_model
+        if args.branch:
+            if _git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{args.branch}") is None:
+                print(f"[ERR]  Nothing recorded: there is no local branch '{args.branch}'.")
+                return 1
+            record["branch"] = args.branch
+        elif args.kind in GATE_KINDS and _git(root, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD":
+            print("[ERR]  Nothing recorded: HEAD is detached, so the reviewed branch is unknown. Pass --branch.")
+            return 1
         if args.changes:
             try:
                 _add_changes(record, args)
@@ -437,7 +463,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         record = {"type": "pr", "url": args.url, "timestamp": _now()}
     _append(folder / CHECKS_FILE, record)
-    print(f"Recorded {args.action}")
+    where: str = f" for {record['branch']} at {str(record.get('commit'))[:7]}" if args.action == "review" and record.get("branch") else ""
+    print(f"Recorded {args.action}{where}")
     return 0
 
 

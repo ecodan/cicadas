@@ -80,6 +80,7 @@ On a `feat/` branch, judge only what that partition covers. Work another partiti
     python {cicadas-dir}/scripts/cicadas.py record review {initiative} --kind code|security \
         --verdict pass|notes|block --by self|separate --model <reviewer's model> --builder-model <builder's model>
     ```
+    Run it with the reviewed branch checked out, or name it with `--branch`.
     `separate` only for an agent that started without the builder's conversation. A review repeated after fixes follows the same rules. These records, which name the branch, are what `open-pr` checks: a code or security `block` stops the PR until a later review passes.
 
 ---

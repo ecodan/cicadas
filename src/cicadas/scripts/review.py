@@ -14,12 +14,13 @@ Exit codes:
 """
 
 import argparse
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from build_record import CHECKS_FILE, blocking_reviews, latest_verdicts, parse_verdict, read_lines
-from report_evidence import find_folder
+from build_record import CHECKS_FILE, blocking_reviews, latest_verdicts, parse_verdict, read_lines, unreadable_lines
+from report_evidence import ARCHIVE_RE, find_folder
 from utils import get_project_root, load_json
 
 PREFIXES: tuple[str, ...] = ("initiative/", "fix/", "tweak/", "skill/")  # the name after these is the build's name
@@ -32,6 +33,8 @@ class ReviewState:
     notes: bool = False
     reviewed: bool = False  # a code review covers the branch asked about
     unreadable: Path | None = None  # a review.md with no verdict line
+    security_reviewed: bool = False
+    damaged: int = 0  # lines of checks.jsonl that could not be read
 
 
 def _current_branch(root: Path) -> str | None:
@@ -45,8 +48,8 @@ def _current_branch(root: Path) -> str | None:
 def build_name(root: Path, branch: str) -> str:
     """The build a branch belongs to, or '' when nothing says.
 
-    The registry is asked first. A linked worktree may not list its own branch, so the branch name and the
-    records of active builds are asked next.
+    The registry is asked first. A linked worktree may not list its own branch, so the branch name and then
+    the records of active and archived builds are asked next.
     """
     registry: dict = load_json(root / ".cicadas" / "registry.json")
     entry: dict = registry.get("branches", {}).get(branch) or {}
@@ -54,9 +57,11 @@ def build_name(root: Path, branch: str) -> str:
         return str(entry["initiative"])
     if branch.startswith(PREFIXES):
         return branch.split("/", 1)[1]
-    for path in sorted((root / ".cicadas" / "active").glob(f"*/{CHECKS_FILE}")):
+    archived: list[Path] = sorted((root / ".cicadas" / "archive").glob(f"*/{CHECKS_FILE}"), reverse=True)  # newest first
+    for path in [*sorted((root / ".cicadas" / "active").glob(f"*/{CHECKS_FILE}")), *archived]:
         if any(record.get("branch") == branch for record in read_lines(path)):
-            return path.parent.name
+            stamped: re.Match[str] | None = ARCHIVE_RE.match(path.parent.name)
+            return stamped.group(3) if stamped else path.parent.name
     return ""
 
 
@@ -72,12 +77,12 @@ def _final_branch(folder: Path, name: str) -> str:
 
 def review_state(root: Path, name: str, branch: str | None = None) -> ReviewState:
     """The verdicts that apply to one partition branch, or (branch None) to the whole build."""
-    folder: Path | None = find_folder(name, root)
+    folder: Path | None = find_folder(name, root, drafts=False)  # a draft must not hide an archived build
     if folder is None:
         return ReviewState(None)
     records: list[dict] = read_lines(folder / CHECKS_FILE)
     latest: dict[tuple[str, str], dict] = latest_verdicts(records)
-    scoped: list[tuple[tuple[str, str], dict]] = [(key, r) for key, r in latest.items() if branch is None or key[0] == branch]
+    scoped: list[tuple[tuple[str, str], dict]] = [(key, r) for key, r in latest.items() if branch is None or key[0] in (branch, "")]
     blocks: list[str] = [
         f"{r.get('kind')} review blocked on {r.get('branch') or 'an unrecorded branch'}"
         for r in blocking_reviews(records, _final_branch(folder, name), branch)
@@ -87,15 +92,17 @@ def review_state(root: Path, name: str, branch: str | None = None) -> ReviewStat
     unreadable: Path | None = None
     path: Path = folder / "review.md"
     if not any(kind == "code" for _, kind in latest) and path.is_file():
-        verdict: str | None = parse_verdict(path.read_text(encoding="utf-8", errors="replace"))
-        if verdict is None:
+        lines: list[str] = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        verdicts: list[str] = [v for line in lines if (v := parse_verdict(line))]
+        if not verdicts:
             unreadable = path
         else:
             reviewed = True
-            notes = notes or verdict == "PASS WITH NOTES"
-            if verdict == "BLOCK":
+            notes = notes or "PASS WITH NOTES" in verdicts
+            if "BLOCK" in verdicts:
                 blocks.append(f"code review blocked in {path}")
-    return ReviewState(folder, tuple(blocks), notes, reviewed, unreadable)
+    security: bool = any(kind == "security" for (_, kind), _ in scoped)
+    return ReviewState(folder, tuple(blocks), notes, reviewed, unreadable, security, unreadable_lines(folder / CHECKS_FILE))
 
 
 def check_review(initiative: str | None = None) -> int:
@@ -112,8 +119,10 @@ def check_review(initiative: str | None = None) -> int:
     scope: str | None = branch_scope(current) if current and build_name(root, current) == initiative else None
     state: ReviewState = review_state(root, initiative, scope)
 
+    if state.damaged:
+        print(f"[WARN] {state.damaged} line(s) of {CHECKS_FILE} could not be read; a verdict may be missing.")
     if state.blocks:
-        print(f"Code review verdict for '{initiative}': BLOCK")
+        print(f"Code review verdict for '{initiative}'{f' on {scope}' if scope else ''}: BLOCK")
         for line in state.blocks:
             print(f"  {line}")
         print("  Resolve all Blocking findings before merging.")
@@ -126,7 +135,7 @@ def check_review(initiative: str | None = None) -> int:
         print(f"No review.md found for initiative '{initiative}', and no code review is recorded{f' for {scope}' if scope else ''}.")
         print("  Run the Code Review (see emergence/code-review.md).")
         return 2
-    print(f"Code review verdict for '{initiative}': {'PASS WITH NOTES' if state.notes else 'PASS'}")
+    print(f"Code review verdict for '{initiative}'{f' on {scope}' if scope else ''}: {'PASS WITH NOTES' if state.notes else 'PASS'}")
     print("  Advisory findings present — review before merging." if state.notes else "  No blocking findings.")
     return 0
 
