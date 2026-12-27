@@ -8,5 +8,26 @@
       "created_at": "2026-12-27T02:08:15.453723+00:00"
     }
   },
-  "branches": {}
+  "branches": {
+    "feat/review-rules": {
+      "intent": "Separate code and security reviewers, records that name the branch, and a gate that reads them",
+      "modules": [
+        "src/cicadas/companions/cicadas-pr-prep",
+        "src/cicadas/headless/HEADLESS.md",
+        "src/cicadas/SKILL.md",
+        "src/cicadas/templates/tasks.md",
+        "src/cicadas/scripts/open_pr.py",
+        "src/cicadas/scripts/report_evidence.py",
+        "src/cicadas/implementation.md",
+        "src/cicadas/scripts/report_view.py",
+        "src/cicadas/scripts/review.py",
+        "src/cicadas/emergence/code-review.md",
+        "src/cicadas/scripts/build_record.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-27T02:27:38.476522+00:00",
+      "worktree_path": "~/orca/workspaces/cicadas/Separate-reviewers-feat-review-rules",
+      "initiative": "independent-review"
+    }
+  }
 }
