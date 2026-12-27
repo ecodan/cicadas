@@ -46,6 +46,18 @@
       "created_at": "2026-12-27T06:26:33.457772+00:00",
       "worktree_path": "~/orca/workspaces/cicadas/Separate-reviewers-feat-local-findings",
       "initiative": "independent-review"
+    },
+    "feat/findings-cleanup": {
+      "intent": "Untrack and delete committed review findings",
+      "modules": [
+        ".cicadas/.gitattributes",
+        ".cicadas/archive",
+        ".cicadas/.gitignore"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-27T11:40:50.534237+00:00",
+      "worktree_path": "~/orca/workspaces/cicadas/Separate-reviewers-feat-findings-cleanup",
+      "initiative": "independent-review"
     }
   }
 }

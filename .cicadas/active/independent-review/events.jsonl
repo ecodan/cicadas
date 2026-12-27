@@ -21,3 +21,5 @@
 {"timestamp":"2026-12-27T06:49:38.030640+00:00","type":"spec.amended","initiative":"independent-review","branch":"feat/local-findings","data":{"document":"tech-design.md","amendment":"A5","effect":"replaces"}}
 {"timestamp":"2026-12-27T07:13:29.578802+00:00","type":"task.complete","initiative":"independent-review","branch":"feat/local-findings","data":{"partition":"feat/local-findings"}}
 {"timestamp":"2026-12-27T07:13:29.706977+00:00","type":"partition.complete","initiative":"independent-review","branch":"feat/local-findings","data":{"partition":"feat/local-findings"}}
+{"timestamp":"2026-12-27T11:40:50.522125+00:00","type":"worktree.created","initiative":"independent-review","branch":"initiative/independent-review","data":{"branch":"feat/findings-cleanup","worktree_path":"~/orca/workspaces/cicadas/Separate-reviewers-feat-findings-cleanup"}}
+{"timestamp":"2026-12-27T11:40:50.534870+00:00","type":"branch.created","initiative":"independent-review","branch":"initiative/independent-review","data":{"branch":"feat/findings-cleanup","intent":"Untrack and delete committed review findings","modules":[".cicadas/.gitattributes",".cicadas/archive",".cicadas/.gitignore"]}}
