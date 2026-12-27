@@ -499,6 +499,13 @@
       "summary": "Committed review findings are untracked and removed, and findings text is dropped from code and security records",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-27T12:43:02.138636+00:00",
+      "branch": "feat/review-command",
+      "summary": "cicadas review code|security starts a read-only second agent, saves its report locally and records the verdict; review_model setting",
+      "decisions": "",
+      "modules": []
     }
   ]
 }
