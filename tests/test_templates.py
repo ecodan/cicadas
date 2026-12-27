@@ -188,6 +188,17 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertNotIn("not written to disk", skill)
         self.assertLessEqual(len(skill.split()), 7369)
 
+    def test_the_command_is_the_default_way_to_review(self):
+        base = ROOT / "src" / "cicadas"
+        rules = (base / "emergence" / "code-review.md").read_text()
+        commands: tuple[str, ...] = ("cicadas.py review code", "cicadas.py review security", "--builder-model")
+        for wanted in (*commands, "in the background", "If the command cannot run", "`review_model`"):
+            self.assertIn(wanted, rules)
+        flow = (base / "emergence" / "start-flow.md").read_text()
+        for wanted in ("[Builder gate: review-model]", "init --review-model"):
+            self.assertIn(wanted, flow)
+        self.assertIn("| `review-model` |", (base / "headless" / "HEADLESS.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

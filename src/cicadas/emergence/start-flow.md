@@ -21,6 +21,8 @@ answers but **still run the flow and verify** (e.g. "What is the name? 1. XYZ,
 5. **Publish destination** (skills only) — Where should the finished skill be published? Detect common directories in the project root in this order: `config.json skill_publish_dir` key → `.agents/skills/` → `.claude/skills/` → `src/` → `skills/`. Offer the first detected path as the default, plus `.claude/skills/`, "Enter custom path", and "Don't publish". Write the chosen base path to `emergence-config.json` as `publish_dir` (null if "Don't publish").
 6. **PR preference** — When merging to master (or initiative): **[F]** Feature PRs, **[I]** Initiative PR only (default), **[N]** None. Then run `create_lifecycle.py` with the matching flags (see each instruction module for exact args). [Builder gate: start-pr]
 
+7. **Review model** — If neither `.cicadas/config.json` nor `~/.cicadas/config.json` sets `review_model`, ask which model should review code, offering `auto` as the default, and save the answer with `cicadas.py init --review-model <value>` before kickoff. [Builder gate: review-model]
+
 Then **start collecting requirements** via Q&A, doc, or Loom as chosen.
 
 Re-running `create_lifecycle.py` rebuilds `lifecycle.json` from the template, discarding earlier PR choices; confirm before overwriting an existing one. [Builder gate: start-lifecycle-rebuild]
@@ -37,6 +39,7 @@ Choose initiative, tweak or bug from the size and risk of the request; when unsu
 | Pace                | ✓ (S/D/A)  | —     | —   | —     |
 | Publish destination | —          | —     | —   | ✓     |
 | PR preference       | ✓          | ✓     | ✓   | ✓     |
+| Review model        | ✓          | ✓     | ✓   | —     |
 
 Initiatives run all steps except Publish destination. Tweaks and bugs run Name
 → Draft folder → PR preference, then their own clarify/draft steps. Skills run

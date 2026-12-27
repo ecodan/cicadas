@@ -548,7 +548,7 @@ python {cicadas-dir}/scripts/cicadas.py record pr {name} <url>          # after 
 
 ### Code Review
 **Trigger**: End of a feature, fix, or tweak branch — before opening a PR or merging.
-**Action**: Follow `{cicadas-dir}/emergence/code-review.md`. Commit first, then hand code review and security review each to its own new agent; review yourself only when none can be started, and record that. A `block` stops `open-pr`. The Builder retains merge authority.
+**Action**: Follow `{cicadas-dir}/emergence/code-review.md`. Commit first, then hand code review and security review each to its own new agent, with `cicadas.py review code|security` when it can run; review yourself only when none can be started, and record that. A `block` stops `open-pr`. The Builder retains merge authority.
 
 ### Bootstrap (Agent Operation)
 **Trigger**: Migrating a legacy project or initializing with existing code.
@@ -600,7 +600,7 @@ When **implementing code** on a Cicadas-managed project — in Cursor, Claude Co
 
 The Builder interacts via natural-language commands. The Agent handles all scripts, git operations, and agentic operations behind the scenes.
 
-- **"Initialize cicadas"** → Runs `python {cicadas-dir}/scripts/cicadas.py init`. Sets up `.cicadas/` structure.
+- **"Initialize cicadas"** → Runs `python {cicadas-dir}/scripts/cicadas.py init`. Sets up `.cicadas/` structure. Then settle the review model (`emergence/start-flow.md`).
 - **"Kickoff {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py kickoff ...`. Promotes drafts, registers initiative, creates initiative branch.
 - **"Start feature {name}"** → Semantic check + `python {cicadas-dir}/scripts/cicadas.py branch ...`. Creates feature branch from initiative, registers, checks conflicts.
 - **"Implement task {X}"** → Creates task branch, implements, ticks the task, opens PR.

@@ -66,7 +66,7 @@ Promote drafts to `active`, register the initiative, and create the `initiative/
 - **Implement Task**: Work on ephemeral task branches.
 - **Reflect**: When a partition finishes or changes course, correct only what unfinished partitions rely on.
 - **Amend**: Kickoff saves the approved wording in `original/`. Record a change to it with `cicadas amend`; `amend {name} --check` finds a spec that was reworded silently.
-- **Code Review** (optional): Run *"Code review"* to evaluate the diff against specs, security, correctness, and quality. Writes `review.md` to `.cicadas/active/{initiative}/` with a `PASS` / `PASS WITH NOTES` / `BLOCK` verdict. `python {cicadas-dir}/scripts/cicadas.py open-pr ...` reads the verdict and blocks on `BLOCK`. Check verdict anytime via `python {cicadas-dir}/scripts/cicadas.py review ...`.
+- **Code and security review**: Each goes to its own new agent. `python {cicadas-dir}/scripts/cicadas.py review code|security` starts one that can only read, saves its report in an ignored `reviews/` folder and records the verdict. `open-pr` blocks on a recorded `BLOCK`. Check verdicts anytime with `python {cicadas-dir}/scripts/cicadas.py review`.
 - **Signal**: Broadcast breaking changes to other active branches.
 
 ### 4. Completion & Synthesis

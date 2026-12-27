@@ -1,0 +1,279 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+"""`cicadas review code|security` with a stand-in for the reviewing tool, and the settings it reads."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import build_record as br
+import review_run
+from base import CicadasTest
+
+SCRIPTS_DIR: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas" / "scripts"
+
+# Stands in for `claude`: saves what it was given and answers as FAKE says.
+STAND_IN: str = """#!{python}
+import json, os, subprocess, sys, time
+home = os.environ["FAKE_DIR"]
+how = json.loads(os.environ.get("FAKE", "{{}}"))
+prompt = sys.stdin.read()
+calls = os.path.join(home, "calls.jsonl")
+with open(calls, "a") as handle:
+    handle.write(json.dumps({{"args": sys.argv[1:], "prompt": prompt}}) + "\\n")
+parts = os.path.join(os.getcwd(), ".cicadas", "review-input")
+if os.path.isdir(parts):
+    with open(os.path.join(home, "parts.json"), "w") as handle:
+        json.dump([open(os.path.join(d, f)).read() for d, _, files in os.walk(parts) for f in files], handle)
+if how.get("move"):
+    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "moved"], check=True)
+time.sleep(how.get("sleep", 0))
+if how.get("reject") and "--model" in sys.argv and sys.argv[sys.argv.index("--model") + 1] == how["reject"]:
+    print(json.dumps({{"is_error": True, "api_error_status": 404, "result": "no such model"}}))
+    sys.exit(1)
+report = how.get("report", "## Review\\n\\n- a finding\\n\\n**Verdict: PASS**")
+print(json.dumps({{"is_error": False, "result": report, "modelUsage": {{"small": {{"outputTokens": 1}}, "big-model": {{"outputTokens": 90}}}}}}))
+"""
+
+
+class ReviewCase(CicadasTest):
+    """An initiative `n` on branch `feat/a`, one commit ahead, with the stand-in first on PATH."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.init_git()
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        self.outside: Path = Path(outside.name)
+        program: Path = self.outside / "claude"
+        program.write_text(STAND_IN.format(python=sys.executable))
+        program.chmod(0o755)
+        self.environment: dict[str, str] = {
+            **os.environ,
+            "PATH": f"{self.outside}{os.pathsep}{os.environ['PATH']}",
+            "HOME": str(self.outside / "home"),
+            "CICADAS_GLOBAL_CONFIG": str(self.outside / "user.json"),
+            "FAKE_DIR": str(self.outside),
+        }
+        self.folder: Path = self.cicadas_dir / "active" / "n"
+        (self.folder / "original").mkdir(parents=True)
+        (self.folder / "original" / "requirements.md").write_text("THE ORIGINAL REQUEST")
+        (self.folder / "tasks.md").write_text("THE TASKS")
+        (self.folder / "handoff.md").write_text("THE BUILDERS ACCOUNT")
+        branches: dict = {"feat/a": {"intent": "t", "modules": [], "initiative": "n"}}
+        registry: dict = {"schema_version": "2.0", "initiatives": {"n": {"intent": "t"}}, "branches": branches}
+        (self.cicadas_dir / "registry.json").write_text(json.dumps(registry))
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "specs")
+        self.git("branch", "initiative/n")
+        self.git("checkout", "-q", "-b", "feat/a")
+        (self.root / "app.py").write_text("THE_CHANGE = 1\n")
+        self.save({"type": "note", "secret": "AN EARLIER FINDING"})
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "work")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+
+    def save(self, record: dict) -> None:
+        with open(self.folder / br.CHECKS_FILE, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record) + "\n")
+
+    def cli(self, script: str, *args: str, fake: dict | None = None) -> subprocess.CompletedProcess[str]:
+        environment: dict[str, str] = {**self.environment, "FAKE": json.dumps(fake or {})}
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / script), *args]
+        return subprocess.run(command, cwd=self.root, env=environment, capture_output=True, text=True, check=False)
+
+    def review(self, *args: str, code: int = 0, fake: dict | None = None) -> str:
+        run = self.cli("review.py", *args, fake=fake)
+        self.assertEqual(run.returncode, code, run.stdout + run.stderr)
+        return run.stdout
+
+    def calls(self) -> list[dict]:
+        path: Path = self.outside / "calls.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def records(self) -> list[dict]:
+        return [r for r in br.read_lines(self.folder / br.CHECKS_FILE) if r.get("type") == "review"]
+
+
+class TestRunReview(ReviewCase):
+    def test_both_reviews_write_their_file_and_record_it(self) -> None:
+        for kind in ("code", "security"):
+            self.review(kind, "--builder-model", "builder-1")
+            record: dict = self.records()[-1]
+            self.assertEqual(
+                (record["kind"], record["by"], record["branch"], record["model"], record["builder_model"], record["verdict"]),
+                (kind, "separate", "feat/a", "big-model", "builder-1", "pass"),
+            )
+            self.assertNotIn("findings", record)
+            self.assertIn("- a finding", br.read_findings(self.folder, record))
+        self.git("check-ignore", str(self.folder / "reviews" / "feat%2Fa-code.md"))
+
+    def test_the_reviewer_gets_the_request_and_diff_and_no_earlier_account(self) -> None:
+        self.review("code")
+        call: dict = self.calls()[0]
+        for wanted in ("THE ORIGINAL REQUEST", "THE TASKS", "THE_CHANGE", "Do the code review"):
+            self.assertIn(wanted, call["prompt"])
+        for hidden in ("THE BUILDERS ACCOUNT", "AN EARLIER FINDING"):
+            self.assertNotIn(hidden, call["prompt"])
+        args: list[str] = call["args"]
+        for flag in ("-p", "--safe-mode", "--restricted", "--strict-mcp-config"):
+            self.assertIn(flag, args)
+        self.assertEqual(args[args.index("--tools") + 1], "Read,Grep,Glob")
+
+    def test_exit_codes(self) -> None:
+        self.review("code", code=1, fake={"report": "bad\n**Verdict: BLOCK**"})
+        self.review("security", fake={"report": "ok\n**Verdict: PASS WITH NOTES**\n*Blocking: 0*"})
+        self.assertEqual([r["verdict"] for r in self.records()], ["block", "notes"])
+
+    def test_no_verdict_timeout_or_failure_records_nothing(self) -> None:
+        quoted: str = "**Verdict: PASS** is what the code prints\n" + "more\n" * 10
+        for report in ("no verdict here", quoted):
+            self.assertIn("no verdict line", self.review("code", code=2, fake={"report": report}))
+        self.assertEqual(self.records(), [])
+
+    def test_no_supported_tool(self) -> None:
+        (self.outside / "claude").unlink()
+        self.environment["PATH"] = "/usr/bin:/bin"
+        self.assertIn("no single supported tool", self.review("code", code=2))
+        self.assertIn("is not on PATH", self.review("code", "--tool", "claude-code", code=2))
+        self.assertIn("not a supported review tool", self.review("code", "--tool", "other", code=2))
+        self.assertEqual(self.records(), [])
+
+    def test_a_program_inside_the_reviewed_repository_is_not_run(self) -> None:
+        planted: Path = self.root / "claude"
+        planted.write_text((self.outside / "claude").read_text())
+        planted.chmod(0o755)
+        (self.outside / "claude").unlink()
+        self.environment["PATH"] = f"{self.root}{os.pathsep}/usr/bin:/bin"
+        self.review("code", code=2)
+        self.assertEqual(self.calls(), [])
+
+    def test_model_choice(self) -> None:
+        def chosen(*args: str) -> str | None:
+            self.review("code", *args)
+            sent: list[str] = self.calls()[-1]["args"]
+            return sent[sent.index("--model") + 1] if "--model" in sent else None
+
+        self.assertIsNone(chosen())
+        self.assertEqual(chosen("--builder-model", "b"), "b")
+        (self.outside / "user.json").write_text(json.dumps({"review_model": "from-user"}))
+        self.assertEqual(chosen("--builder-model", "b"), "from-user")
+        (self.cicadas_dir / "config.json").write_text(json.dumps({"review_model": "from-project"}))
+        self.assertEqual(chosen(), "from-project")
+        self.assertEqual(chosen("--model", "named"), "named")
+
+    def test_a_rejected_builder_model_falls_back_and_says_so(self) -> None:
+        output: str = self.review("code", "--builder-model", "other-vendor", fake={"reject": "other-vendor"})
+        self.assertIn("does not know the model 'other-vendor'", output)
+        self.assertNotIn("--model", self.calls()[-1]["args"])
+
+    def test_a_rejected_named_model_does_not_fall_back(self) -> None:
+        self.review("code", "--model", "typo", code=2, fake={"reject": "typo"})
+        self.assertEqual((len(self.calls()), self.records()), (1, []))
+
+    def test_a_large_diff_is_handed_over_as_files_and_removed(self) -> None:
+        (self.root / "big.txt").write_text("BIG LINE\n" * 30_000)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "big")
+        self.review("code")
+        prompt: str = self.calls()[0]["prompt"]
+        self.assertIn("too large to include", prompt)
+        self.assertNotIn("BIG LINE", prompt)
+        parts: list[str] = json.loads((self.outside / "parts.json").read_text())
+        self.assertTrue(any("BIG LINE" in part for part in parts))
+        self.assertEqual(list((self.cicadas_dir / "review-input").glob("*")) if (self.cicadas_dir / "review-input").exists() else [], [])
+
+    def test_the_record_names_the_commit_the_reviewer_was_given(self) -> None:
+        given: str = self.git("rev-parse", "HEAD")
+        self.review("code", fake={"move": True})
+        self.assertNotEqual(self.git("rev-parse", "HEAD"), given)
+        self.assertEqual(self.records()[-1]["commit"], given)
+
+    def test_a_linked_spec_does_not_reach_the_prompt(self) -> None:
+        private: Path = self.outside / "private.txt"
+        private.write_text("PRIVATE KEY MATERIAL")
+        (self.folder / "original" / "prd.md").symlink_to(private)
+        self.review("code")
+        self.assertNotIn("PRIVATE KEY MATERIAL", self.calls()[0]["prompt"])
+
+    def test_without_an_initiative_the_report_is_local_and_nothing_is_recorded(self) -> None:
+        self.git("checkout", "-q", "-b", "other", "main")
+        (self.root / "x.py").write_text("x = 1\n")
+        self.git("add", "x.py")
+        self.git("commit", "-q", "-m", "x")
+        output: str = self.review("security")
+        self.assertIn("nothing was recorded", output)
+        self.assertIn("no request or plan", self.calls()[0]["prompt"])
+        self.assertIn("- a finding", (self.cicadas_dir / "reviews" / "other-security.md").read_text())
+        self.assertEqual(self.records(), [])
+
+    def test_plain_review_still_checks_the_verdict(self) -> None:
+        self.review("code", code=1, fake={"report": "**Verdict: BLOCK**"})
+        self.assertIn("BLOCK", self.review(code=1))
+        self.assertIn("go with", self.cli("review.py", "--model", "m").stderr)
+
+
+class TestTimeLimit(ReviewCase):
+    def test_a_slow_reviewer_records_nothing(self) -> None:
+        saved: dict[str, str] = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(saved)))
+        os.environ.update(self.environment, FAKE=json.dumps({"sleep": 5}))
+        limit: int = review_run.TIME_LIMIT
+        review_run.TIME_LIMIT = 1
+        self.addCleanup(setattr, review_run, "TIME_LIMIT", limit)
+        self.assertEqual(review_run.run_review("code", None), 2)
+        self.assertEqual(self.records(), [])
+
+
+class TestSettings(ReviewCase):
+    def user(self) -> dict:
+        return json.loads((self.outside / "user.json").read_text())
+
+    def test_init_changes_only_the_named_keys(self) -> None:
+        (self.outside / "user.json").write_text(json.dumps({"headless": {"approvers": ["a"]}, "review_tool": "claude-code"}))
+        run = self.cli("init.py", "--no-tutorial", "--review-model", "m-2")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.user(), {"headless": {"approvers": ["a"]}, "review_tool": "claude-code", "review_model": "m-2"})
+
+    def test_init_leaves_an_unparseable_file_alone(self) -> None:
+        (self.outside / "user.json").write_text("{ broken")
+        run = self.cli("init.py", "--no-tutorial", "--review-model", "auto")
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertEqual((self.outside / "user.json").read_text(), "{ broken")
+
+    def test_a_value_that_looks_like_an_option_is_refused_and_ignored(self) -> None:
+        self.assertEqual(self.cli("init.py", "--no-tutorial", "--review-model=--dangerous").returncode, 1)
+        (self.cicadas_dir / "config.json").write_text(json.dumps({"review_model": "--dangerous"}))
+        self.review("code")
+        self.assertNotIn("--dangerous", self.calls()[0]["args"])
+
+    def test_kickoff_prints_the_model_or_warns(self) -> None:
+        warned = self.cli("kickoff.py", "one", "--intent", "i")
+        self.assertEqual(warned.returncode, 0, warned.stdout + warned.stderr)
+        self.assertIn("No review model is set", warned.stdout)
+        (self.outside / "user.json").write_text(json.dumps({"review_model": "auto"}))
+        self.assertIn("Review model: auto (user setting)", self.cli("kickoff.py", "two", "--intent", "i").stdout)
+
+    def test_a_folder_below_home_is_not_part_of_a_project_at_home(self) -> None:
+        home: Path = self.outside / "home"
+        below: Path = home / "work" / "thing"
+        below.mkdir(parents=True)
+        (home / ".cicadas").mkdir()
+        (home / ".cicadas" / "config.json").write_text("{}")
+        code: str = f"import sys; sys.path.insert(0, {str(SCRIPTS_DIR)!r}); import utils; print(utils.get_project_root())"
+        run = subprocess.run([sys.executable, "-c", code], cwd=below, env=self.environment, capture_output=True, text=True, check=True)
+        self.assertEqual(Path(run.stdout.strip()).resolve(), below.resolve())
+        (home / ".cicadas" / "registry.json").write_text("{}")
+        run = subprocess.run([sys.executable, "-c", code], cwd=below, env=self.environment, capture_output=True, text=True, check=True)
+        self.assertEqual(Path(run.stdout.strip()).resolve(), home.resolve())
+
+
+if __name__ == "__main__":
+    unittest.main()
