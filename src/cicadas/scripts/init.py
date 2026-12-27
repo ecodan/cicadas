@@ -6,7 +6,7 @@ import shutil
 import stat
 from pathlib import Path
 
-from utils import get_project_root, load_config, print_hint, save_json
+from utils import ensure_ignore_rules, get_project_root, load_config, print_hint, save_json
 
 _HOOKS_SRC = Path(__file__).parent / "hooks"
 
@@ -71,6 +71,8 @@ def init_cicadas(root: Path) -> None:
             },
         },
     )
+
+    ensure_ignore_rules(root)
 
     print(f"Initialized Cicadas in {cicadas}")
 

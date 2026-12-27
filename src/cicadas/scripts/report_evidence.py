@@ -764,7 +764,8 @@ def _resolve_verdict(build: Build, gate: Gate, rule: Rule, gates: tuple[Gate, ..
             covered = (build.final_branch,)
         elif not covered and build.review is not None:
             covered = _branch_covers(build, _heading_branches(build.review))
-        blocked: list[str] = [str(r.get("branch") or "") for r in blocking_reviews(records, build.final_branch) if r.get("kind") == "code"]
+        standing: list[dict] = blocking_reviews(records, build.final_branch, build.folder)
+        blocked: list[str] = [str(r.get("branch") or "") for r in standing if r.get("kind") == "code"]
         if blocked:
             where: str = ", ".join(b for b in blocked if b) or "an unrecorded branch"
             covers: tuple[str, ...] = _branch_covers(build, blocked)

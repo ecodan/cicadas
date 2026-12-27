@@ -85,7 +85,7 @@ def review_state(root: Path, name: str, branch: str | None = None) -> ReviewStat
     scoped: list[tuple[tuple[str, str], dict]] = [(key, r) for key, r in latest.items() if branch is None or key[0] in (branch, "")]
     blocks: list[str] = [
         f"{r.get('kind')} review blocked on {r.get('branch') or 'an unrecorded branch'}"
-        for r in blocking_reviews(records, _final_branch(folder, name), branch)
+        for r in blocking_reviews(records, _final_branch(folder, name), root, branch)
     ]
     notes: bool = any(r.get("verdict") == "notes" for _, r in scoped)
     reviewed: bool = any(kind == "code" for (_, kind), _ in scoped)

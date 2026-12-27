@@ -109,10 +109,10 @@ src/cicadas/
 
 ### ADR-5: Records decide the gate
 
-<!-- amended: A1, A2 -->
+<!-- amended: A1, A2, A3 -->
 **Decision:** Review records gain `branch`. The latest record by timestamp for each branch and kind is its verdict. A `feat/` PR checks its own branch; an initiative, fix or tweak PR checks all branches of the build. A `block` is lifted by a later non-block review of that kind on that branch or the initiative branch. A `skip` record lifts nothing. `review.md` is read only when a build has no code review record. The folder is found by name in active or archive. `open-pr`, plain `cicadas review` and the report (`report_evidence.py`, `report_view.py`) follow this. `cicadas-pr-prep` agrees on `block`; it keeps refusing missing or outdated reviews.
-<!-- /amended: A1, A2 -->
-> Amended: see [A1](#a1), [A2](#a2)
+<!-- /amended: A1, A2, A3 -->
+> Amended: see [A1](#a1), [A2](#a2), [A3](#a3)
 
 **Rationale:** An ignored file does not follow branch switches, so it cannot gate. Records are committed. Old records have no `branch`; they form one group, lifted by an initiative-branch review.
 
@@ -120,6 +120,7 @@ src/cicadas/
 
 **Decision:** `record review --kind code|security` writes findings to `{build folder}/reviews/{branch-slug}-{kind}.md`, not into `checks.jsonl`. `ensure_ignore_rules()` writes `.cicadas/.gitignore`, keeping existing lines:
 
+<!-- amended: A4, A5 -->
 ```
 reviews/
 review.md
@@ -133,6 +134,8 @@ escalation.md
 archive/*/feedback/
 archive/**/review-feedback.md
 ```
+<!-- /amended: A4, A5 -->
+> Amended: see [A4](#a4), [A5](#a5)
 
 It also sets `checks.jsonl merge=union` in `.cicadas/.gitattributes`, since parallel branches append to it. It runs from `init`, `kickoff`, `record review`, `report`, `review code|security` and headless commits, so linked worktrees and builds already active get it. Kickoff instructions and headless `kickoff` commit both files.
 
@@ -240,4 +243,45 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 - Approved by: separate agent, fresh context (claude-opus-5-6)
 - Effect: tightens
 - Replaces: A1
+
+<a id="a3"></a>
+### A3
+- Changes: A pass on another branch lifts a block only if it saw the blocked commit
+- Date and stage: 2026-12-27, on feat/local-findings at dca7d1a
+- Now: **Decision:** Review records gain `branch`. The latest record by timestamp for each branch and kind is its verdict. A `feat/` PR checks its own branch and any `block` saved with no branch; an initiative, fix or tweak PR checks all branches of the build. A `block` is lifted by a later non-block review of that kind on the same branch. A later non-block review on the initiative branch lifts it only when the commit that review saw contains the blocked commit; if git cannot tell, the block stays. A block saved with no branch is also lifted by a later non-block review of the branch being checked. A `skip` record lifts nothing. `review.md` is read only when a build has no code review record. The folder is found by name in active or archive. `open-pr`, plain `cicadas review` and the report (`report_evidence.py`, `report_view.py`) follow this. `cicadas-pr-prep` agrees on `block`; it keeps refusing missing or outdated reviews.
+- Why: A passing initiative-branch review lifted a partition's block even when that partition was not merged yet. The Builder chose to add the check; after a squash merge the block needs a passing review on the partition itself.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: human
+- Effect: tightens
+- Replaces: A2
+
+<a id="a4"></a>
+### A4
+- Changes: Never ignore canon
+- Date and stage: 2026-12-27, on feat/local-findings at dca7d1a
+- Now:
+  !drafts/*/feedback/**
+  !canon/**
+- Why: The unanchored reviews/ pattern would also ignore a canon slice folder named reviews.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: replaces
+- Replaces: none
+
+<a id="a5"></a>
+### A5
+- Changes: Ignore rules anchored to the build folders
+- Date and stage: 2026-12-27, on feat/local-findings at ab3886f
+- Now:
+  ```
+  # each of reviews, review.md, security-review.md, report.html, review-input,
+  # spec-review.json and escalation.md, anchored under /, drafts/*/, active/*/ and archive/*/
+  archive/*/feedback/
+  archive/**/review-feedback.md
+  ```
+- Why: Unanchored rules needed un-ignore lines for canon and feedback, and those overrode the project's own ignore rules there, so a root-ignored .env became addable. Found by both reviewers of Partition 2.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: replaces
+- Replaces: A4
 <!-- amendments:end -->

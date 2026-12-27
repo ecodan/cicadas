@@ -60,8 +60,8 @@ cli
 3. Instructions.
 
 ### Partition 2: Keep findings local → `feat/local-findings`
-**Modules**: `scripts/build_record.py`, `scripts/report_view.py`, `scripts/report_evidence.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/run_state.py`, `scripts/headless_review.py`
-**Scope**: ADR-6, ADR-7.
+**Modules**: `scripts/build_record.py`, `scripts/report_view.py`, `scripts/report_evidence.py`, `scripts/utils.py`, `scripts/init.py`, `scripts/kickoff.py`, `scripts/run_state.py`, `scripts/headless_review.py`, `scripts/report.py`, `scripts/review.py`, `emergence/code-review.md`, `SKILL.md`, `companions/cicadas-pr-prep`
+**Scope**: ADR-6, ADR-7, and A3.
 **Dependencies**: Requires Partition 1
 
 #### Artifact Type
@@ -72,7 +72,7 @@ cli
 
 #### Acceptance Criteria
 - [ ] Every path in ADR-6 is matched by `git check-ignore`; `active/x/feedback/round-1/review.md` is not
-- [ ] The rules exist in a linked worktree after `kickoff` and after `record review`, keeping existing lines
+- [ ] The rules exist in a linked worktree after `kickoff` or `record review` is run there, keeping existing lines
 - [ ] `record review --findings` writes `reviews/{branch}-{kind}.md` and the record has no `findings` key
 - [ ] The report shows that branch's file, an old record's findings, or the verdict alone
 - [ ] A headless run through kickoff leaves no findings file in `git ls-files`, and live feedback is still committed
@@ -135,7 +135,7 @@ cli
 #### Implementation Steps
 1. Spike the flags, sign-in, reported model and the hostile `CLAUDE.md`. If it fails, stop and tell the Builder.
 2. Settings and root detection.
-3. The command; Codex only if its flags are confirmed.
+3. The command, saving findings with `save_findings` in `build_record.py` after the record is made; Codex only if its flags are confirmed.
 4. Instructions and docs.
 5. The real trial.
 

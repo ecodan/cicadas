@@ -21,7 +21,7 @@ from urllib.parse import quote
 from report_changes import Changes, Row, as_markdown
 from report_evidence import OPEN, Build, Result, Task, evaluate_gates, load, split_skip
 from report_view import FAILED, MEASURED, NOT_RUN, NOTES, PASSED, STALE, UNRECORDED, Branch, Check, View, make_view
-from utils import get_project_root
+from utils import ensure_ignore_rules, get_project_root
 
 # Documents in the order a reader wants them: (file name, label).
 DOCUMENTS: tuple[tuple[str, str], ...] = (
@@ -279,6 +279,7 @@ def main() -> int:
         changes: Changes | None = make_view(build, gates, [], get_project_root()).changes
         print(as_markdown(changes) if changes else "Tweaks, bug fixes and drafts have no list of changes.", end="" if changes else "\n")
         return 0
+    ensure_ignore_rules(get_project_root())
     output: Path = Path(args.output) if args.output else build.folder / "report.html"
     text: str = page(build, output, get_project_root())
     try:

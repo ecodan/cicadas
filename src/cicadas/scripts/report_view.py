@@ -13,7 +13,16 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from build_record import CHECKS_FILE, CODE_ONLY, GATE_KINDS, blocking_reviews, latest_verdicts, read_lines, read_worktree_log
+from build_record import (
+    CHECKS_FILE,
+    CODE_ONLY,
+    GATE_KINDS,
+    blocking_reviews,
+    latest_verdicts,
+    read_findings,
+    read_lines,
+    read_worktree_log,
+)
 from report_changes import Changes, collect, final_check, unmet
 from report_evidence import DONE, OPEN, SKIPPED, Build, Result, _git, _time, partition_merge, split_skip
 from worktrees import list_worktrees
@@ -206,8 +215,15 @@ def _coverage_checks(build: Build, root: Path, records: list[dict]) -> list[Chec
     ]
 
 
+def _findings(build: Build, record: dict, kind: str) -> str:
+    """The findings in an older record, else the local file for that branch; '' leaves the verdict alone."""
+    if record.get("findings") or kind not in GATE_KINDS:
+        return str(record.get("findings") or "")
+    return read_findings(build.folder, record)
+
+
 def _review_check(build: Build, root: Path, records: list[dict], kind: str, label: str, gate: Result | None) -> Check:
-    blocked: list[dict] = [r for r in blocking_reviews(records, build.final_branch) if r.get("kind") == kind]
+    blocked: list[dict] = [r for r in blocking_reviews(records, build.final_branch, root) if r.get("kind") == kind]
     record: dict | None = blocked[-1] if blocked else _latest(records, kind)
     noted: list[str] = []
     shown: dict | None = None  # set when another review than the newest one has the notes
@@ -256,7 +272,7 @@ def _review_check(build: Build, root: Path, records: list[dict], kind: str, labe
         detail = f"Blocked on {record.get('branch') or 'an unrecorded branch'}. {detail}"
     elif _changed_since(build, root, record):
         return Check(label, STALE, "Out of date", "The code changed after this review. " + detail)
-    findings: str = str(author.get("findings") or "")
+    findings: str = _findings(build, author, kind)
     return Check(label, status, headline, detail, "Findings" if findings else "", findings)
 
 

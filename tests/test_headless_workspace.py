@@ -155,6 +155,38 @@ class TestIsolation(WorkspaceTest):
         self.assertEqual((data["kicked_off"], data["workspace"]), (True, str(self.workspace)))
 
 
+class TestFindingsStayLocal(WorkspaceTest):
+    def test_a_run_through_kickoff_commits_no_findings_and_verifies_in_a_clone(self) -> None:
+        origin = self.add_origin()
+        self.start()
+        folder = self.draft()
+        local: tuple[str, ...] = ("review.md", "security-review.md", "report.html", "reviews/feat%2Fa-code.md", "review-input/1/a.diff")
+        for name in (*local, "feedback/round-1/review.md"):
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text("text")
+        self.assertEqual(self.cli("decide", NAME)["kicked_off"], True)
+
+        tip = self.git("rev-parse", f"initiative/{NAME}")
+        files = self.git("ls-tree", "-r", "--name-only", tip, ".cicadas").splitlines()
+        run = f".cicadas/active/{NAME}/"
+        for kept in ("run.json", "consistency-findings.md", "feedback/round-1/review.md"):
+            self.assertIn(run + kept, files)
+        for name in (*local, "spec-review.json", "escalation.md"):
+            self.assertNotIn(run + name, files)
+            self.assertNotIn(f".cicadas/drafts/{NAME}/{name}", files)
+        self.assertIn(".cicadas/.gitignore", files)
+        self.assertIn(".cicadas/.gitattributes", files)
+        self.assertEqual(self.git("status", "--porcelain", cwd=self.workspace), "")
+
+        clone = self.root.parent / f"{self.root.name}-clone"
+        self.addCleanup(shutil.rmtree, clone, True)
+        self.git("clone", "-q", "-b", f"initiative/{NAME}", str(origin), str(clone))
+        self.assertFalse((clone / run / "spec-review.json").exists())
+        os.chdir(clone)
+        self.cli("verify", NAME)
+        os.chdir(self.root)
+
+
 class TestStartCases(WorkspaceTest):
     def test_invalid_presets_and_refusals_create_nothing(self) -> None:
         for presets in ({"build_type": "nope"}, {"requirements": "missing.md"}, {"headless": False}):

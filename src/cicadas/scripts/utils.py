@@ -133,6 +133,40 @@ def save_json(path, data):
         json.dump(shorten_home(data), f, indent=2, default=path_serializer)
 
 
+# Findings point a reader at flaws, so they stay on this machine. These are the names a build folder, or
+# `.cicadas/` itself, holds them under. The rules are anchored there: an un-ignore rule would override the
+# project's own ignore rules below it.
+LOCAL_ONLY: tuple[str, ...] = ("reviews", "review.md", "security-review.md", "report.html", "review-input", "spec-review.json", "escalation.md")
+IGNORE_RULES: tuple[str, ...] = (
+    *(f"{folder}{name}" for folder in ("/", "drafts/*/", "active/*/", "archive/*/") for name in LOCAL_ONLY),
+    "archive/*/feedback/",
+    "archive/**/review-feedback.md",
+)
+ATTRIBUTE_RULES: tuple[str, ...] = ("checks.jsonl merge=union",)  # parallel branches append to it
+RULE_FILES: tuple[str, ...] = (".cicadas/.gitignore", ".cicadas/.gitattributes")
+
+
+def ensure_ignore_rules(root: Path) -> None:
+    """Add any missing ignore and attribute rules under `.cicadas/`, keeping the lines already there. Never fails."""
+    if not (root / ".cicadas").is_dir():
+        return
+    for name, rules in zip(RULE_FILES, (IGNORE_RULES, ATTRIBUTE_RULES), strict=True):
+        path: Path = root / name
+        if path.is_symlink():  # it would be written wherever the link points
+            print(f"[WARN] {name} is a link and was left alone. Keep review findings out of git by hand.", file=sys.stderr)
+            continue
+        try:
+            old: bytes = path.read_bytes() if path.exists() else b""
+            present: set[bytes] = {line.strip() for line in old.splitlines()}
+            missing: list[str] = [rule for rule in rules if rule.encode() not in present]
+            if missing:
+                joint: bytes = b"" if not old or old.endswith(b"\n") else b"\n"
+                with open(path, "ab") as handle:
+                    handle.write(joint + "".join(f"{rule}\n" for rule in missing).encode())
+        except OSError as error:
+            print(f"[WARN] Could not update {name}: {error.strerror}. Keep review findings out of git by hand.", file=sys.stderr)
+
+
 def load_config() -> dict:
     """Load shared Cicadas config from the primary worktree."""
     return load_json(get_registry_dir() / "config.json")

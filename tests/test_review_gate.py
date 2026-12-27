@@ -17,6 +17,7 @@ import report_evidence as ev
 import report_view as rv
 import review
 from base import CicadasTest
+from utils import ensure_ignore_rules
 
 SRC: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas"
 SCRIPTS_DIR: Path = SRC / "scripts"
@@ -48,9 +49,21 @@ class TestLatestVerdicts(unittest.TestCase):
         self.assertEqual(list(found), [("", "code")])
 
 
-class TestBlocking(unittest.TestCase):
+class OneCommit(CicadasTest):
+    """A repository where every review saw the same commit, unless a record says otherwise."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.init_git()
+        self.head: str = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.root, text=True).strip()
+
+    def standing(self, records: list[dict], branch: str | None) -> list[dict]:
+        return br.blocking_reviews([{"commit": self.head, **r} for r in records], "initiative/n", self.root, branch)
+
+
+class TestBlocking(OneCommit):
     def blocked(self, records: list[dict], branch: str | None = None) -> list[tuple[str, str]]:
-        return [(str(r.get("branch", "")), r["kind"]) for r in br.blocking_reviews(records, "initiative/n", branch)]
+        return [(str(r.get("branch", "")), r["kind"]) for r in self.standing(records, branch)]
 
     def test_a_branch_sees_only_its_own_block(self) -> None:
         records = [record("security", "block", "feat/a", 1)]
@@ -74,9 +87,9 @@ class TestBlocking(unittest.TestCase):
         self.assertEqual(self.blocked([record("code", "block", None, 1), record("code", "pass", "initiative/n", 2)]), [])
 
 
-class TestBranchlessAndOddRecords(unittest.TestCase):
+class TestBranchlessAndOddRecords(OneCommit):
     def blocked(self, records: list[dict], branch: str | None) -> list[str]:
-        return [r["kind"] for r in br.blocking_reviews(records, "initiative/n", branch)]
+        return [r["kind"] for r in self.standing(records, branch)]
 
     def test_a_block_with_no_branch_counts_on_every_partition(self) -> None:
         records = [record("code", "block", None, 1)]
@@ -120,8 +133,9 @@ class GateCase(CicadasTest):
             self.git("checkout", "-q", "-B", branch)
 
     def save(self, *records: dict, folder: Path | None = None) -> None:
+        head: str = self.git("rev-parse", "HEAD")
         with open((folder or self.folder) / br.CHECKS_FILE, "a", encoding="utf-8") as handle:
-            handle.writelines(json.dumps(r) + "\n" for r in records)
+            handle.writelines(json.dumps({"commit": head, **r}) + "\n" for r in records)
 
     def gate(self, branch: str) -> tuple[int, str]:
         out: io.StringIO = io.StringIO()
@@ -457,6 +471,177 @@ class TestPrPrepAgrees(GateCase):
     def test_initiative_sees_a_partition_block_after_a_later_pass(self) -> None:
         self.save(record("code", "block", "feat/a", 1), record("code", "pass", "feat/b", 2))
         self.assertTrue(any("code review blocked on feat/a" in line for line in self.findings("initiative/n")))
+
+
+
+class TestLiftNeedsTheBlockedCommit(GateCase):
+    """A pass on the initiative branch says nothing about a partition it did not contain."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.on("feat/a")
+        (self.root / "a.py").write_text("x = 1\n")
+        self.git("add", "a.py")
+        self.git("commit", "-q", "-m", "partition")
+        self.blocked: str = self.git("rev-parse", "HEAD")
+        self.save(record("code", "block", "feat/a", 1))
+        self.git("checkout", "-q", "initiative/n")
+
+    def both(self) -> tuple[int, str]:
+        """The exit code of the gate, and pr_prep's messages, on the initiative branch."""
+        command: list[str] = [sys.executable, str(PR_PREP), "check", "--json"]
+        run = subprocess.run(command, cwd=self.root, capture_output=True, text=True, check=False)
+        return self.gate("initiative/n")[0], " ".join(f["message"] for f in json.loads(run.stdout)["findings"])
+
+    def test_a_pass_before_the_merge_leaves_the_block(self) -> None:
+        self.save(record("code", "pass", "initiative/n", 2))
+        code, prep = self.both()
+        self.assertEqual(code, 1)
+        self.assertIn("blocked on feat/a", prep)
+        self.assertEqual(self.row("Code review").status, rv.FAILED)
+
+    def test_a_pass_after_the_merge_lifts_it(self) -> None:
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feat/a")
+        self.save(record("code", "pass", "initiative/n", 2))
+        code, prep = self.both()
+        self.assertEqual(code, 0)
+        self.assertNotIn("blocked on", prep)
+
+    def test_a_commit_git_does_not_know_lifts_nothing(self) -> None:
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feat/a")
+        for commit in ("0" * 40, "--all", None):
+            (self.folder / br.CHECKS_FILE).write_text("")
+            lift: dict = {**record("code", "pass", "initiative/n", 2), "commit": commit}
+            self.save({**record("code", "block", "feat/a", 1), "commit": self.blocked}, lift)
+            self.assertEqual(self.gate("initiative/n")[0], 1, commit)
+
+    def test_a_pass_on_the_partition_needs_no_ancestry(self) -> None:
+        self.save({**record("code", "pass", "feat/a", 2), "commit": "0" * 40})
+        self.assertEqual(self.gate("initiative/n")[0], 0)
+
+
+class TestLocalFindings(GateCase):
+    def saved(self, *args: str) -> str:
+        run = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "build_record.py"), "review", "n", "--by", "separate", "--model", "m", *args],
+            cwd=self.root, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        return (self.folder / br.CHECKS_FILE).read_text()
+
+    def test_findings_go_to_an_ignored_file_and_the_report_reads_it(self) -> None:
+        self.on("feat/a")
+        (self.root / "f.md").write_text("- a flaw in app.py")
+        records: str = self.saved("--kind", "security", "--verdict", "block", "--findings", "f.md")
+        self.assertNotIn("findings", records)
+        self.assertNotIn("a flaw", records)
+        target: Path = self.folder / "reviews" / "feat%2Fa-security.md"
+        self.assertEqual(target.read_text().split("\n", 1)[1], "- a flaw in app.py")
+        self.git("check-ignore", str(target))
+        self.assertEqual(self.row("Security review").more, "- a flaw in app.py")
+        target.unlink()
+        row: rv.Check = self.row("Security review")
+        self.assertEqual((row.status, row.more), (rv.FAILED, ""))
+
+    def test_a_review_without_findings_drops_the_earlier_ones(self) -> None:
+        self.on("feat/a")
+        (self.root / "f.md").write_text("- old")
+        self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
+        self.saved("--kind", "code", "--verdict", "pass")
+        self.assertFalse((self.folder / "reviews" / "feat%2Fa-code.md").exists())
+
+    def test_two_branch_names_do_not_share_a_file(self) -> None:
+        (self.root / "f.md").write_text("- for a-b")
+        self.on("feat/a-b")
+        self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
+        self.on("feat/a/b")
+        self.saved("--kind", "code", "--verdict", "pass")
+        self.assertIn("- for a-b", (self.folder / "reviews" / "feat%2Fa-b-code.md").read_text())
+
+    def test_a_long_branch_name_still_gets_its_own_file(self) -> None:
+        (self.root / "f.md").write_text("- long")
+        wide: str = "\u6f22" * 40
+        names: list[str] = [f"feat/{wide}{end}" for end in ("a", "b")]
+        for name in names:
+            self.on(name)
+            self.saved("--kind", "code", "--verdict", "notes", "--findings", "f.md")
+        self.assertEqual(len(list((self.folder / "reviews").iterdir())), 2)
+        self.assertEqual(self.row("Code review").more, "- long")
+
+    def test_a_newer_record_from_elsewhere_does_not_get_older_findings(self) -> None:
+        self.on("feat/a")
+        (self.root / "f.md").write_text("- old flaw")
+        self.saved("--kind", "code", "--verdict", "block", "--findings", "f.md")
+        self.save({**record("code", "notes", "feat/a", 1), "timestamp": "2999-01-01T00:00:00+00:00"})  # recorded in another checkout
+        self.assertEqual(self.row("Code review").more, "")
+
+    def test_links_are_neither_written_nor_read(self) -> None:
+        self.on("feat/a")
+        outside: Path = self.root / "outside"
+        outside.mkdir()
+        (self.folder / "reviews").symlink_to(outside, target_is_directory=True)
+        (self.root / "f.md").write_text("- a flaw")
+        command: list[str] = [sys.executable, str(SCRIPTS_DIR / "build_record.py"), "review", "n", "--kind", "code", "--verdict", "block"]
+        command += ["--by", "self", "--model", "m", "--findings", "f.md"]
+        self.assertEqual(subprocess.run(command, cwd=self.root, capture_output=True, check=False).returncode, 1)
+        self.assertEqual(list(outside.iterdir()), [])
+        saved: dict = record("code", "notes", "feat/a", 1)
+        (outside / "feat%2Fa-code.md").write_text(f"<!-- review {saved['timestamp']} -->\nprivate")
+        self.save(saved)
+        self.assertEqual(self.row("Code review").more, "")
+
+    def test_an_old_record_keeps_its_findings(self) -> None:
+        self.on("feat/a")
+        self.save({**record("code", "notes", "feat/a", 1), "findings": "kept in the record"})
+        self.assertEqual(self.row("Code review").more, "kept in the record")
+
+    def test_the_rules_work_from_a_linked_worktree_and_keep_lines(self) -> None:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "state")
+        other: Path = self.root.parent / f"{self.root.name}-wt"
+        self.git("worktree", "add", "-q", str(other), "-b", "feat/wt")
+        (other / ".cicadas" / ".gitignore").write_text("mine.txt")
+        subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "build_record.py"), "review", "n", "--kind", "code", "--verdict", "pass",
+             "--by", "self", "--model", "m"],
+            cwd=other, check=True, capture_output=True,
+        )
+        lines: list[str] = (other / ".cicadas" / ".gitignore").read_text().splitlines()
+        self.assertEqual((lines[0], lines.count("active/*/reviews")), ("mine.txt", 1))
+        self.assertIn("checks.jsonl merge=union", (other / ".cicadas" / ".gitattributes").read_text())
+
+
+class TestIgnoreRules(CicadasTest):
+    def ignored(self, path: str) -> bool:
+        return subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=self.root, check=False).returncode == 0
+
+    def test_every_findings_path_and_nothing_else(self) -> None:
+        self.init_git()
+        (self.root / ".gitignore").write_text(".env\n")
+        ensure_ignore_rules(self.root)
+        for path in (
+            "active/x/reviews/feat-a-code.md", "reviews/r.md", "drafts/x/review.md", "active/x/security-review.md", "active/x/report.html",
+            "active/x/review-input/1/a.diff", "drafts/x/spec-review.json", "active/x/escalation.md", "archive/1-x/review.md",
+            "archive/1-x/feedback/round-1/a.md", "archive/1-x/sub/review-feedback.md",
+        ):
+            self.assertTrue(self.ignored(f".cicadas/{path}"), path)
+        for path in (
+            "active/x/feedback/round-1/review.md", "drafts/x/feedback/round-1/review.md", "active/x/consistency-findings.md",
+            "active/x/checks.jsonl", "canon/slices/reviews/summary.md", "canon/review.md", "review-findings.md",
+        ):
+            self.assertFalse(self.ignored(f".cicadas/{path}"), path)
+        for path in ("canon/.env", "active/x/feedback/round-1/.env", "drafts/x/.env"):
+            self.assertTrue(self.ignored(f".cicadas/{path}"), f"{path}: the project's own rule no longer applies")
+
+    def test_init_kickoff_and_report_write_the_rules(self) -> None:
+        self.init_git()
+        rules: Path = self.cicadas_dir / ".gitignore"
+        commands: tuple[list[str], ...] = (["init.py", "--no-tutorial"], ["kickoff.py", "n", "--intent", "i"], ["report.py", "n"])
+        for script, *args in commands:
+            rules.unlink(missing_ok=True)
+            run = subprocess.run([sys.executable, str(SCRIPTS_DIR / script), *args], cwd=self.root, capture_output=True, text=True, check=False)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn("active/*/reviews", rules.read_text(), script)
 
 
 if __name__ == "__main__":
