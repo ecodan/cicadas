@@ -28,6 +28,24 @@
       "created_at": "2026-12-27T02:27:38.476522+00:00",
       "worktree_path": "~/orca/workspaces/cicadas/Separate-reviewers-feat-review-rules",
       "initiative": "independent-review"
+    },
+    "feat/local-findings": {
+      "intent": "Keep review findings out of git, and lift a block only by a pass that saw the blocked commit",
+      "modules": [
+        "src/cicadas/scripts/init.py",
+        "src/cicadas/scripts/report_view.py",
+        "src/cicadas/scripts/kickoff.py",
+        "src/cicadas/scripts/build_record.py",
+        "src/cicadas/scripts/utils.py",
+        "src/cicadas/scripts/run_state.py",
+        "src/cicadas/scripts/review.py",
+        "src/cicadas/scripts/report_evidence.py",
+        "src/cicadas/scripts/headless_review.py"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-27T06:26:33.457772+00:00",
+      "worktree_path": "~/orca/workspaces/cicadas/Separate-reviewers-feat-local-findings",
+      "initiative": "independent-review"
     }
   }
 }
