@@ -469,6 +469,17 @@ class TestReview(PrepTest):
         self.commit_file(self.path(), "## Code Review: feat/one\nno verdict\n")
         self.assertIn("no readable verdict", self.levels(self.prep("check", code=1), "block"))
 
+    def test_the_latest_review_by_time_counts_not_the_last_line(self) -> None:
+        self.start_initiative()
+        old: str = self.git("rev-parse", "HEAD")
+        new: str = self.commit_file("app.py", "x = 1\n")
+        lines: list[str] = [
+            json.dumps({"type": "review", "kind": "code", "verdict": "pass", "by": "separate", "branch": branch, "commit": sha, "timestamp": when})
+            for branch, sha, when in (("initiative/alpha", new, "2026-02-02T00:00:00"), ("feat/one", old, "2026-01-01T00:00:00"))
+        ]
+        self.commit_file(".cicadas/active/alpha/checks.jsonl", "\n".join(lines) + "\n")
+        self.assertNotIn("older than the code", self.levels(self.prep("check"), "block"))
+
     def test_code_after_the_review_makes_it_stale(self) -> None:
         self.reviewed_feature()
         self.commit_file(".cicadas/active/alpha/notes.md", "spec only\n")

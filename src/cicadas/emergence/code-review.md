@@ -18,7 +18,7 @@ python {cicadas-dir}/scripts/cicadas.py review code --builder-model <your model>
 python {cicadas-dir}/scripts/cicadas.py review security --builder-model <your model>
 ```
 
-Add `--model` when **Which Model Reviews** picks one that no setting names. The command starts a reviewer that can only read, saves its report in `reviews/` (ignored by git) and records the verdict, so skip steps 7 and 8. It can run for 30 minutes: run it in the background and wait. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded.
+Add `--model` when **Which Model Reviews** picks one that no setting names. The command starts a reviewer that can only read, saves its report in `reviews/` (ignored by git) and records the verdict, so skip steps 7 and 8. It can run for 30 minutes: run it in the background and wait. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded. A pass that did not see everything an earlier block covered is not recorded either; the command says so.
 
 **On exit 2, read the message.** Fix what it names and run again. **If the command cannot run** (no supported tool or model), start a subagent, a task or a new session of your tool, and record its review yourself (step 8).
 

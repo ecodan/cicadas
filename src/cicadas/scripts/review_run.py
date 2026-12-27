@@ -21,7 +21,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from build_record import CHECKS_FILE, CODE_ONLY, findings_path, parse_verdict, safe_to_record, save_findings, save_review
+from build_record import (
+    CHECKS_FILE,
+    CODE_ONLY,
+    findings_path,
+    open_blocks,
+    parse_verdict,
+    read_lines,
+    safe_to_record,
+    save_findings,
+    save_review,
+)
 from harness_registry import REVIEW_LAUNCHES, ReviewLaunch
 from report_evidence import find_folder
 from review import build_name
@@ -33,6 +43,7 @@ TIME_LIMIT: int = 30 * 60
 DIFF_LIMIT: int = 200_000  # characters; a larger diff is handed over as files
 NAME: re.Pattern[str] = re.compile(r"[\w.+@-]{1,200}")
 DIFF: tuple[str, ...] = ("diff", "--ignore-submodules=none")  # the repository must not hide a moved submodule
+COMMIT: re.Pattern[str] = re.compile(r"[0-9a-f]{7,64}")
 VERDICT_LINES: int = 5  # the verdict line is the end of the report, not something quoted inside it
 # Findings and records are not part of the change under review.
 NOT_CONTENT: tuple[str, ...] = (
@@ -93,12 +104,47 @@ def _contains(root: Path, commit: str, earlier: str) -> bool:
 
 
 def _narrowed(root: Path, branch: str, name: str, start: str) -> bool:
-    """Whether `start` leaves out commits of the branch, so a pass would not speak for all of it."""
+    """Whether `start` may leave out commits of the branch, so a pass would not speak for all of it.
+
+    Only a base at or before the one the branch is normally counted from is known to take in everything. When
+    that one cannot be found, or is HEAD itself (a merged partition), nothing is known.
+    """
     try:
         whole: str = _base(root, branch, name, None)
     except CannotReview:
-        return False
-    return whole != start and _contains(root, start, whole)
+        return True
+    return whole == _commit(root, "HEAD") or not _contains(root, whole, start)
+
+
+def _unseen_block(root: Path, records: list[dict], start: str) -> bool:
+    """Whether a standing `block` covered commits that a diff from `start` does not show."""
+    for blocked in records:
+        commit: str = str(blocked.get("commit") or "")
+        before: str = str(blocked.get("base") or "")
+        if not (COMMIT.fullmatch(commit) and (not before or COMMIT.fullmatch(before))):
+            return True
+        try:
+            if not before:  # an older record: all that is known is the commit that was blocked
+                if _contains(root, start, commit):
+                    return True
+                continue
+            covered: list[str] = [commit, f"^{before}"]
+            if _git(root, "rev-list", "--count", *covered) != _git(root, "rev-list", "--count", *covered, f"^{start}"):
+                return True
+        except CannotReview:  # the blocked commit is gone, after a rebase: the review cannot be compared with it
+            continue
+    return False
+
+
+def _warn_own_instructions(root: Path, start: str) -> None:
+    """When Cicadas is part of the reviewed repository, the branch supplies the reviewer's instructions."""
+    instructions: Path = SKILL_DIR / "emergence" / "code-review.md"
+    top: Path = _top(root)
+    if not instructions.is_relative_to(top):
+        return
+    relative: str = instructions.relative_to(top).as_posix()
+    if _git(root, *DIFF, "--name-only", start, "--", f":(top,literal){relative}").strip():
+        print(f"[WARN] This branch changes {relative}, the instructions the reviewer follows. Read that change yourself.")
 
 
 def _base(root: Path, branch: str, name: str, asked: str | None) -> str:
@@ -363,6 +409,9 @@ def run_review(
         chosen: str | None = model or setting
         if not model and source == "project" and _git(root, *DIFF, "--name-only", start, head, "--", ".cicadas/config.json").strip():
             print(f"[WARN] This branch changes .cicadas/config.json, which picks the review model '{setting}'.")
+        _warn_own_instructions(root, start)
+        # asked before the run, while HEAD is still the commit being reviewed
+        narrowed: bool = bool(base) and folder is not None and _narrowed(root, branch, name, start)
         fallback: bool = chosen in (None, "auto")
         if fallback:
             chosen = builder_model
@@ -375,12 +424,17 @@ def run_review(
         print(f"[INFO] {kind.capitalize()} review of {branch} ({start[:7]}..{head[:7]}) with {tool_name}, model {chosen or 'the default'}.")
         print(f"[INFO] This can take up to {TIME_LIMIT // 60} minutes.", flush=True)
         answer: Answer = _ask(root, launch, program, prompt, chosen, fallback)
-        # a pass on part of the branch must not lift an earlier `block`; a `block` on any part stands
-        partial: bool = bool(base) and folder is not None and answer.verdict != "block" and _narrowed(root, branch, name, start)
+        # a pass must not lift a `block` without having seen what was blocked; a `block` on any part stands
+        unrecorded: str = ""
+        if folder is not None and answer.verdict != "block":
+            if narrowed:
+                unrecorded = "--base left out part of the branch"
+            elif _unseen_block(root, open_blocks(read_lines(folder / CHECKS_FILE), branch, kind), start):
+                unrecorded = "an earlier `block` covers commits this review was not given"
 
         record: dict = {
             "type": "review", "kind": kind, "verdict": answer.verdict, "by": "separate", "model": answer.model,
-            "branch": branch, "timestamp": datetime.now(UTC).isoformat(), "commit": head, "dirty": dirty,
+            "branch": branch, "timestamp": datetime.now(UTC).isoformat(), "commit": head, "base": start, "dirty": dirty,
         }
         if builder_model:
             record["builder_model"] = builder_model
@@ -389,9 +443,10 @@ def run_review(
             ensure_ignore_rules(root)
             save_findings(root / ".cicadas", record, answer.report)
             where: Path = findings_path(root / ".cicadas", branch, kind)
-        elif partial:
-            save_findings(folder, record, answer.report)
-            where = findings_path(folder, branch, kind)
+        elif unrecorded:  # kept apart, so the block's findings stay
+            apart: str = f"{kind}-partial"
+            save_findings(folder, {**record, "kind": apart}, answer.report)
+            where = findings_path(folder, branch, apart)
         else:
             save_review(folder, root, record, answer.report)
             where = findings_path(folder, branch, kind)
@@ -413,8 +468,8 @@ def run_review(
     print(f"Report: {where}")
     if folder is None:
         print("[INFO] No initiative, so nothing was recorded.")
-    elif partial:
-        print("[WARN] --base left out part of the branch, so this pass was not recorded. Review without --base to record one.")
+    elif unrecorded:
+        print(f"[WARN] This pass was not recorded: {unrecorded}. Review from an earlier --base, or without one.")
     return 1 if answer.verdict == "block" else 0
 
 

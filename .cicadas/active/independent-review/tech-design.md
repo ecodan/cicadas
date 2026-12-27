@@ -295,4 +295,15 @@ Type hints, imports at the top, `[ERR]` lines with non-zero exit, no overwrite o
 - Approved by: same agent that built it (claude-sonnet-5-6)
 - Effect: adds
 - Replaces: none
+
+<a id="a7"></a>
+### A7
+- Changes: A pass must have seen what was blocked
+- Date and stage: 2026-12-27, on initiative/independent-review at 5ea327d
+- Now: A code or security pass is not recorded, with or without --base, when a standing block of that kind on the branch covered commits the reviewer was not given; its report is saved apart as {branch}-{kind}-partial.md, so the block's findings stay. Review records carry the commit the diff was counted from (base). A base counts as the whole branch only when it is at or before the one the branch is normally counted from.
+- Why: A merged partition, a merged-in parent branch or a later narrow block let a pass lift a block without the reviewer seeing the flawed code. Found by the reviews of the whole initiative.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: adds
+- Replaces: none
 <!-- amendments:end -->

@@ -113,6 +113,19 @@ def latest_verdicts(records: list[dict]) -> dict[tuple[str, str], dict]:
     return found
 
 
+def open_blocks(records: list[dict], branch: str, kind: str) -> list[dict]:
+    """Every `block` of one kind on a branch since its last recorded pass: a later block does not replace them."""
+    found: list[dict] = []
+    for record in sorted(records, key=lambda r: str(r.get("timestamp") or "")):
+        if record.get("type") != "review" or record.get("kind") != kind or record.get("branch") != branch:
+            continue
+        if record.get("verdict") == "block":
+            found.append(record)
+        elif record.get("verdict") in VERDICTS:
+            found = []
+    return found
+
+
 def findings_path(folder: Path, branch: str, kind: str) -> Path:
     """Where the latest findings of one review are kept. The folder is ignored by git.
 

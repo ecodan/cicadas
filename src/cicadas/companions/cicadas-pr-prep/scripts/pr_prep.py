@@ -690,6 +690,8 @@ def review_findings(ctx: Context, specs: Path) -> list[Finding]:
     if any(kind == "code" for _, kind in verdicts):  # the records decide, so review.md is not read
         if ctx.branch.startswith("feat/"):
             record = verdicts.get((ctx.branch, "code")) or verdicts.get(("", "code"))
+        else:  # by time, not file order: a union merge of checks.jsonl does not keep it
+            record = max((v for (_, k), v in verdicts.items() if k == "code"), key=lambda v: str(v.get("timestamp") or ""))
         if record is None:
             return [*blocks, Finding(level, "No code review was recorded for this branch; run the code review")]
         return [*blocks, *saved_review(ctx, record, level)]
