@@ -317,6 +317,7 @@ class TestRunReview(ReviewCase):
 
     def test_another_initiative_cannot_take_a_branch_review(self) -> None:
         (self.cicadas_dir / "active" / "other").mkdir()
+        (self.cicadas_dir / "active" / "other" / "tasks.md").write_text("tasks")
         self.assertIn("belongs to 'n'", self.review("code", "--initiative", "other", code=2))
 
     def test_the_later_of_the_local_and_remote_initiative_branch_is_the_base(self) -> None:
