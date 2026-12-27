@@ -115,6 +115,17 @@ class TestCountsAndDates(TunerCase):
         self.assertEqual(facts["amendments"], 1)
         self.assertNotIn("amendment", facts["checks"])
 
+    def test_a_spec_review_block_that_was_later_fixed_still_counts(self) -> None:
+        folder: Path = self.build("20260301-000000-next")
+        blocked: str = json.dumps({"type": "headless.decided", "data": {"reasons": ["reviewer_block"]}})
+        write(folder / "events.jsonl", blocked + "\n")
+        write(folder / "spec-review.json", json.dumps({"verdict": "PASS_WITH_NOTES", "findings": [1]}))
+        row: dict = self.facts()["checks"]["review:spec"]
+        self.assertEqual((row["runs"], row["blocked"], row["remarked"]), (2, 1, 1))
+        write(folder / "spec-review.json", json.dumps({"verdict": "BLOCK", "findings": [1]}))
+        row = self.facts()["checks"]["review:spec"]
+        self.assertEqual((row["runs"], row["blocked"]), (1, 1))
+
     def test_since_leaves_out_older_builds_commits_and_tokens(self) -> None:
         write(self.build("20260301-000000-next") / "tasks.md", "- [ ] one\n")
         lines: list = [

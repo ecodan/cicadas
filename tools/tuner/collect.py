@@ -155,7 +155,7 @@ def token_totals(projects: list[Path], folder: Path, not_read: list[str], since:
     for path, text in transcripts_for(projects, folder, not_read):
         for number, line in enumerate(json_lines(text)):
             stamp: object = line.get("timestamp")
-            if since and isinstance(stamp, str) and stamp[:10] < since.isoformat():
+            if since and not (isinstance(stamp, str) and stamp[:10] >= since.isoformat()):  # undated: cannot be placed
                 continue
             for ident, usage in _usages(line):
                 counts: dict[str, int] = {k: next((usage[n] for n in names if isinstance(usage.get(n), int)), 0) for k, names in keys.items()}
@@ -167,7 +167,7 @@ def token_totals(projects: list[Path], folder: Path, not_read: list[str], since:
 
 
 def history(project: Path, not_read: list[str], since: date | None = None) -> dict[str, Any]:
-    window: list[str] = [f"--since={since.isoformat()}T00:00:00"] if since else []
+    window: list[str] = [f"--since-as-filter={since.isoformat()}T00:00:00"] if since else []
     log: str | None = git(project, "log", "--all", *window, "--name-only", "--format=%x00")
     if log is None:
         not_read.append(f"{project}: git history")
@@ -219,6 +219,7 @@ class Checks:
 def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
     """Count one build's checks and round-trips; returns its check records."""
     records: list[dict] = list(json_lines(read(folder / "checks.jsonl", not_read))) if (folder / "checks.jsonl").exists() else []
+    spec_blocks: int = 0
     for record in records:
         kind: str = str(record.get("type"))
         if kind in ("tests", "qa"):
@@ -231,7 +232,10 @@ def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
     if (folder / "events.jsonl").exists():
         for event in json_lines(read(folder / "events.jsonl", not_read)):
             data: dict = event.get("data") if isinstance(event.get("data"), dict) else {}
-            if event.get("type") == "headless.checked":
+            if event.get("type") == "headless.decided" and "reviewer_block" in (data.get("reasons") or []):
+                spec_blocks += 1  # spec-review.json keeps only the last verdict, so earlier blocks live in the events
+                checks.add("review:spec", True)
+            elif event.get("type") == "headless.checked":
                 step: str = str(data.get("step"))
                 document: Path = folder / step.removeprefix("draft:")
                 cost: int = words(read(document, not_read)) if document.is_file() else 0
@@ -239,7 +243,8 @@ def _checks_of(folder: Path, checks: Checks, not_read: list[str]) -> list[dict]:
     if (folder / "spec-review.json").exists():
         text: str = read(folder / "spec-review.json", not_read)
         review: dict = as_dict(text)
-        checks.add("review:spec", review.get("verdict") == "BLOCK", bool(review.get("findings")), words(text))
+        if not (review.get("verdict") == "BLOCK" and spec_blocks):  # already counted from the events
+            checks.add("review:spec", review.get("verdict") == "BLOCK", bool(review.get("findings")), words(text))
     for feedback in folder.glob("feedback/round-*"):
         checks.add("feedback round", True, cost=sum(words(read(p, not_read)) for p in feedback.glob("*.md")))
     return records
