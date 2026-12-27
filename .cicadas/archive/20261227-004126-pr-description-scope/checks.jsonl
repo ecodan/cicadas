@@ -1,3 +1,4 @@
 {"type":"tests","timestamp":"2026-12-27T00:25:56.144261+00:00","commit":"2c42533c17567215d580b3cc4b13e2f95651d984","dirty":true,"exit_code":1,"command":"env PYTHONPATH=src/cicadas/scripts:tests python3 -m unittest discover -s tests"}
 {"type":"tests","timestamp":"2026-12-27T00:41:19.040843+00:00","commit":"2ea51e25d3fd4c2a4d8dde1302b138b3f3d87705","dirty":false,"exit_code":0,"command":"env PYTHONPATH=src/cicadas/scripts:tests python3 -m unittest discover -s tests"}
 {"type":"review","kind":"code","verdict":"pass","by":"self","model":"claude-sonnet-5-6","timestamp":"2026-12-27T00:41:25.814308+00:00","commit":"2ea51e25d3fd4c2a4d8dde1302b138b3f3d87705","dirty":false}
+{"type":"pr","url":"https://github.com/ecodan/cicadas/pull/39","timestamp":"2026-12-27T00:48:14.671474+00:00"}
