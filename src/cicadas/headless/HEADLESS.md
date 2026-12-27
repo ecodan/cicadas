@@ -113,7 +113,7 @@ The same rules hold with no human present, and no step waits for one:
 - Commit `original/` with the specs at kickoff. Never reword an approved document; record a change with `cicadas amend`.
 - An amendment does not stop the run. Best is approval by a different model with a fresh context (`--approved-by separate`). If you cannot start one, approve it yourself (`--approved-by same`).
 - After the last feature merges, run the final check in `emergence/final-check.md`, by a separate agent if you can, and record who did it.
-- `open-pr` refuses a silently edited spec and a requirement that is not met. Everything else is a warning in the pull request.
+- `open-pr` refuses a silently edited spec and a requirement that is not met. Everything else is a warning that `open-pr` prints. Differences from the request go in your hand-off reply and `report.html`, not the PR description.
 
 ## Roles
 

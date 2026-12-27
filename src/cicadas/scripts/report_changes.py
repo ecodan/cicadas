@@ -231,7 +231,7 @@ def collect(folder: Path, root: Path, records: list[dict], stale: bool = False) 
     return changes
 
 
-# ── Markdown for the pull request ────────────────────────────────────────────
+# ── Markdown for the Builder's review ───────────────────────────────────────────
 
 
 def _cell(text: str) -> str:

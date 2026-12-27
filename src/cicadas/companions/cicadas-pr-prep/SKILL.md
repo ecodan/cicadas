@@ -90,7 +90,7 @@ Write `.pr-prep/{branch}/description.md`. The repository's own template wins. Lo
 
 A change to dependencies, CI, migrations, authentication or secrets is treated one size up. `verdict --size` overrides the choice.
 
-For an initiative, add the output of `cicadas report NAME --changes` at every size: how many requirements were met, how independent the check was, and each difference from the request. Do not shorten or reword it.
+The description says what is in the change and whether it is good. Do not put the comparison with the request in the description (`cicadas report NAME --changes`): the Builder settles those differences before the PR is opened.
 
 Use plain sentences. No praise, no retelling of the diff. Say what is not done. Check that quoted text holds no secrets.
 

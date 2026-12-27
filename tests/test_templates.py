@@ -131,14 +131,16 @@ class TestSpecTemplates(unittest.TestCase):
         skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
         steps = skill[skill.index("### Complete an Initiative") :]
         self.assertLess(steps.index("emergence/final-check.md"), steps.index("Reconcile canon"))
-        self.assertIn("report {name} --changes` in the PR description", steps)
+        self.assertLess(steps.index("report {name} --changes"), steps.index("**Step 4"))
+        self.assertIn("Do not put it in the PR description", steps)
         self.assertIn("saves the approved documents in `original/`; commit them with the specs", skill)
         self.assertIn("cicadas.py amend {name} --check", skill)
         headless = (ROOT / "src" / "cicadas" / "headless" / "HEADLESS.md").read_text()
         for text in ("Commit `original/`", "emergence/final-check.md", "--approved-by same"):
             self.assertIn(text, headless)
         prep = (ROOT / "src" / "cicadas" / "companions" / "cicadas-pr-prep" / "SKILL.md").read_text()
-        self.assertIn("cicadas report NAME --changes", prep)
+        self.assertNotIn("add the output of `cicadas report NAME --changes`", prep)
+        self.assertIn("Do not put the comparison with the request in the description", prep)
 
     def test_canon_prompt_lets_the_code_win(self):
         prompt = (TEMPLATES / "synthesis-prompt.md").read_text()
