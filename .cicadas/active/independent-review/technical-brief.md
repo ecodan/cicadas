@@ -260,3 +260,18 @@ The reviewer rules, using subagents, and the gate ship first. Findings handling,
 None.
 
 Decided: a security `block` stops `open-pr`; two reviewers, one per topic; no interactive spec review; no new `open-pr` warning about self-review.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Which passes are recorded and which blocks lift
+- Date and stage: 2026-12-27, on initiative/independent-review at 51e6a6e
+- Now: FR-8: `cicadas review` records a `block` from any range, but a pass only when it saw the whole branch and everything a standing block covered; otherwise it saves the report and says so. FR-11: the same holds for `record review`; a pass on the initiative branch lifts another branch's block only if it holds the blocked commit; a block saved with no branch counts on each partition PR.
+- Why: Reviews showed that a narrowed, merged or hand-recorded pass could lift a block without seeing the flawed code (design amendments A1, A3, A6, A7). This tightens what FR-8 and FR-11 asked.
+- By: builder agent (claude-sonnet-5-6)
+- Approved by: same agent that built it (claude-sonnet-5-6)
+- Effect: adds
+- Replaces: none
+<!-- amendments:end -->
