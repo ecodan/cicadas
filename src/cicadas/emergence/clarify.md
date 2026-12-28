@@ -56,7 +56,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     - `technical`: `.cicadas/drafts/{initiative}/technical-brief.md` from `{cicadas-dir}/templates/technical-brief.md`
     - `mixed`: the artifact selected in step 0 from one of those templates
 
-    The template contains machine-readable front matter. Set `next_section` to the section to draft next, and keep the front matter current as the approved document meaning evolves.
+    The template contains machine-readable front matter. Set `next_section` to the section to draft next, or `"done"` after the last one, and keep the front matter current as the approved document meaning evolves.
 
 5. **Iterative Drafting**: Build the selected clarify artifact section-by-section in template order. For each section:
     - **Draft**: Write the section content. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
@@ -138,7 +138,7 @@ Use the template at `{cicadas-dir}/templates/prd.md` or `{cicadas-dir}/templates
 - `depends_on` remains accurate for later phases
 - `modules` names the primary areas affected
 - `index` points to the current semantic headings
-- `next_section` points to the next section still being drafted
+- `next_section` points to the next section still being drafted, or is `"done"` when none is left
 
 ## Key Considerations
 

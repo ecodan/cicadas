@@ -28,7 +28,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     - `technical`: create `.cicadas/drafts/{initiative}/operator-experience.md` using `{cicadas-dir}/templates/operator-experience.md` when the work affects CLI commands or flags, command output, logs or progress display, error/fallback messages, agent instructions, or documentation workflow.
     - `mixed`: choose full `ux.md` for customer-facing interaction or ambiguous user journeys; choose `operator-experience.md` for operator/developer/agent-facing surfaces.
 
-    When a section is approved, set `next_section` in the front matter to the next one.
+    When a section is approved, set `next_section` in the front matter to the next one, or to `"done"` after the last.
 
     When you are creating `ux.md` for a screen-based surface (web, mobile-web, app-style, or terminal-like UI presented visually), also create `.cicadas/drafts/{initiative}/mockups/` and produce at least one HTML/CSS mock-up file inside it before presenting the UXD for approval. Use the mock-up to make the key flow, layout, and state decisions concrete. Do **not** require a mock-up for `operator-experience.md` or for backend-only work.
 

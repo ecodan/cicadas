@@ -208,7 +208,9 @@ class TestSpecTemplates(unittest.TestCase):
         for path in (TEMPLATES / "prd.md", base / "emergence" / "clarify.md"):
             self.assertNotIn("classification", path.read_text().lower())
         for name in ("clarify", "ux", "tech-design"):
-            self.assertNotIn("**Progress", (base / "emergence" / f"{name}.md").read_text())
+            module: str = (base / "emergence" / f"{name}.md").read_text()
+            self.assertNotIn("**Progress", module)
+            self.assertIn('`"done"` after the last', module)
 
     def test_spec_template_index_points_at_real_headings(self) -> None:
         for name in ("prd", "ux", "tech-design", "technical-brief", "operator-experience"):

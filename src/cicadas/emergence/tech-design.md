@@ -23,7 +23,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 
 2. **Canon Check**: On brownfield projects, read existing canon — especially `tech-overview.md` and relevant `modules/*.md`. Understand the current stack, data model, API surface, and established patterns before proposing anything. Your design must extend the existing system, not contradict it.
 
-3. **Initialize**: Create `.cicadas/drafts/{initiative}/tech-design.md` using the template at `{cicadas-dir}/templates/tech-design.md`. When a section is approved, set `next_section` in the front matter to the next one.
+3. **Initialize**: Create `.cicadas/drafts/{initiative}/tech-design.md` using the template at `{cicadas-dir}/templates/tech-design.md`. When a section is approved, set `next_section` in the front matter to the next one, or to `"done"` after the last.
 
 4. **Iterative Drafting**: Build the tech design section-by-section in template order. For each section:
     - **Draft**: Write the section content. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
