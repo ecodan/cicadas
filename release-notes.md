@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Changed: simpler spec templates.** The Progress checklists are gone from the PRD, UX, technical brief, operator experience and tech design templates, and Project Classification is gone from the PRD. `next_section` in the front matter says where to resume a draft. `headless check` no longer requires a Progress section; older drafts that have one still pass. The drafting instructions now ask for plain writing that never drops a requirement, acceptance criterion or "must not" to save words.
+
 **Fixed:** a review written into `active/` after a build was archived no longer hides the archive's `block`. `record` and `report` no longer write through a committed symlink.
 
 **Added: separate code and security review, and `cicadas review code|security`.** Each review goes to its own new agent that did not build the work. The command starts one that can only read, gives it the request, the plan and the diff, saves the report locally and records the verdict. Claude Code is the supported tool; other harnesses use their own subagent.

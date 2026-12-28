@@ -14,10 +14,6 @@ next_section: "done"
 
 # tech-design
 
-## Progress
-
-- [x] Everything
-
 ## Overview & Context
 
 Content for Overview & Context.

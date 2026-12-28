@@ -152,10 +152,19 @@ class TestDrafting(DriverTest):
         self.start()
         FakeAgent(self.folder, self.name).write_step({"step": "intake"})
         self.assertEqual(run_cli("check", self.name)[0], 0)
-        (self.folder / "technical-brief.md").write_text(doc("technical-brief").replace("- [x] Everything", "- [ ] Everything"))
+        (self.folder / "technical-brief.md").write_text(doc("technical-brief").replace("Content for Problem Statement.", "TBD"))
         code, res = run_cli("check", self.name)
         self.assertEqual(code, 3)
-        self.assertIn("technical-brief.progress-complete", [f["rule"] for f in res["failures"]])
+        self.assertIn("technical-brief.no-placeholders", [f["rule"] for f in res["failures"]])
+
+    def test_draft_with_an_old_progress_section_still_passes(self) -> None:
+        self.start()
+        FakeAgent(self.folder, self.name).write_step({"step": "intake"})
+        self.assertEqual(run_cli("check", self.name)[0], 0)
+        old: str = doc("technical-brief").replace("## Problem Statement", "## Progress\n\n- [ ] Problem Statement\n\n## Problem Statement", 1)
+        (self.folder / "technical-brief.md").write_text(old)
+        (self.folder / "decisions.md").write_text(doc("decisions"))
+        self.assertEqual(run_cli("check", self.name)[0], 0)
 
     def test_retries_exhausted_escalates_exit_10(self) -> None:
         self.start(extra=("max_check_attempts=2",))

@@ -1,5 +1,25 @@
 {
   "schema_version": "2.0",
-  "initiatives": {},
-  "branches": {}
+  "initiatives": {
+    "spec-template-cleanup": {
+      "intent": "Remove Progress checklists and Project Classification from spec templates; ask for plain writing that never drops a requirement",
+      "owner": "unknown",
+      "signals": [],
+      "created_at": "2026-12-28T02:02:03.115855+00:00"
+    }
+  },
+  "branches": {
+    "tweak/spec-template-cleanup": {
+      "intent": "Spec template cleanup",
+      "modules": [
+        "src/cicadas/scripts/rubric.py",
+        "src/cicadas/rubrics",
+        "src/cicadas/emergence",
+        "src/cicadas/templates"
+      ],
+      "owner": "unknown",
+      "created_at": "2026-12-28T02:02:03.302983+00:00",
+      "initiative": "spec-template-cleanup"
+    }
+  }
 }

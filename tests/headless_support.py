@@ -27,7 +27,6 @@ index:
 next_section: "done"
 ---
 """
-PROGRESS: str = "## Progress\n\n- [x] Everything\n\n"
 
 SECTIONS: dict[str, list[str]] = {
     "prd": ["Executive Summary", "Success Criteria", "User Journeys", "Scope", "Functional Requirements", "Non-Functional Requirements"],
@@ -42,7 +41,7 @@ def doc(doc_type: str, *, frs: tuple[str, ...] = ("FR-1",), partitions: tuple[tu
         extra: str = "") -> str:
     """A document that satisfies every deterministic criterion of its rubric."""
     if doc_type in SECTIONS:
-        body: str = FM.format(t=doc_type) + f"\n# {doc_type}\n\n" + PROGRESS
+        body: str = FM.format(t=doc_type) + f"\n# {doc_type}\n\n"
         for h in SECTIONS[doc_type]:
             body += f"## {h}\n\nContent for {h}.\n\n"
             if h == "Functional Requirements and Acceptance Criteria":

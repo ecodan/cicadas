@@ -14,10 +14,6 @@ next_section: "done"
 
 # prd
 
-## Progress
-
-- [x] Everything
-
 ## Executive Summary
 
 Content for Executive Summary.

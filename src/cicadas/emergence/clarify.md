@@ -56,15 +56,15 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     - `technical`: `.cicadas/drafts/{initiative}/technical-brief.md` from `{cicadas-dir}/templates/technical-brief.md`
     - `mixed`: the artifact selected in step 0 from one of those templates
 
-    The template contains both a **Progress** checklist and machine-readable front matter. Use the checklist as your working checklist, ticking each item (`- [ ]` → `- [x]`) when a section is approved, and keep the front matter current as the approved document meaning evolves.
+    The template contains machine-readable front matter. Set `next_section` to the section to draft next, and keep the front matter current as the approved document meaning evolves.
 
-5. **Iterative Drafting**: Build the selected clarify artifact section-by-section in **Progress checklist** order. For each section:
-    - **Draft**: Write the section content.
+5. **Iterative Drafting**: Build the selected clarify artifact section-by-section in template order. For each section:
+    - **Draft**: Write the section content. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
     - **Present**: Show the drafted section to the user.
     - **Halt & Elicit** (only if pace is `"section"`): Present the **Balanced Elicitation Menu** and STOP for input:
         - `[D] Deep Dive`: Ask 1–2 probing questions to refine this section.
         - `[R] Review`: Adopt a critical persona to highlight risks or gaps.
-        - `[C] Continue`: Mark the section complete in the **Progress** checklist, refresh front matter fields that changed (`summary`, `depends_on`, `modules`, `index`, `next_section`), and move on.
+        - `[C] Continue`: Mark the section complete by moving `next_section` on, refresh front matter fields that changed (`summary`, `depends_on`, `modules`, `index`), and move on.
     - If pace is `"doc"` or `"all"`, skip the menu and mark the section complete automatically while still refreshing any affected front matter fields.
 
 5. **Finalize**: Once all sections are complete, present a summary and confirm the clarify artifact is ready to hand off to the UX instruction module.
@@ -84,9 +84,6 @@ For `mixed` initiatives, use product PRD sections where end-user journeys or pro
 
 ### Executive Summary
 Capture the elevator pitch in 1–3 sentences. Identify 3–5 genuine differentiators — not generic features, but reasons *this* project is worth doing *now*.
-
-### Project Classification
-Pin down type, domain, complexity, and greenfield vs. brownfield. This frames all subsequent scoping decisions.
 
 ### Success Criteria
 Define measurable outcomes. Push for quantitative thresholds (e.g., "first run in <15 minutes", "70%+ test coverage"). Distinguish user-facing success from technical success.
@@ -136,7 +133,7 @@ If the user is satisfied with the section as drafted, proceed to the next sectio
 
 ## Output Artifact: `prd.md` or `technical-brief.md`
 
-Use the template at `{cicadas-dir}/templates/prd.md` or `{cicadas-dir}/templates/technical-brief.md`, based on `initiative_profile`. As each section is approved, update the **Progress** checklist in the document body and refresh the front matter so:
+Use the template at `{cicadas-dir}/templates/prd.md` or `{cicadas-dir}/templates/technical-brief.md`, based on `initiative_profile`. As each section is approved, refresh the front matter so:
 - `summary` reflects the current approved clarify artifact in compact form
 - `depends_on` remains accurate for later phases
 - `modules` names the primary areas affected

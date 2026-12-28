@@ -25,21 +25,6 @@ next_section: "Design Goals & Constraints"
 
 # UX Design: {Initiative Name}
 
-## Progress
-
-- [ ] Design Goals & Constraints
-- [ ] User Journeys & Touchpoints
-- [ ] Information Architecture
-- [ ] Key User Flows
-- [ ] UI States
-- [ ] Copy & Tone
-- [ ] Visual Design Direction
-- [ ] HTML/CSS Mock-Ups
-- [ ] UX Consistency Patterns
-- [ ] Responsive & Accessibility
-
----
-
 ## Design Goals & Constraints
 
 **Primary goal:** {What does a great first-use experience feel like? What emotional outcome are we designing for?}

@@ -31,7 +31,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
         -   **Parallelism**: Features are parallel; tasks within a feature are sequential.
 
 3.  **Group by Partition**: Tasks MUST be organized under the partitions defined in `approach.md`. Each partition's tasks map to a Feature Branch.
-4.  **Draft**: Create `.cicadas/drafts/{initiative}/tasks.md`.
+4.  **Draft**: Create `.cicadas/drafts/{initiative}/tasks.md`. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
     -   Use the format `- [ ] Task Description <!-- id: N -->`
 5.  **Refine**: **Always present to the Builder for review.** Tasks is the final spec doc — it is always presented regardless of pace setting.
 6.  **Consistency Check**: Once the Builder approves `tasks.md`, run the
