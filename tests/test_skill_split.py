@@ -77,11 +77,17 @@ def safe_dest(root: Path, dest: str) -> Path | None:
     return path if path.is_file() else None
 
 
+GENERATED_FRONT_MATTER_KEYS: tuple[str, ...] = ("summary", "read_when")
+
+
 def body_lines(path: Path) -> list[str]:
-    """Non-blank lines of a destination. Generated operation files lose their front matter."""
+    """Non-blank lines of a destination. A generated operation file loses its two-key front matter only."""
     lines: list[str] = path.read_text(encoding="utf-8").splitlines()
     if path.name != "SKILL.md" and lines[:1] == ["---"] and "---" in lines[1:]:
-        lines = lines[lines.index("---", 1) + 1 :]
+        end: int = lines.index("---", 1)
+        keys: list[str] = [line.split(":", 1)[0] for line in lines[1:end]]
+        if all(key in GENERATED_FRONT_MATTER_KEYS for key in keys):
+            lines = lines[end + 1 :]
     return [line for line in lines if line.strip()]
 
 
@@ -94,6 +100,14 @@ def in_order(kept: list[str], lines: list[str]) -> bool:
 def approval_recorded(approvals: dict, approval_id: str) -> bool:
     value: object = approvals.get(approval_id)
     return isinstance(value, str) and bool(value.strip())
+
+
+def text_of(value: object) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def non_blank(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.strip()]
 
 
 def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
@@ -109,9 +123,16 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
     def account(dest: str, text: str) -> None:
         expected.setdefault(dest, Counter())[text] += 1
 
+    id_fields: dict[str, set[str]] = {}
+    uses: Counter[tuple[str, str]] = Counter()
+
     def approved(entry: dict, disposition: str) -> bool:
-        approval_id: str | None = entry.get(APPROVAL_FIELD[disposition])
-        return entry.get("approved") is True and bool(approval_id) and approval_recorded(approvals, approval_id)
+        approval_id: object = entry.get(APPROVAL_FIELD[disposition])
+        if not isinstance(approval_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", approval_id):
+            return False
+        id_fields.setdefault(approval_id, set()).add(APPROVAL_FIELD[disposition])
+        uses[(APPROVAL_FIELD[disposition], approval_id)] += 1
+        return entry.get("approved") is True and approval_recorded(approvals, approval_id)
 
     for e in sorted(doc.get("entries", []), key=lambda x: x.get("line", 0)):
         line: int = e.get("line")
@@ -130,24 +151,37 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if not approved(e, disposition):
             errors.append(f"line {line}: {disposition} has no approval listed in the ledger")
         if disposition == "merge":
-            target: dict | None = by_line.get(e.get("into"))
+            into: object = e.get("into")
+            target: dict | None = by_line.get(into) if isinstance(into, int) and not isinstance(into, bool) else None
             if target is None or target.get("disposition") != "keep":
                 errors.append(f"line {line}: merged into a line that is not kept")
             else:
-                merge_targets.append((line, target.get("dest", ""), e.get("to", "")))
+                merge_targets.append((line, text_of(target.get("dest")), text_of(e.get("to"))))
         elif disposition == "change":
-            if not e.get("to", "").strip():
+            lines_to: list[str] = non_blank(text_of(e.get("to")))
+            if not lines_to:
                 errors.append(f"line {line}: change has no replacement text")
-            else:
-                account(e.get("dest", ""), e["to"])
+            for new_line in lines_to:
+                account(text_of(e.get("dest")), new_line)
         # remove: nothing is accounted for; a leftover copy shows up as an unaccounted line.
 
     for insert in doc.get("inserts", []):
-        if not (insert.get("approved") is True and approval_recorded(approvals, insert.get("change_id", ""))):
+        change_id: object = insert.get("change_id")
+        if not (insert.get("approved") is True and isinstance(change_id, str) and approval_recorded(approvals, change_id)):
             errors.append(f"insert into {insert.get('dest')!r} has no approval listed in the ledger")
+        else:
+            id_fields.setdefault(change_id, set()).add("insert")
         for text in insert.get("lines", []):
             if text.strip():
                 account(insert.get("dest", ""), text)
+
+    for approval_id, fields in sorted(id_fields.items()):
+        if len(fields) > 1:
+            errors.append(f"approval id {approval_id!r} is used for more than one kind of change: {sorted(fields)}")
+    for (field, approval_id), count in sorted(uses.items()):
+        # A removal block may cite one id for many lines; a change or merge is one decision, one line.
+        if field in ("change_id", "merge_id") and count > 1:
+            errors.append(f"approval id {approval_id!r} is listed on {count} {field} entries; each change needs its own id")
 
     for dest in sorted(set(expected) | set(kept_order) | {d for _, d, _ in merge_targets}):
         path: Path | None = safe_dest(root, dest)
@@ -164,8 +198,18 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
 
     for line, dest, to in merge_targets:
         path = safe_dest(root, dest)
-        if path is None or to not in set(body_lines(path)):
+        present: set[str] = set(body_lines(path)) if path is not None else set()
+        merged: list[str] = non_blank(to)
+        if path is None or not merged or not all(m in present for m in merged):
             errors.append(f"line {line}: merged text not found in {dest}")
+
+    # Every generated operation or reference file must be in the ledger; a file it does not list cannot hide text.
+    known: set[str] = set(expected) | set(kept_order) | {d for _, d, _ in merge_targets}
+    for folder in ("operations", "reference"):
+        for path in sorted((root / "src" / "cicadas" / folder).glob("*.md")):
+            rel: str = path.relative_to(root).as_posix()
+            if rel not in known and body_lines(path):
+                errors.append(f"{rel} has lines the ledger does not account for")
     return errors
 
 
