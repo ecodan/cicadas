@@ -49,7 +49,7 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
     entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
     if len(entries) != len(raw_entries):
         return [*errors, "the ledger holds an entry that is not an object"]
-    counts: Counter[int] = Counter(e.get("line") for e in entries)
+    counts: Counter[int] = Counter(e.get("line") for e in entries if isinstance(e.get("line"), int))
     for line, count in counts.items():
         if count > 1:
             errors.append(f"line {line} has {count} ledger entries")
@@ -59,7 +59,7 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
         errors.append(f"ledger entry for line {line}, which is blank or past the end of the baseline")
     for e in entries:
         line = e.get("line")
-        if line in expected and expected[line] != e.get("text"):
+        if isinstance(line, int) and line in expected and expected[line] != e.get("text"):
             errors.append(f"ledger text for line {line} does not match the baseline")
     return errors
 
@@ -149,6 +149,12 @@ def text_of(value: object) -> str:
     return value if isinstance(value, str) else ""
 
 
+def dest_of(value: object) -> str:
+    """A destination as a normalised relative path, so ./x and x name the same file."""
+    text: str = text_of(value)
+    return Path(text).as_posix() if text else ""
+
+
 def non_blank(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.strip()]
 
@@ -208,11 +214,11 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if disposition == "keep":
             if baseline.get(line) != text:
                 errors.append(f"line {line}: kept text is not the baseline text")
-            dest: str = text_of(e.get("dest"))
+            dest: str = dest_of(e.get("dest"))
             kept_order.setdefault(dest, []).append(text)
             account(dest, text)
             if e.get("copy_to") is not None:  # a verbatim copy kept elsewhere while the core still has the line
-                copy_dest: str = text_of(e.get("copy_to"))
+                copy_dest: str = dest_of(e.get("copy_to"))
                 kept_order.setdefault(copy_dest, []).append(text)
                 account(copy_dest, text)
             continue
@@ -224,14 +230,14 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
             if target is None or target.get("disposition") != "keep":
                 errors.append(f"line {line}: merged into a line that is not kept")
             else:
-                merge_targets.append((line, text_of(target.get("dest")), text_of(e.get("to"))))
+                merge_targets.append((line, dest_of(target.get("dest")), text_of(e.get("to"))))
         elif disposition == "change":
             lines_to: list[str] = non_blank(text_of(e.get("to")))
             if not lines_to:
                 errors.append(f"line {line}: change has no replacement text")
             for new_line in lines_to:
-                account(text_of(e.get("dest")), new_line)
-                record_insert(text_of(e.get("dest")), new_line)
+                account(dest_of(e.get("dest")), new_line)
+                record_insert(dest_of(e.get("dest")), new_line)
         # remove: nothing is accounted for; a leftover copy shows up as an unaccounted line.
 
     raw_inserts: object = doc.get("inserts", [])
@@ -249,8 +255,8 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
             id_fields.setdefault(change_id, set()).add("insert")
         for text in insert["lines"]:
             if isinstance(text, str) and text.strip():
-                account(insert["dest"], text)
-                record_insert(insert["dest"], text)
+                account(dest_of(insert["dest"]), text)
+                record_insert(dest_of(insert["dest"]), text)
 
     for approval_id, fields in sorted(id_fields.items()):
         if len(fields) > 1:
@@ -260,7 +266,7 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if field in ("change_id", "merge_id") and count > 1:
             errors.append(f"approval id {approval_id!r} is listed on {count} {field} entries; each change needs its own id")
 
-    insert_dests: set[str] = {text_of(i.get("dest")) for i in raw_inserts if isinstance(i, dict)}
+    insert_dests: set[str] = {dest_of(i.get("dest")) for i in raw_inserts if isinstance(i, dict)}
     for dest in sorted(set(expected) | set(kept_order) | {d for _, d, _ in merge_targets} | insert_dests):
         path: Path | None = safe_dest(root, dest)
         if path is None:
@@ -280,9 +286,14 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         lines_here: list[str] = body_lines(path)
         spare: Counter[str] = Counter(inserted_by_dest.get(dest, Counter()))
         for insert in raw_inserts:
-            if isinstance(insert, dict) and insert.get("dest") == dest and lines_here[: len(insert["lines"])] == insert["lines"]:
-                lines_here = lines_here[len(insert["lines"]) :]
-                spare.subtract(Counter(insert["lines"]))
+            if not isinstance(insert, dict) or dest_of(insert.get("dest")) != dest:
+                continue
+            block: object = insert.get("lines")
+            if not isinstance(block, list) or len(block) < 2 or block[0] != "---" or block[-1] != "---":
+                continue
+            if lines_here[: len(block)] == block:
+                lines_here = lines_here[len(block) :]
+                spare.subtract(Counter(block))
                 break
         if not in_order(kept_order.get(dest, []), lines_here, spare):
             errors.append(f"{dest}: kept lines are out of baseline order")
@@ -649,6 +660,36 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         for entry in doc["entries"]:
             entry["copy_to"] = "src/cicadas/operations/copy.md"
         self.assertTrue(any("out of baseline order" in e for e in self._check(doc, root)))
+
+    def test_a_kept_line_that_matches_an_insert_is_not_mistaken_for_front_matter(self) -> None:
+        root: Path = self._tmp_root()
+        (root / "src" / "cicadas").mkdir(parents=True)
+        (root / "src" / "cicadas" / "d.md").write_text("X\nY\nX\n", encoding="utf-8")
+        doc: dict = {
+            "approvals": {"SPLIT": "owner"},
+            "entries": [],
+            "inserts": [{"change_id": "SPLIT", "approved": True, "dest": "src/cicadas/d.md", "lines": ["X"]}],
+        }
+        doc["entries"] = [
+            {"line": 1, "text": "X", "disposition": "keep", "dest": "src/cicadas/d.md"},
+            {"line": 2, "text": "Y", "disposition": "keep", "dest": "src/cicadas/d.md"},
+        ]
+        errors: list[str] = check_dispositions(doc, root, "X\nY\n")
+        self.assertFalse(any("out of baseline order" in e for e in errors), errors)
+
+    def test_malformed_inserts_and_line_numbers_fail_without_a_crash(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["inserts"] = [{"change_id": "SPLIT", "approved": True, "dest": "src/cicadas/SKILL.md", "lines": 5}]
+        doc["entries"].append({"line": [1], "text": "x", "disposition": "keep", "dest": "src/cicadas/SKILL.md"})
+        self.assertTrue(check_coverage(doc, self.baseline_text))
+        self.assertTrue(self._check(doc))
+
+    def test_a_dot_prefixed_destination_names_the_same_file(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        for entry in doc["entries"]:
+            if isinstance(entry, dict) and entry.get("disposition") == "keep":
+                entry["dest"] = "./src/cicadas/SKILL.md"
+        self.assertEqual(self._check(doc), [])
 
 
 if __name__ == "__main__":
