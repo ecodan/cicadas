@@ -1,0 +1,80 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+from pathlib import Path
+
+import rubric
+from base import CicadasTest
+
+
+class TestRequirementIdParsing(CicadasTest):
+    def _misses(self, folder: Path, tasks_text: str) -> list[str]:
+        tasks: Path = folder / "tasks.md"
+        tasks.write_text(tasks_text)
+        return [f.message for f in rubric.run_deterministic(tasks, "tasks", folder) if f.criterion == "tasks.cover-requirements"]
+
+    def test_titled_bold_id_is_a_requirement(self) -> None:
+        d = self.root / "titled"
+        d.mkdir()
+        (d / "prd.md").write_text("## Functional Requirements\n\n**FR-2.1:** Export.\n\n**FR-2.3 (Complexity Upgrade):** Upgrade.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-2.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-2.3 is not referenced by any task"])
+
+    def test_ids_in_fenced_code_blocks_are_not_requirements(self) -> None:
+        d = self.root / "fenced-prd"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n```markdown\n**FR-9.9:** Example only.\n```\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_fenced_reference_does_not_cover_a_requirement(self) -> None:
+        d = self.root / "fenced-tasks"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n```\n- [ ] Implement FR-1.1\n```\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_hyphenated_heading_id_is_read_whole(self) -> None:
+        d = self.root / "hyphen-heading"
+        d.mkdir()
+        (d / "technical-brief.md").write_text("## Requirements\n\n### FR-auth-login Sign in\n\n- Acceptance: signs in.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-auth-login <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_hyphenated_bold_id_is_read_whole(self) -> None:
+        d = self.root / "hyphen-bold"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-auth-login:** Sign in.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-auth-login <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-auth <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-auth-login is not referenced by any task"])
+
+    def test_hyphenated_suffix_is_not_a_reference_to_its_prefix(self) -> None:
+        d = self.root / "hyphen-suffix"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1-retry <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_uppercase_words_are_not_requirement_ids(self) -> None:
+        d = self.root / "uppercase-words"
+        d.mkdir()
+        (d / "technical-brief.md").write_text("## Design\n\n### FRONTEND setup\n\n- Acceptance: builds.\n")
+        (d / "prd.md").write_text("**FRAMEWORK NOTES:** Background only.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Set up the build <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_tilde_fenced_ids_are_not_requirements(self) -> None:
+        d = self.root / "tilde-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n~~~markdown\n**FR-9.9:** Example only.\n~~~\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_stray_fence_marker_mid_line_does_not_hide_a_later_block(self) -> None:
+        d = self.root / "stray-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-2.2:** Import.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do FR-1.1 ``` note <!-- id: 1 -->\n\n```bash\nFR-2.2\n```\n")
+        self.assertEqual(misses, ["requirement FR-2.2 is not referenced by any task"])

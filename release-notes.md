@@ -6,6 +6,8 @@
 
 **Fixed:** a review written into `active/` after a build was archived no longer hides the archive's `block`. `record` and `report` no longer write through a committed symlink.
 
+**Fixed: the headless task-coverage check reads PRD requirement IDs.** It read only `### FR-n` headings, so a PRD written with `**FR-1.1:**` lines had no requirements to check and any task list passed. It now reads `**FR-X.Y:**` and titled `**FR-X.Y (Title):**` lines, ignores IDs inside code blocks, and reads hyphenated IDs whole. The drafter is told to cite each requirement ID in the task that delivers it. Drafts that do not cite a requirement now fail the check, which stays blocking. Archived specs are not rechecked.
+
 **Added: separate code and security review, and `cicadas review code|security`.** Each review goes to its own new agent that did not build the work. The command starts one that can only read, gives it the request, the plan and the diff, saves the report locally and records the verdict. Claude Code is the supported tool; other harnesses use their own subagent.
 - `cicadas init --review-model <model or auto>` sets the model in `~/.cicadas/config.json`; a project may override it. `kickoff` warns when none is set.
 - **Behavior change:** a code or security `block` now stops `open-pr`. A later passing review of that branch lifts it, as does one on the initiative branch that contains the blocked commit. A pass that was not given everything the block covered is not recorded. The exception: if the blocked commit was rebased or squashed away, it cannot be compared, so the pass is recorded with a warning.

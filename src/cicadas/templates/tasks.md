@@ -23,6 +23,8 @@ next_section: "## Partition: feat/{branch-name-1}"
 
 <!-- Add one section per partition defined in approach.md. -->
 <!-- Use the format shown below for task lines, with unique numeric ids. -->
+<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md, FR-n from technical-brief.md) in the task that delivers it. -->
+<!-- Requirement IDs in fenced code blocks do not count. -->
 <!-- Give each gate its own task line, starting with the action, e.g. "Run the full suite", "Run lint", "Run Code Review". -->
 <!-- Code Review and Security review each go to their own agent: see emergence/code-review.md. -->
 <!-- Inject Open PR tasks only at the lifecycle boundaries configured for this initiative. -->

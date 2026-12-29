@@ -165,8 +165,34 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
     return [] if len(rows) >= 2 else [f"section `{heading}` has no table data rows"]
 
 
+# A requirement id is `FR-` (or `FR` before a digit) plus dotted or hyphenated parts: FR-1, FR-1.1, FR-auth-login.
+FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
+FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
+FR_BOLD_LINE: str = r"^\*\*(" + FR_ID + r")[^*\n]*:\*\*"
+CODE_BLOCK: re.Pattern[str] = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.DOTALL | re.MULTILINE)
+
+
+def _without_code_blocks(text: str) -> str:
+    """Drop fenced code blocks. A fence counts only at the start of a line, so a stray backtick run mid-line does not hide text."""
+    return CODE_BLOCK.sub("", text)
+
+
+def _requirement_ids(text: str) -> set[str]:
+    """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` or `**FR-X.Y (Title):**` lines (PRD template).
+    IDs inside fenced code blocks are examples, not requirements."""
+    body: str = _without_code_blocks(text)
+    ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
+    ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
+    return ids
+
+
+def _reference_pattern(req_id: str) -> str:
+    """Match `req_id` as a whole token: `FR-1` must not match inside `FR-1.1` or `FR-1.10`."""
+    return rf"(?<![\w.-]){re.escape(req_id)}(?![\w-]|\.\w)"
+
+
 def _fr_sections(text: str) -> list[tuple[str, str]]:
-    heads = list(re.finditer(r"^#{3,4} (FR-?\w+)\b.*$", text, re.MULTILINE))
+    heads = list(re.finditer(FR_HEADING, text, re.MULTILINE))
     out: list[tuple[str, str]] = []
     for i, m in enumerate(heads):
         end: int = heads[i + 1].start() if i + 1 < len(heads) else len(text)
@@ -206,8 +232,9 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
     for name in ("technical-brief.md", "prd.md"):
         p: Path = folder / name
         if p.exists():
-            ids |= {fid for fid, _ in _fr_sections(p.read_text())}
-    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(rf"\b{re.escape(i)}\b", text)]
+            ids |= _requirement_ids(p.read_text())
+    body: str = _without_code_blocks(text)
+    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), body)]
 
 
 def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:
