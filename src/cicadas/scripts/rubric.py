@@ -173,8 +173,24 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
     return [] if len(rows) >= 2 else [f"section `{heading}` has no table data rows"]
 
 
+FR_HEADING: str = r"^#{3,4} (FR-?\w+(?:\.\w+)*)\b.*$"
+FR_BOLD_LINE: str = r"^\*\*(FR-?\w+(?:\.\w+)*):\*\*"
+
+
+def _requirement_ids(text: str) -> set[str]:
+    """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` lines (PRD template)."""
+    ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, text, re.MULTILINE)}
+    ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, text, re.MULTILINE)}
+    return ids
+
+
+def _reference_pattern(req_id: str) -> str:
+    """Match `req_id` as a whole token: `FR-1` must not match inside `FR-1.1` or `FR-1.10`."""
+    return rf"(?<![\w.-]){re.escape(req_id)}(?![\w-]|\.\w)"
+
+
 def _fr_sections(text: str) -> list[tuple[str, str]]:
-    heads = list(re.finditer(r"^#{3,4} (FR-?\w+)\b.*$", text, re.MULTILINE))
+    heads = list(re.finditer(FR_HEADING, text, re.MULTILINE))
     out: list[tuple[str, str]] = []
     for i, m in enumerate(heads):
         end: int = heads[i + 1].start() if i + 1 < len(heads) else len(text)
@@ -214,8 +230,8 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
     for name in ("technical-brief.md", "prd.md"):
         p: Path = folder / name
         if p.exists():
-            ids |= {fid for fid, _ in _fr_sections(p.read_text())}
-    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(rf"\b{re.escape(i)}\b", text)]
+            ids |= _requirement_ids(p.read_text())
+    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), text)]
 
 
 def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:
