@@ -1,0 +1,43 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Write the line ledger for the SKILL.md split from the frozen baseline.
+
+One entry per non-blank baseline line. Partition 1 maps every line to the
+unchanged SKILL.md (disposition keep). Later partitions pass a section map so
+each line is routed to the file that must hold it.
+
+Usage: python3 tools/skill_split/make_ledger.py [--baseline PATH] [--out PATH]
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+REPO: Path = Path(__file__).resolve().parents[2]
+BASELINE: Path = REPO / "tests" / "fixtures" / "skill-split-origin-SKILL.md"
+LEDGER: Path = REPO / "tests" / "fixtures" / "skill-split-ledger.json"
+SKILL_DEST: str = "src/cicadas/SKILL.md"
+
+
+def build_entries(baseline_text: str, dest_for_line) -> list[dict]:
+    entries: list[dict] = []
+    for number, text in enumerate(baseline_text.splitlines(), start=1):
+        if not text.strip():
+            continue
+        entries.append({"line": number, "text": text, "disposition": "keep", "dest": dest_for_line(number, text)})
+    return entries
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", type=Path, default=BASELINE)
+    parser.add_argument("--out", type=Path, default=LEDGER)
+    args = parser.parse_args()
+    entries = build_entries(args.baseline.read_text(encoding="utf-8"), lambda n, t: SKILL_DEST)
+    doc = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "entries": entries}
+    args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {len(entries)} entries to {args.out}")
+
+
+if __name__ == "__main__":
+    main()
