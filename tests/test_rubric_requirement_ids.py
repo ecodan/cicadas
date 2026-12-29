@@ -78,3 +78,31 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-2.2:** Import.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do FR-1.1 ``` note <!-- id: 1 -->\n\n```bash\nFR-2.2\n```\n")
         self.assertEqual(misses, ["requirement FR-2.2 is not referenced by any task"])
+
+    def test_longer_outer_fence_keeps_inner_examples_hidden(self) -> None:
+        d = self.root / "nested-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("````markdown\n```\n**FR-9.9:** example\n```\n````\n\n**FR-1.1:** Export.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_info_string_line_does_not_close_a_fence(self) -> None:
+        d = self.root / "info-close"
+        d.mkdir()
+        (d / "prd.md").write_text("```bash\n```python\n**FR-9.9:** example\n```\n```\n\n**FR-1.1:** Export.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_inline_backtick_span_at_line_start_is_not_a_fence(self) -> None:
+        d = self.root / "inline-span"
+        d.mkdir()
+        (d / "prd.md").write_text("```npm test``` runs the suite.\n\n**FR-1.1:** Export.\n\n```bash\n**FR-2.2:** Import.\n```\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_unclosed_fence_does_not_hide_requirements(self) -> None:
+        d = self.root / "unclosed"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n```\n**FR-9.9:** Still a requirement.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-9.9 is not referenced by any task"])

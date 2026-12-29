@@ -177,12 +177,40 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
 FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
 FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
 FR_BOLD_LINE: str = r"^\*\*(" + FR_ID + r")[^*\n]*:\*\*"
-CODE_BLOCK: re.Pattern[str] = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.DOTALL | re.MULTILINE)
+FENCE_OPEN: re.Pattern[str] = re.compile(r"[ \t]*(`{3,}|~{3,})")
+
+
+def _find_fence_close(lines: list[str], start: int, char: str, length: int) -> int | None:
+    """Index of the first line from `start` that closes a fence of `length` `char`s: same character, at least as long, nothing else."""
+    closer: re.Pattern[str] = re.compile(rf"[ \t]*{re.escape(char)}{{{length},}}[ \t]*")
+    for j in range(start, len(lines)):
+        if closer.fullmatch(lines[j].rstrip("\r\n")):
+            return j
+    return None
 
 
 def _without_code_blocks(text: str) -> str:
-    """Drop fenced code blocks. A fence counts only at the start of a line, so a stray backtick run mid-line does not hide text."""
-    return CODE_BLOCK.sub("", text)
+    """Drop fenced code blocks, following CommonMark for the fence itself. A fence opens only at the start of a line,
+    a backtick fence's info string cannot hold backticks, and a closer must match the opener's character and length.
+    A fence with no closer is kept, so a malformed file cannot hide requirements from the check."""
+    lines: list[str] = text.splitlines(keepends=True)
+    keep: list[bool] = [True] * len(lines)
+    unclosed: set[tuple[str, int]] = set()  # once a fence has no closer, no later one of its kind has one either
+    i: int = 0
+    while i < len(lines):
+        m = FENCE_OPEN.match(lines[i])
+        if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
+            key: tuple[str, int] = (m.group(1)[0], len(m.group(1)))
+            if key not in unclosed:
+                close: int | None = _find_fence_close(lines, i + 1, *key)
+                if close is not None:
+                    for k in range(i, close + 1):
+                        keep[k] = False
+                    i = close + 1
+                    continue
+                unclosed.add(key)
+        i += 1
+    return "".join(line for line, kept in zip(lines, keep, strict=True) if kept)
 
 
 def _requirement_ids(text: str) -> set[str]:
