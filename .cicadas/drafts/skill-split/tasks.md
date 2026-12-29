@@ -21,7 +21,7 @@ index:
 
 # Tasks: split SKILL.md
 
-Do not start any task until the Builder approves the decisions in tech-design.md ("Decisions for the owner") and PRs A and B are merged to origin/master. Record each gate with `cicadas.py record` when it runs. Every partition must be green before its PR is opened.
+The owner approved the specs and the decisions on 2026-12-29 ("yes to all"). PRs #42 and #43 are merged to origin/master. Record each gate with `cicadas.py record` when it runs. Every partition must be green before its PR is opened.
 
 ## Partition: feat/skill-split-equivalence
 
@@ -56,7 +56,7 @@ Commit order inside the partition, each commit green on its own:
 - [ ] Commit (f): approved removals R1, R2, R3, R5 only (D2, D3); R4 stays in reference (D4)
 - [ ] Docs update: README, CLAUDE.md, `src/cicadas/README.md`, user manual, method doc, release-notes entry with the reinstall note
 - [ ] Independent meaning review — a reviewer who did not do the move reads every `change`, `merge` and `remove` entry and writes `review-meaning.md`; any `weaker` blocks; record with `cicadas.py record review --kind requirements --by separate --findings review-meaning.md`
-- [ ] Behaviour pilot gate — owner decides whether to run it (about $20 at a $1 cap, estimate). If run: 5 scenarios, 2 repeats, control and no-skill runs, criteria P1 to P4 from tech-design.md. Do not run without the owner's go-ahead. Record the result before opening the PR
+- [ ] Behaviour pilot gate — approved as a gate, capped at $30 TOTAL including controls. Run by a different worker, not this one. See tech-design.md layer 5.
 - [ ] Run the per-path token report and paste its output into tech-design.md where estimates differ by more than 15%
 - [ ] Full suite green on the final tree: `python3 -m unittest discover -s tests/`; lint: `source .venv/bin/activate && ruff check src/ tests/`
 - [ ] Manual verification — install into a scratch project for two harnesses (Claude Code symlink and Cursor bundle); confirm the routing table points to files that exist

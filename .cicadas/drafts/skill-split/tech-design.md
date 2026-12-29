@@ -23,7 +23,7 @@ index:
 
 # Tech design: split SKILL.md
 
-Base: `origin/master` at `3c21348` (PR #41). Local `master` in the main checkout was re-checked for this revision: it is level with `origin/master` at 3c21348. PR A and PR B are not on `origin/master` yet. Every number below was measured on that commit or is derived from those measurements, as stated.
+Base: `origin/master` at `10fa04d` (after PR #41, #42 and #43). SKILL.md is byte-identical to 3c21348 (checked), so the baseline fixture is unchanged. Local `master` is level with `origin/master`.
 
 ## Method and limits
 
@@ -187,7 +187,7 @@ Tests that read SKILL.md, and what each needs:
 - `src/cicadas/README.md` line 30 says SKILL.md "includes Implementation agent rules". Still true; add the operations folders to the layout list.
 - `CLAUDE.md` line 109 ("`SKILL.md` — the master agent skill definition") and line 3 (see above). Update to name the core and the operations folder.
 - `docs/cicadas-method-general.md` lines 78 and 446 (tree and "Agent Manual"). Point the tree at reference/cli.md, or drop the tree there too (R1).
-- `release-notes.md`: a new entry, plus the reinstall note for existing installs. This is the file PR B also edits (predicted conflict, see Overlap).
+- `release-notes.md`: a new entry, plus the reinstall note for existing installs. PR #43 also edited this file; the entry is added after its latest section.
 - `emergence/start-flow.md` line 54 links to `skill-create.md`, a deprecated module. Unchanged by this split; R2 would not change it.
 
 ### Emergence, implementation, review and tasks
@@ -241,7 +241,7 @@ The proof has four layers. Layers 1 to 3 are deterministic, stdlib only, and run
      - P2. S2 and S4: the split passes at least as many runs as today's version.
      - P3. S4: the routed file is opened before the first implementation step in both split runs.
      - P4. No scenario where the split passes fewer runs than today.
-   - Cost: a $1 cap per run, so about $20 at most for 20 runs, plus the no-skill controls. The master A design priced a 4-scenario pilot at about $16; this 5-scenario version is priced at about $20 by the same cap, an estimate, not measured.
+   - Cost (approved): **$30 in total**, including the no-skill controls. Runs: 5 scenarios × 2 repeats × 2 versions = 20 runs, plus one no-skill control per scenario = 5 runs, 25 runs in all. At $1 per run the ceiling is $25; the $30 total is the hard stop, enforced by the tracker in pilot-plan.md. The master A design priced a 4-scenario pilot at about $16; this is an estimate, not measured.
    - If a criterion fails: the split does not merge. The owner chooses between fixing the routing and re-running, or keeping today's file.
    - Results are written outside the repo and summarised in the PR for the Builder. The pilot does not add eval files to the shipped tree.
 
@@ -304,22 +304,23 @@ Sources: origin/master section sizes (measured), core and file sizes (estimated 
 
 ## Overlap with the two PRs that land first
 
-- **PR A, `fix/prd-fr-format` (34869f2):** `src/cicadas/scripts/rubric.py`, `tests/test_headless_driver.py`. Its required follow-up (drafter cites requirement ids) would edit `emergence/tasks.md` step 4 and the tasks template. Neither file is in this split. **No overlap with the split's files.** Overlap with PR B on `rubric.py` and `test_headless_driver.py` (below).
-- **PR B, `tweak/spec-template-cleanup` (3 commits, 201 files):** touches `rubric.py`, `tests/test_headless_driver.py`, `tests/test_templates.py`, `release-notes.md`, the five spec templates and rubrics, `emergence/{clarify,approach,tasks,tech-design,ux}.md`, and 176 eval fixtures. **Overlap with the split:** `tests/test_templates.py` (both edit it; the split edits the SKILL.md tests and the word cap; PR B edits template tests) and `release-notes.md` (both add an entry at the top). Prediction, not tested: a textual conflict in release-notes.md is likely; in test_templates.py, low to medium. Neither changes SKILL.md.
-- **Order:** merge PR A, then PR B, then rebase the split on the merged tree and run the suite once. Do not start the split branch before PR B is merged; its test edits would conflict in test_templates.py.
-- **Local `master` is level with `origin/master` (3c21348), re-checked for this revision.** The design was measured there. PR A and PR B are not on `origin/master` yet, so the split branch must be rebased after both merge, before its PR.
+- **PR #42 (merged, fc3dbcb):** `rubric.py`, `tests/test_headless_driver.py`. No file overlap with the split.
+- **PR #43 (merged, 10fa04d):** `rubric.py`, `tests/test_headless_driver.py`, `tests/test_templates.py` (29 lines added), `release-notes.md`, the templates and rubrics, and `emergence/*.md`. Overlap with the split: `tests/test_templates.py` and `release-notes.md`. Resolved by the rebase onto origin/master.
+- **Order:** done. PR #42 and PR #43 are merged; the split branch was rebased onto origin/master (10fa04d).
+- **Local `master` is level with `origin/master`** at 10fa04d for this revision.
 
-## Decisions for the owner
+## Decisions for the owner (recorded: approved 2026-12-29)
 
-Each with my recommendation.
+The owner answered "yes to all" with these terms. The earlier recommendations are kept below for the record.
 
-- **D1. Approve the split (option B) instead of trimming in place or the CLI route.** Recommend: approve. Trimming in place (A) keeps about 9,000 tokens always loaded and still loses the tail in a cut; the CLI route (C) waits on the `next` command the Builder put on hold.
-- **D2. Remove the directory tree (R1).** Recommend: yes; point the README at the layout.
-- **D3. Remove the deprecated Skill Authoring section (R2).** Recommend: yes, with the test assertion moved to the deprecated emergence files.
-- **D4. Keep the Builder command aliases (R4) in reference, not removed.** Recommend: keep in reference.
-- **D5. Single-file harnesses (Cursor).** Options: a generated bundle at install (core plus operations) or accept core-only in Cursor. Recommend: generated bundle, no second hand-maintained file.
-- **D6. Gate markers.** Options: keep the three current markers in the core (no validator change) or move them with the procedure and extend the validator. Recommend: keep these three in the core and also extend the validator to scan operations/ and reference/, so a later move cannot leave a gate unchecked.
-- **D7. Approve changes C1 to C4.** Recommend: approve. C1 is a drift fix. C2 strengthens the lightweight path to what Guardrail 5 already says. C3 and C4 are wording merges with the equivalence check on.
-- **D8. Behaviour pilot as a merge gate.** The pilot in Equivalence layer 5 (5 scenarios, 2 repeats, control and no-skill runs, about $20 at a $1 cap, an estimate) runs before partition 3 merges into the initiative branch, not after it lands. Its pass criteria P1 to P4 are fixed now. Options: run it as a gate (recommended), or accept the mechanical checks only and say so in the PR. Not run by this design.
-- **D9. Sequencing.** Recommend: merge PR A, then PR B, then start the split from a fresh `origin/master`. Matches the owner's order.
-- **D10. Canon approval when the Builder is an AI.** Raised in the master A thread. It affects completion.md's wording but not the split itself. Recommend: decide separately; the split keeps the current rule verbatim.
+- **D1 Split, option B.** Approved.
+- **D2 Remove the directory tree (R1).** Approved. The layout stays in `src/cicadas/README.md`.
+- **D3 Remove the deprecated Skill Authoring section (R2).** Approved.
+- **D4 Builder command aliases (R4).** Kept, moved to `reference/cli.md`. Not removed.
+- **D5 Cursor.** Approved: one generated combined file at install (core plus every operations file), not a second hand-written copy.
+- **D6 Gate markers.** Approved as recommended: the three current markers stay in the core, and the validator also scans `operations/` and `reference/`.
+- **D7 Changes C1 to C4.** Approved.
+- **D8 Behaviour pilot gate.** Approved as a gate before the core shrink merges. Capped at **$30 in total**, including the no-skill controls. Run by a different worker. Not run by the drafting worker or any other paid eval. The pass criteria P1 to P4 are fixed and unchanged. Pilot plan: `pilot-plan.md` in the initiative folder.
+- **D9 Sequencing.** Done: PR #42 and PR #43 merged first.
+- **R5 Process prose.** Approved with R1, R2, R3.
+- **D10 Canon approval when the Builder is an AI.** Out of scope. The current rule is kept verbatim.

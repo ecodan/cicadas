@@ -5,8 +5,8 @@ when_to_load:
   - "When deciding what the agent must read for a given activity, or whether a rule has moved."
   - "When reviewing the split's equivalence proof or the proposed removals."
 depends_on:
-  - "PR A: PRD requirement-id fix (fix/prd-fr-format, 34869f2). Not merged."
-  - "PR B: tweak/spec-template-cleanup (3 commits). Not merged."
+  - "PR #42 (PRD requirement-id fix) is merged to origin/master (fc3dbcb). Done."
+  - "PR #43 (spec-template cleanup) is merged to origin/master (10fa04d). Done."
 modules:
   - "src/cicadas/SKILL.md and new src/cicadas/operations/ and src/cicadas/reference/"
   - "src/cicadas/scripts/validate_skill.py, install_skill.py, tools/tuner/collect.py"
@@ -37,7 +37,7 @@ index:
 
 - No `cicadas next` or step-lookup command. The Builder put it on hold.
 - No fresh-context work (the Long Sessions thread). It is parked.
-- No change to Emergence content, templates, rubrics or headless drafting. Those belong to PR A and PR B.
+- No change to Emergence content, templates, rubrics or headless drafting. Those were PR #42 and PR #43, both merged.
 - No paid eval run in this initiative. Its cost is described as an option.
 
 ## Requirements

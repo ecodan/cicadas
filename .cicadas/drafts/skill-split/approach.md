@@ -53,7 +53,7 @@ Partitions run in order. Each one is a `feat/` branch under `initiative/skill-sp
 
 ## Sequencing
 
-1. Owner: merge PR A (`fix/prd-fr-format`), then PR B (`tweak/spec-template-cleanup`) to origin/master. Neither is on origin/master yet (checked for this revision).
+1. Done: PR #42 and PR #43 are merged to origin/master (fc3dbcb, 10fa04d).
 2. Rebase `initiative/skill-split` on origin/master. Run the full suite on the tree. This is the baseline for partition 1.
 3. Partition 1, then partition 2, then partition 3. Each merges into the initiative branch only when green. Partitions are sequential because each one's fixture or copy is the input of the next.
 4. Pilot gate (owner's decision), then the independent meaning review, both before partition 3 merges.
@@ -63,7 +63,7 @@ Partitions run in order. Each one is a `feat/` branch under `initiative/skill-sp
 
 - **An agent does not open the operations file it needs.** The core carries every hard stop and the routing table. The pilot gate (S1 to S5, criteria P1 to P4) must pass before partition 3 merges, so this risk is measured before the change ships rather than after.
 - **A rule is reworded in the move.** Partition 2 is a verbatim copy. Partition 3 edits are ledger entries, each reviewed by a reviewer who did not do the move.
-- **Overlap with PR B in `tests/test_templates.py` and `release-notes.md`.** Predicted textual conflicts, resolved by the rebase in step 2.
+- **Overlap with PR B (now merged) in `tests/test_templates.py` and `release-notes.md`.** Resolved by rebasing onto origin/master (10fa04d).
 - **The Cursor bundle is missing from the installer.** Partition 3's install test checks it.
 
 ## Alternatives Considered
