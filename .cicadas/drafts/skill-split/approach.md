@@ -1,16 +1,16 @@
 ---
-summary: "Three partitions, in order: first the equivalence check, run against today's SKILL.md so it passes before anything moves; second the move (verbatim copy first, then the core shrink, then the listed merges and changes); third the dependents (validator, tuner, installer bundle for Cursor, packaging, tests, docs) and the full verification. Start only after PR A (requirement ids) and PR B (spec-template cleanup) are merged to origin/master and the branch is rebased."
+summary: "Three partitions, each merged into initiative/skill-split only when the full suite is green: (1) the equivalence checker, run against today's SKILL.md; (2) an additive copy of the procedure into operations/ and reference/, core unchanged; (3) the core shrink together with every dependent it breaks, plus the behaviour pilot as a merge gate. No partition leaves a red test on its branch. Start only after PR A (requirement ids) and PR B (spec-template cleanup) are merged to origin/master and the branch is rebased."
 phase: "approach"
 when_to_load:
   - "When starting a feature branch for this initiative, or reviewing its partition scope and sequence."
-  - "When deciding what can run in parallel (nothing in partitions 1 and 2 overlaps in files; partition 3 waits for 2)."
+  - "When deciding whether a partition can merge (it must leave the suite green)."
 depends_on:
   - "prd.md"
   - "tech-design.md"
 modules:
   - "tests/test_skill_split.py and tests/fixtures/ (partition 1)"
-  - "src/cicadas/SKILL.md, src/cicadas/operations/, src/cicadas/reference/ (partition 2)"
-  - "src/cicadas/scripts/validate_skill.py, install_skill.py, tools/tuner/collect.py, install.sh, docs, remaining tests (partition 3)"
+  - "src/cicadas/operations/ and src/cicadas/reference/ (partition 2)"
+  - "src/cicadas/SKILL.md, validator, installer, tuner, packaging, tests, docs (partition 3)"
 index:
   strategy: "## Strategy"
   partitions: "## Partitions (Feature Branches)"
@@ -23,41 +23,47 @@ index:
 
 ## Strategy
 
-Measure before moving. The equivalence check is written first and run against today's `SKILL.md`, so a green run means the check is sound before any text changes. Then the text moves verbatim, so every later edit shows as a small diff against a copy that is already reviewed. Dependents change last, in the same PR as the shrink, because the suite cannot pass with half of them updated.
+Measure before moving. The equivalence checker is written first and must pass against today's `SKILL.md`, so a green run shows the checker is sound before any text changes. The procedure is then copied, not moved, so nothing is lost while the old file still stands. The core shrink is the only step that changes what agents see, and it lands in one merge together with every test, validator, installer and doc that depends on the old layout.
 
-Each partition is a `feat/` branch under `initiative/skill-split`, with its own module scope declared at `branch`. Partitions 1 and 2 touch different files and could run in parallel; partition 3 needs 2.
+The rule for every partition: when its branch is merged into `initiative/skill-split`, the full suite passes. No partition adds a test that is red on purpose.
 
 ## Partitions (Feature Branches)
 
+Partitions run in order. Each one is a `feat/` branch under `initiative/skill-split`, with its module scope declared at `branch`.
+
 ### Partition 1: `feat/skill-split-equivalence`
-- **Modules**: `tests/test_skill_split.py`, `tests/fixtures/skill-split-rules.json`, a small pointer and gate check reusing `validate_skill.py` helpers.
-- **Outcome**: a rule manifest generated from origin/master `SKILL.md`, checked by a test that passes today, plus the pointer, gate and size tests. The size test is set to the current file's limits, so it fails on purpose until partition 2 shrinks the core (this is the one red test that is expected; the task list says so).
-- **Why first**: the manifest is the proof for everything after it. Built before the move, it cannot be bent to fit the result.
+- **Modules**: `tests/test_skill_split.py`, `tests/fixtures/skill-split-origin-SKILL.md` (byte copy of origin/master SKILL.md), `tests/fixtures/skill-split-ledger.json`.
+- **Outcome**: the line ledger covers every non-blank baseline line, with each `keep` pointing at SKILL.md itself because nothing has moved yet. The pointer and gate checks run and pass on today's tree. Coverage test: an extra, missing or mismatched ledger line fails.
+- **Green**: yes. Nothing shipped changes. No size test in this partition (the size limit is introduced in partition 3, when the core is actually small).
+- **Acceptance**: `python3 -m unittest discover -s tests/` green; the checker fails on a deliberately broken copy of the fixture (a self-test that proves the coverage rule bites).
 
-### Partition 2: `feat/skill-split-move`
-- **Modules**: `src/cicadas/SKILL.md`, `src/cicadas/operations/*.md` (new), `src/cicadas/reference/cli.md` (new).
-- **Outcome**: the six operations files and reference/cli.md, then a core of about 9,300 characters, with the merges C3 and C4 and the listed changes C1 and C2 (only once approved; D7).
-- **Order inside the partition**, as separate commits: (a) verbatim copies of each section into its file, core unchanged, suite green; (b) shrink the core to pointers and the core outline; (c) the merges and changes; (d) remove R1, R2, R3 only if approved (D2, D3).
-- **Acceptance**: the manifest test is green; the size test is green; `git diff -M` on commit (a) shows only additions.
+### Partition 2: `feat/skill-split-copy`
+- **Modules**: `src/cicadas/operations/*.md` (new), `src/cicadas/reference/cli.md` (new), the ledger `dest` fields for copied lines.
+- **Outcome**: each section of origin/master SKILL.md is copied verbatim into its destination file (the six operations files and `reference/cli.md`), with front matter and a `read_when` line added to each new file. `SKILL.md` is unchanged, so every existing test and the validator still see exactly what they saw before.
+- **Green**: yes. The copies carry gate markers, but the validator reads only `SKILL.md` and `emergence/`, so it neither sees nor needs them yet. The wheel test still finds every entry it requires (adding files does not break it).
+- **Acceptance**: `git diff -M --stat` on the branch shows additions only; the ledger's `keep` check passes against the copies (at least once; duplicates are allowed in this partition).
 
-### Partition 3: `feat/skill-split-dependents`
-- **Modules**: `scripts/validate_skill.py`, `tools/tuner/collect.py`, `scripts/install_skill.py` and `install.sh` (Cursor bundle, D5), `headless/HEADLESS.md` line 66, `implementation.md` line 29, `src/cicadas/README.md`, `CLAUDE.md`, `README.md`, `docs/cicadas-user-manual.md`, `docs/cicadas-method-general.md`, `release-notes.md`, and the tests listed in the tech design.
-- **Outcome**: every dependent reads the new locations; the full suite passes; a deterministic token report (a script under `tools/` or `tests/`, not shipped) prints the per-path estimates in the tech design.
-- **Acceptance**: `python3 -m unittest discover -s tests/` passes; the wheel contains `operations/` and `reference/`; `cicadas validate-skill` on the shipped skill reports no errors; the install test shows operations copied for each target and the Cursor bundle containing every rule anchor.
+### Partition 3: `feat/skill-split-core`
+- **Modules**: `src/cicadas/SKILL.md`, `scripts/validate_skill.py`, `tools/tuner/collect.py`, `scripts/install_skill.py`, `install.sh`, `headless/HEADLESS.md`, `implementation.md`, README, CLAUDE.md, the user manual and method doc, `release-notes.md`, and the tests listed in the tech design.
+- **Outcome**: the core is shrunk to the outline (at most 12,000 characters), the merges and changes C1 to C4 are applied only as the owner approves them, and every dependent reads the new layout. The ledger switches to `strict` (each `keep` line in exactly one shipped file). The size test is added with the shrink.
+- **Commits inside the partition**, each green on its own: (a) the dependents first, against the still-full core, so tests pass before the shrink; (b) the core shrink with the size test; (c) approved changes and merges; (d) approved removals R1, R2, R3, R5 (R4 stays in reference).
+- **Behaviour pilot gate**: before this partition merges into the initiative branch, the pilot in tech-design layer 5 runs and must meet pass criteria P1 to P4. Owner decides whether to run it. Not run by this design.
+- **Independent meaning review**: a reviewer who did not do the move reads every `change`, `merge` and `remove` entry and writes `review-meaning.md`. Any `weaker` blocks.
+- **Acceptance**: full suite green; wheel contains `operations/` and `reference/`; `validate-skill` reports no errors on the shipped skill; the Cursor bundle contains every rule anchor (if D5 is approved); pilot gate met; meaning review has no `weaker`.
 
 ## Sequencing
 
-1. Owner: merge PR A (`fix/prd-fr-format`), then PR B (`tweak/spec-template-cleanup`) to origin/master.
-2. Rebase `initiative/skill-split` on origin/master. Run the full suite on the tree.
-3. Partition 1 (`feat/skill-split-equivalence`) and partition 2 (`feat/skill-split-move`) can start together.
-4. Partition 3 after partition 2 is merged into the initiative branch.
-5. Final check, canon (the skill has no canon of its own; canon is not written for this initiative beyond the usual summary), archive, report, then PR to master. The PR is opened only after the Builder approves the differences from the request.
+1. Owner: merge PR A (`fix/prd-fr-format`), then PR B (`tweak/spec-template-cleanup`) to origin/master. Neither is on origin/master yet (checked for this revision).
+2. Rebase `initiative/skill-split` on origin/master. Run the full suite on the tree. This is the baseline for partition 1.
+3. Partition 1, then partition 2, then partition 3. Each merges into the initiative branch only when green. Partitions are sequential because each one's fixture or copy is the input of the next.
+4. Pilot gate (owner's decision), then the independent meaning review, both before partition 3 merges.
+5. Final check, archive, report, then the PR to master.
 
 ## Risks & Mitigations
 
-- **An agent does not open the operations file it needs.** The core carries every hard stop and the routing table; the tech design lists the residual risk and the optional eval (no run).
-- **A rule is reworded in the move.** Verbatim copy first, edits second; the manifest anchors fail on any change not made in the manifest.
-- **Overlap with PR B in `tests/test_templates.py` and `release-notes.md`.** Predicted textual conflicts; resolved by the rebase in step 2, not by this initiative's code.
+- **An agent does not open the operations file it needs.** The core carries every hard stop and the routing table. The pilot gate (S1 to S5, criteria P1 to P4) must pass before partition 3 merges, so this risk is measured before the change ships rather than after.
+- **A rule is reworded in the move.** Partition 2 is a verbatim copy. Partition 3 edits are ledger entries, each reviewed by a reviewer who did not do the move.
+- **Overlap with PR B in `tests/test_templates.py` and `release-notes.md`.** Predicted textual conflicts, resolved by the rebase in step 2.
 - **The Cursor bundle is missing from the installer.** Partition 3's install test checks it.
 
 ## Alternatives Considered

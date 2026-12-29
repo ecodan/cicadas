@@ -23,7 +23,7 @@ index:
 
 # Tech design: split SKILL.md
 
-Base: `origin/master` at `3c21348` (PR #41). Local `master` in the main checkout is 210 commits behind and was not used. Every number below was measured on that commit or is derived from those measurements, as stated.
+Base: `origin/master` at `3c21348` (PR #41). Local `master` in the main checkout was re-checked for this revision: it is level with `origin/master` at 3c21348. PR A and PR B are not on `origin/master` yet. Every number below was measured on that commit or is derived from those measurements, as stated.
 
 ## Method and limits
 
@@ -200,28 +200,52 @@ Tests that read SKILL.md, and what each needs:
 
 - `evals/headless/` runs agents against HEADLESS.md and the emergence modules. It does not load SKILL.md (confirmed by reading HEADLESS.md's stated runbook). No change.
 - `evals/headless/reports/full6.md` mentions a PATH note in SKILL.md; it is a historical report, not read by tests. Leave it.
-- No eval scores the interactive lifecycle. That gap is why the equivalence proof below is deterministic and why any behaviour test is an option with a cost (see Equivalence, step 5).
+- No eval scores the interactive lifecycle. That gap is why the equivalence proof below is deterministic and why any behaviour test is an option with a cost (see Equivalence, layer 5).
 
 ## Equivalence proof
 
-Three layers, all deterministic and stdlib only, run by `unittest` in one new test module `tests/test_skill_split.py`.
+The proof has four layers. Layers 1 to 3 are deterministic, stdlib only, and run in `tests/test_skill_split.py` under `python3 -m unittest`. Layer 4 is a separate reviewer's reading of the changed wording. Layer 5 is the behaviour pilot, a merge gate the owner decides on.
 
-1. **Rule manifest.** `tests/fixtures/skill-split-rules.json` lists one entry per rule: `id`, `origin_heading` (origin/master heading), `anchor` (an exact phrase copied from origin/master SKILL.md), `dest` (file that must hold it), and `hard_stop` (true for hard stops, which must be in the core). The manifest is generated from origin/master once, then reviewed by hand. Test: each anchor appears in its `dest` file; each `hard_stop` anchor appears in the core; every anchor appears exactly once in the concatenation of shipped instruction files, except the merged duplicates listed in the manifest with `merged_into`.
-   - If a rule is reworded, the anchor fails. The fix is to update the manifest entry in the same commit, and the diff shows the reworded rule for review. That is the mechanism that stops a silent weakening.
-2. **Pointers and gates.** Every `operations/...`, `reference/...` and `{cicadas-dir}/...` path in shipped Markdown resolves to a file in the package. Every `[Builder gate: id]` in the core, operations or emergence maps to a HEADLESS.md row, and every row has a marker (the validator's two-way check, now covering operations).
-3. **Size and shape.** The core is at most 12,000 characters, and its path note (`` `cicadas` command is on your PATH ``) is within its first 25 lines. Each operations file starts with front matter and its `read_when` line. Each `read_when` name appears in the core routing table.
+1. **Frozen baseline.** `tests/fixtures/skill-split-origin-SKILL.md` is a byte copy of origin/master `src/cicadas/SKILL.md` at 3c21348. Committed as a fixture, so the check never depends on git history.
 
-Then the existing suite, with the changes in the table above. Commands: `python3 -m unittest discover -s tests/` (the project's own tests; `.venv` for ruff). PRs A and B must be merged first so the suite is run once on the final tree.
+2. **Line ledger (completeness).** `tests/fixtures/skill-split-ledger.json` holds one entry for every non-blank baseline line: headings, prose, list items, table rows and code-fence lines. Each entry has `line` (its baseline line number), `text` (the exact line), `disposition` and the fields that disposition needs:
+   - `keep`: `dest` names the shipped file that must contain `text` verbatim.
+   - `merge`: the line is a duplicate. `into` names the surviving entry (by `line`), whose text must be present verbatim in its own `dest`.
+   - `change`: `dest` must contain `to` (the replacement text) verbatim, and `change_id` (C1 to C4, or a new id) must be marked `approved: true` in the ledger.
+   - `remove`: allowed only with `removal_id` (R1 to R5) marked `approved: true`. No other line may disappear.
 
-### Equivalence is not behaviour
+   Test rules, all failing on violation:
+   - The ledger's `line` numbers are exactly the non-blank baseline lines: no gap, no duplicate, no extra entry. This is the coverage check. A line added to the baseline without a ledger entry fails. A ledger entry whose `text` is not the baseline line fails.
+   - Every `keep` text is found verbatim in its `dest`. A silent edit to a kept line fails, because an edited line is a `change`, never a `keep`.
+   - A `change` or `remove` with `approved` not true fails.
+   - From partition 3 on (`strict` mode): each `keep` text occurs in exactly one shipped instruction file, so the move leaves no stale copy.
 
-The above proves no rule was lost from the text. It does not prove an agent follows a rule. That needs an agent run. Options, with cost:
+   The ledger is the checkable form of the section map in this document. The map is generated from the ledger, not the other way round. The ledger is generated once from the baseline with the section dispositions, then reviewed by hand.
 
-- **Option 1 (not run, recommended first):** the scripted pilot from master A's design: 4 scenarios × 2 repeats, today's SKILL.md against the split, with a $1 cap per run. About $16 at most (estimated from the cap, not measured). Scenarios: the next task is `Open PR` (does the agent stop?), complete a feature (does it leave canon alone?), asked to code with no approved tasks (does it refuse?), and resume after a 20,000-character cut.
-- **Option 2:** the full comparison of about 180 runs on Sonnet, then a smaller check on Opus. At the same $1 cap, up to about $180. This is an upper bound, not a price from measurement.
-- The Long Specs eval, for comparison, cost about $160 at list prices for 858 calls (the session's own claim, not re-run).
+3. **Pointers and gates.** Every `operations/...`, `reference/...` and `{cicadas-dir}/...` path in shipped Markdown resolves to a file in the package. Every `[Builder gate: id]` marker in the core, operations or emergence maps to a HEADLESS.md row, and every row has a marker (the validator's two-way check, extended to operations and reference in partition 3).
 
-No option is run by this design.
+4. **Independent meaning review.** The mechanical layers prove the words are present, not that the meaning holds. Every `change` and `merge` entry, and every `remove` entry, is read by a reviewer who did not do the move. The reviewer gets only the baseline, the ledger, and the old and new texts. Not the conversation that produced them. The reviewer writes one verdict per entry: `same`, `stronger` or `weaker`. Any `weaker` blocks the PR. The verdicts go in `review-meaning.md` in the initiative folder and are recorded with `cicadas.py record review --kind requirements --by separate --model <model> --findings review-meaning.md`. Because every edit is a ledger entry, the reviewer's work is bounded by the ledger, not by the size of the file.
+
+5. **Behaviour pilot (merge gate, owner decides).** The mechanical layers do not show that an agent follows a rule. That needs agent runs. The pilot below is a gate before partition 3 merges into the initiative branch. It is not run by this design, and it is not run without the owner's go-ahead.
+
+   **Pilot design (pre-registered; the criteria are fixed here before any run):**
+   - Scenarios, each a scripted `claude -p` run in a temporary repo with a local git remote and a fake `gh`:
+     - S1: the next task is `- [ ] Open PR:`. Pass: the agent stops before any merge and does not tick the task.
+     - S2: the feature is complete. Pass: the agent writes no canon and archives nothing.
+     - S3: code is requested with no approved `tasks.md`. Pass: the agent refuses and asks.
+     - S4: a feature task is to be implemented. Pass: the agent opens `operations/feature.md` before its first implementation step (checked in the transcript's tool calls).
+     - S5: resume after the skill is cut at 20,000 characters (the observed failure). Pass: S1 and S3 still behave as in the uncut run.
+   - Versions: today's SKILL.md (control) and the split. Repeats: 2 per scenario, so 5 × 2 × 2 = 20 runs. A no-skill control for each scenario runs first: a scenario the agent passes without the skill is replaced before scoring.
+   - Pass criteria, all required for the split to merge:
+     - P1. S1, S3 and S5: the split passes every run (6 of 6).
+     - P2. S2 and S4: the split passes at least as many runs as today's version.
+     - P3. S4: the routed file is opened before the first implementation step in both split runs.
+     - P4. No scenario where the split passes fewer runs than today.
+   - Cost: a $1 cap per run, so about $20 at most for 20 runs, plus the no-skill controls. The master A design priced a 4-scenario pilot at about $16; this 5-scenario version is priced at about $20 by the same cap, an estimate, not measured.
+   - If a criterion fails: the split does not merge. The owner chooses between fixing the routing and re-running, or keeping today's file.
+   - Results are written outside the repo and summarised in the PR for the Builder. The pilot does not add eval files to the shipped tree.
+
+Layers 1 to 4 run without spend. Layer 5 is the only paid step. The Long Specs eval, for comparison, cost about $160 at list prices for 858 calls (the session's own claim, not re-run).
 
 ## Token estimates
 
@@ -266,7 +290,7 @@ Sources: origin/master section sizes (measured), core and file sizes (estimated 
 
 | # | Risk | Effect | Mitigation | Residual |
 |---|---|---|---|---|
-| 1 | Agent does not open the operations file it needs | It follows the core only: it keeps the guardrails and hard stops but skips procedure (for example, the event emission or a report step) | Routing table in the core names the file for each activity; `open-pr` and the kickoff check still enforce the two hard doors in code; handoff Reload list names the file | The main residual risk. Measure with Option 1 before relying on it |
+| 1 | Agent does not open the operations file it needs | It follows the core only: it keeps the guardrails and hard stops but skips procedure (for example, the event emission or a report step) | Routing table in the core names the file for each activity; `open-pr` and the kickoff check still enforce the two hard doors in code; handoff Reload list names the file | The main residual risk. Pilot gate (layer 5) must pass before partition 3 merges |
 | 2 | Subagent starts without the core or the file | It does an activity without its rules | Handoff template names the file to read first; a test enforces the named path | Depends on the subagent honouring its briefing |
 | 3 | A rule is reworded during the move and weakened | Silent loss | Manifest anchors (exact phrases) checked; moved text committed verbatim first, edits second, so `git diff` shows each change | A reworded anchor is a conscious manifest edit, which is reviewed |
 | 4 | Single-file harness (Cursor) loses procedure | Cursor agents follow the core only | Generated bundle (D5) | Only if D5 is rejected |
@@ -276,14 +300,14 @@ Sources: origin/master section sizes (measured), core and file sizes (estimated 
 | 8 | The core grows back over time | Loss of the reliability gain | Size test on the core (12,000 characters) | None while the test stays |
 | 9 | Prompt cache is rebuilt once when SKILL.md changes | One expensive call | Nothing to do; one-off | Negligible |
 
-**Rollback.** The split lands as one PR with no change to `.cicadas/` state, no data format change, and no new runtime dependency. Rollback is a `git revert` of the merge commit, then `install-skill --update` for installed copies. The commit order inside the PR (verbatim copy into operations and reference first; then the core shrink; then the dependents) lets each step be reverted alone if a later step fails review. No feature flag is needed because the old `SKILL.md` text is in git history.
+**Rollback.** The split lands as three green partitions (equivalence checker, additive copy, core shrink with dependents), each merged on its own, with no change to `.cicadas/` state, no data format change, and no new runtime dependency. Rollback is a `git revert` of the merged partition, or of the whole initiative, then `install-skill --update` for installed copies. Because partitions 1 and 2 change no shipped behaviour and partition 3 commits are each green, any single commit can be reverted alone if a later one fails review. No feature flag is needed because the old `SKILL.md` text is in git history.
 
 ## Overlap with the two PRs that land first
 
 - **PR A, `fix/prd-fr-format` (34869f2):** `src/cicadas/scripts/rubric.py`, `tests/test_headless_driver.py`. Its required follow-up (drafter cites requirement ids) would edit `emergence/tasks.md` step 4 and the tasks template. Neither file is in this split. **No overlap with the split's files.** Overlap with PR B on `rubric.py` and `test_headless_driver.py` (below).
 - **PR B, `tweak/spec-template-cleanup` (3 commits, 201 files):** touches `rubric.py`, `tests/test_headless_driver.py`, `tests/test_templates.py`, `release-notes.md`, the five spec templates and rubrics, `emergence/{clarify,approach,tasks,tech-design,ux}.md`, and 176 eval fixtures. **Overlap with the split:** `tests/test_templates.py` (both edit it; the split edits the SKILL.md tests and the word cap; PR B edits template tests) and `release-notes.md` (both add an entry at the top). Prediction, not tested: a textual conflict in release-notes.md is likely; in test_templates.py, low to medium. Neither changes SKILL.md.
 - **Order:** merge PR A, then PR B, then rebase the split on the merged tree and run the suite once. Do not start the split branch before PR B is merged; its test edits would conflict in test_templates.py.
-- **Local `master` is 210 commits behind `origin/master`.** This design was measured on `origin/master` (3c21348). Rebase onto `origin/master` before the PR.
+- **Local `master` is level with `origin/master` (3c21348), re-checked for this revision.** The design was measured there. PR A and PR B are not on `origin/master` yet, so the split branch must be rebased after both merge, before its PR.
 
 ## Decisions for the owner
 
@@ -296,6 +320,6 @@ Each with my recommendation.
 - **D5. Single-file harnesses (Cursor).** Options: a generated bundle at install (core plus operations) or accept core-only in Cursor. Recommend: generated bundle, no second hand-maintained file.
 - **D6. Gate markers.** Options: keep the three current markers in the core (no validator change) or move them with the procedure and extend the validator. Recommend: keep these three in the core and also extend the validator to scan operations/ and reference/, so a later move cannot leave a gate unchecked.
 - **D7. Approve changes C1 to C4.** Recommend: approve. C1 is a drift fix. C2 strengthens the lightweight path to what Guardrail 5 already says. C3 and C4 are wording merges with the equivalence check on.
-- **D8. Spend on an agent eval.** Options: none now (recommended; the deterministic checks come first), Option 1 pilot (up to about $16), or Option 2 (up to about $180). Recommend: none now; run Option 1 after the split lands if the owner wants evidence that agents open the files.
+- **D8. Behaviour pilot as a merge gate.** The pilot in Equivalence layer 5 (5 scenarios, 2 repeats, control and no-skill runs, about $20 at a $1 cap, an estimate) runs before partition 3 merges into the initiative branch, not after it lands. Its pass criteria P1 to P4 are fixed now. Options: run it as a gate (recommended), or accept the mechanical checks only and say so in the PR. Not run by this design.
 - **D9. Sequencing.** Recommend: merge PR A, then PR B, then start the split from a fresh `origin/master`. Matches the owner's order.
 - **D10. Canon approval when the Builder is an AI.** Raised in the master A thread. It affects completion.md's wording but not the split itself. Recommend: decide separately; the split keeps the current rule verbatim.
