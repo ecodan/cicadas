@@ -1,0 +1,31 @@
+baseline SKILL.md (origin/master): 53552 chars, ~13388 tokens
+core SKILL.md: 8460 chars (cap 12000), ~2115 tokens, within cap: True
+all procedure files together: ~12055 tokens
+
+activity                    tokens  files
+every turn (core)             2115  SKILL.md
+start an initiative           3410  SKILL.md, operations/start.md
+feature branch and PR         3562  SKILL.md, operations/feature.md
+completing an initiative      4227  SKILL.md, operations/completion.md
+bug fix or tweak              2862  SKILL.md, operations/tweak-fix.md
+handoff and resume            3968  SKILL.md, operations/handoff.md
+status and signals            2918  SKILL.md, operations/events.md
+CLI reference                 3796  SKILL.md, reference/cli.md
+
+Comparison with tech-design "Token estimates" (chars / 4 in both; measured on commit ec97d4d, core 8,562 bytes)
+
+| Path | Estimate | Measured | Difference |
+|---|---:|---:|---:|
+| Today's SKILL.md (whole file) | 13,600 | 13,388 | -212 |
+| Every turn (core) | 2,300 | 2,115 | -185 |
+| Emergence (start an initiative) | 3,540 | 3,410 | -130 |
+| Feature implementation and PR | 4,030 | 3,562 | -468 |
+| Complete an initiative | 4,360 | 4,227 | -133 |
+| Tweak or fix | 3,365 | 2,862 | -503 |
+| Handoff or resume | 4,100 | 3,968 | -132 |
+| Signals and events | 2,915 | 2,918 | +3 |
+| Reference lookup (CLI) | 5,480 | 3,796 | -1,684 |
+
+Why the CLI path is lower: the estimate counted the removed directory tree (R1) inside reference/cli.md, which measured 12,711 characters before R1 was dropped. The measured file is without it.
+Why the tweak path is lower: the estimate added about 400 tokens of feature review and PR sections; this tool counts only SKILL.md plus tweak-fix.md.
+All paths are under the estimates except events, which is 3 tokens over.

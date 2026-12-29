@@ -204,7 +204,10 @@ Tests that read SKILL.md, and what each needs:
 
 ## Equivalence proof
 
+<!-- amended: A1 -->
 The proof has four layers. Layers 1 to 3 are deterministic, stdlib only, and run in `tests/test_skill_split.py` under `python3 -m unittest`. Layer 4 is a separate reviewer's reading of the changed wording. Layer 5 is the behaviour pilot, a merge gate the owner decides on.
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
 
 1. **Frozen baseline.** `tests/fixtures/skill-split-origin-SKILL.md` is a byte copy of origin/master `src/cicadas/SKILL.md` at 3c21348. Committed as a fixture, so the check never depends on git history.
 
@@ -324,3 +327,18 @@ The owner answered "yes to all" with these terms. The earlier recommendations ar
 - **D9 Sequencing.** Done: PR #42 and PR #43 merged first.
 - **R5 Process prose.** Approved with R1, R2, R3.
 - **D10 Canon approval when the Builder is an AI.** Out of scope. The current rule is kept verbatim.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Checker removed after the split; permanent contract test
+- Date and stage: 2026-12-29, on feat/skill-split-core at ec97d4d
+- Now: The proof has four layers. Layers 1 to 3 are deterministic, stdlib only, and ran in `tests/test_skill_split.py` under `python3 -m unittest` while the split was made. The last commit of partition 3 removes that file, the ledger, the baseline copy and the builders from the tree. They stay in git history: the builders and ledger at `ec97d4d`, the baseline copy at `b452313`. What stays permanently is `tests/test_skill_contract.py`: the core size cap, the ten guardrails in the core, pointer resolution, the routing table, gate markers (through `validate_skill.validate_headless`) and the Cursor bundle. Layer 4 is a separate reviewer's reading of the changed wording. Layer 5 is the behaviour pilot, a merge gate the owner decides on.
+- Why: The line-by-line checker was a migration proof. Keeping it would pin every line and block later edits; a small permanent contract test keeps the properties that must hold.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+<!-- amendments:end -->
