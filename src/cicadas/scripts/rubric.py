@@ -269,7 +269,9 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         if p.exists():
             ids |= _requirement_ids(p.read_text())
     body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
-    cited: set[str] = set(re.findall(r"(?<![\w.-])" + FR_ID, body))  # whole tokens, so FR-1 is not cited by FR-1.1 or FR-1-retry
+    cited: set[str] = set()  # whole tokens, so FR-1 is not cited by FR-1.1 or FR-1-retry; a range such as FR-1.1-FR-1.3 cites both ends
+    for token in re.findall(r"(?<![\w.-])" + FR_ID, body):
+        cited.update(re.split(r"-(?=FR)", token))
     return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if i not in cited]
 
 

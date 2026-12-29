@@ -127,3 +127,10 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n\n      ```\n**FR-9.9:** Visible requirement.\n      ```\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-9.9 is not referenced by any task"])
+
+    def test_hyphenated_range_cites_both_ends(self) -> None:
+        d = self.root / "range"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-1.3:** Import.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Build the pair (FR-1.1-FR-1.3) <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
