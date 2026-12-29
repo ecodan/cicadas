@@ -263,7 +263,7 @@ def desired_stamp(mode: str, src_hash: str, skill: str) -> dict[str, Any]:
 
 
 def is_cicadas_rule(path: Path) -> bool:
-    """True when path is a rule file an older Cicadas wrote: a verbatim SKILL.md copy whose frontmatter says ``name: cicadas``."""
+    """True when path is a rule file Cicadas wrote: a SKILL.md copy, or the combined Cursor rule, whose frontmatter says ``name: cicadas``."""
     try:
         text = path.read_text()
     except (OSError, UnicodeDecodeError):

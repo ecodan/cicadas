@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/ecodan/cicadas/master/install.sh | 
 |-------|------------------|
 | `claude-code` | `.claude/skills/cicadas` → symlink to install dir |
 | `antigravity` | `.agents/skills/cicadas` → symlink to install dir |
-| `cursor` | `.cursor/rules/cicadas.mdc` (copy of `SKILL.md`) |
+| `cursor` | `.cursor/rules/cicadas.mdc` (one combined file: `SKILL.md` and the operations and reference files) |
 | `rovodev` | `.rovodev/skills/cicadas` → symlink to install dir |
 | `codex` | `$CODEX_HOME/skills/cicadas` or `~/.codex/skills/cicadas` → symlink to install dir |
 

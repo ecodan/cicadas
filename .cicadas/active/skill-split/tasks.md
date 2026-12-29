@@ -62,6 +62,7 @@ Commit order inside the partition, each commit green on its own:
 - [ ] Manual verification — install into a scratch project for two harnesses (Claude Code symlink and Cursor bundle); confirm the routing table points to files that exist
 - [ ] Code review — separate agent, `cicadas.py review code`
 - [ ] Security review — separate agent, `cicadas.py review security`
+- [ ] Teardown (last commit of feat/skill-split-core): checker, ledger, baseline copy and `tools/skill_split/` removed from the tree; `tests/test_skill_contract.py` added; records saved in `records/`
 - [ ] Open PR: `feat/skill-split-core` into `initiative/skill-split`. Pause here and wait for the Builder to confirm the merge.
 
 ## Initiative Boundary

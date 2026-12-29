@@ -1,1 +1,2 @@
 {"timestamp":"2026-12-29T17:54:31.125913+00:00","type":"initiative.kicked_off","initiative":"skill-split","branch":"ecodan/skill-split","data":{"intent":"Split SKILL.md into a short core plus per-activity operation files, with no rule dropped or weakened"}}
+{"timestamp":"2026-12-29T19:20:25.044062+00:00","type":"spec.amended","initiative":"skill-split","branch":"feat/skill-split-core","data":{"document":"tech-design.md","amendment":"A1","effect":"replaces"}}
