@@ -22,18 +22,6 @@ next_section: "Problem Statement"
 
 # Technical Brief: {Initiative Name}
 
-## Progress
-
-- [ ] Problem Statement
-- [ ] Goals and Non-Goals
-- [ ] Affected Modules
-- [ ] Users and Operators Affected
-- [ ] Success Criteria
-- [ ] Functional Requirements and Acceptance Criteria
-- [ ] Risks and Rollback
-- [ ] Observability and Testing Expectations
-- [ ] Open Questions
-
 ## Problem Statement
 
 {Describe the technical problem, why it matters now, and what failure mode or inefficiency exists in the current system.}

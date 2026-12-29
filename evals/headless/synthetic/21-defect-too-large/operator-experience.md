@@ -14,10 +14,6 @@ next_section: "done"
 
 # operator-experience
 
-## Progress
-
-- [x] Everything
-
 ## Operator Goals and Constraints
 
 Content for Operator Goals and Constraints.

@@ -10,7 +10,6 @@ modules:
   - "{Primary code, workflow, or product area this initiative changes}"
 index:
   executive_summary: "## Executive Summary"
-  project_classification: "## Project Classification"
   success_criteria: "## Success Criteria"
   user_journeys: "## User Journeys"
   scope: "## Scope"
@@ -23,18 +22,6 @@ next_section: "Executive Summary"
 
 # PRD: {Initiative Name}
 
-## Progress
-
-- [ ] Executive Summary
-- [ ] Project Classification
-- [ ] Success Criteria
-- [ ] User Journeys
-- [ ] Scope & Phasing
-- [ ] Functional Requirements
-- [ ] Non-Functional Requirements
-- [ ] Open Questions
-- [ ] Risk Mitigation
-
 ## Executive Summary
 
 {1–3 sentence elevator pitch. What is this, who is it for, and what is the single most important thing it achieves?}
@@ -44,15 +31,6 @@ next_section: "Executive Summary"
 - **{Differentiator 1}** — {Why it matters}
 - **{Differentiator 2}** — {Why it matters}
 - **{Differentiator 3}** — {Why it matters}
-
-## Project Classification
-
-**Technical Type:** {e.g. Consumer App / Developer Tool / Internal Service / Framework}
-**Domain:** {e.g. Productivity / Scientific / Entertainment / Infrastructure}
-**Complexity:** {Low / Medium / High} — {1-sentence justification}
-**Project Context:** {Greenfield / Brownfield — brief note on existing system if brownfield}
-
----
 
 ## Success Criteria
 

@@ -137,14 +137,6 @@ def _front_matter_keys(path: Path, text: str, folder: Path, args: dict[str, Any]
     return [f"front matter missing key `{k}`" for k in args.get("keys", []) if not re.search(rf"^{re.escape(k)}:", fm, re.MULTILINE)]
 
 
-def _progress_complete(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:
-    body: str | None = section(text, "Progress")
-    if body is None:
-        return ["missing `## Progress` section"]
-    unchecked: list[str] = re.findall(r"^- \[ \] (.+)$", body, re.MULTILINE)
-    return [f"Progress item not complete: {u}" for u in unchecked]
-
-
 def _sections_nonempty(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:
     out: list[str] = []
     for h in args.get("sections", []):
@@ -266,7 +258,6 @@ def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) ->
 
 CHECKS: dict[str, Callable[[Path, str, Path, dict[str, Any]], list[str]]] = {
     "front_matter_keys": _front_matter_keys,
-    "progress_complete": _progress_complete,
     "sections_nonempty": _sections_nonempty,
     "no_placeholders": _no_placeholders,
     "table_has_rows": _table_has_rows,

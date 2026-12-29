@@ -14,10 +14,6 @@ next_section: "done"
 
 # technical-brief
 
-## Progress
-
-- [x] Everything
-
 ## Problem Statement
 
 Content for Problem Statement.

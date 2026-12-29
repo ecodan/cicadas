@@ -14,10 +14,6 @@ next_section: "done"
 
 # ux
 
-## Progress
-
-- [x] Everything
-
 ## Design Goals & Constraints
 
 Content for Design Goals & Constraints.

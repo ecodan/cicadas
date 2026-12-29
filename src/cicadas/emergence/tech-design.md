@@ -23,15 +23,15 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 
 2. **Canon Check**: On brownfield projects, read existing canon — especially `tech-overview.md` and relevant `modules/*.md`. Understand the current stack, data model, API surface, and established patterns before proposing anything. Your design must extend the existing system, not contradict it.
 
-3. **Initialize**: Create `.cicadas/drafts/{initiative}/tech-design.md` using the template at `{cicadas-dir}/templates/tech-design.md`. The template contains a **Progress** checklist — tick each item (`- [ ]` → `- [x]`) when a section is approved.
+3. **Initialize**: Create `.cicadas/drafts/{initiative}/tech-design.md` using the template at `{cicadas-dir}/templates/tech-design.md`. When a section is approved, set `next_section` in the front matter to the next one, or to `"done"` after the last.
 
-4. **Iterative Drafting**: Build the tech design section-by-section in **Progress checklist** order. For each section:
-    - **Draft**: Write the section content.
+4. **Iterative Drafting**: Build the tech design section-by-section in template order. For each section:
+    - **Draft**: Write the section content. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
     - **Present**: Show the drafted section to the user.
     - **Halt & Elicit** (only if pace is `"section"`): Present the **Balanced Elicitation Menu** and STOP for input:
         - `[D] Deep Dive`: Ask 1–2 probing questions to stress-test the design decision.
         - `[R] Review`: Adopt a critical persona — Security Auditor, Skeptic, or Future Maintainer.
-        - `[C] Continue`: Mark section complete and move on.
+        - `[C] Continue`: Mark the section complete by moving `next_section` on.
     - If pace is `"doc"` or `"all"`, skip the menu and mark the section complete automatically.
 
 5. **Finalize**: Once all sections are complete:

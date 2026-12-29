@@ -20,15 +20,6 @@ next_section: "Operator Goals and Constraints"
 
 # Operator Experience: {Initiative Name}
 
-## Progress
-
-- [ ] Operator Goals and Constraints
-- [ ] Affected Surfaces
-- [ ] Operator Flows
-- [ ] States and Feedback
-- [ ] Copy and Message Guidelines
-- [ ] Accessibility and Readability
-
 ## Operator Goals and Constraints
 
 **Primary goal:** {What should maintainers, agents, developers, or operators be able to do confidently?}

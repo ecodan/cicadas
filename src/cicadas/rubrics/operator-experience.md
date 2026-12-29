@@ -28,15 +28,6 @@ Criteria are `deterministic` (run by `headless check`) or `judged` (applied by t
       }
     },
     {
-      "id": "operator-experience.progress-complete",
-      "severity": "blocking",
-      "kind": "deterministic",
-      "statement": "Every Progress checklist item is checked.",
-      "how_to_verify": "Run `headless check`; the built-in check reports the failing items.",
-      "check": "progress_complete",
-      "args": {}
-    },
-    {
       "id": "operator-experience.sections-present",
       "severity": "blocking",
       "kind": "deterministic",

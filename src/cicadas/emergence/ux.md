@@ -28,19 +28,19 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
     - `technical`: create `.cicadas/drafts/{initiative}/operator-experience.md` using `{cicadas-dir}/templates/operator-experience.md` when the work affects CLI commands or flags, command output, logs or progress display, error/fallback messages, agent instructions, or documentation workflow.
     - `mixed`: choose full `ux.md` for customer-facing interaction or ambiguous user journeys; choose `operator-experience.md` for operator/developer/agent-facing surfaces.
 
-    The template contains a **Progress** checklist — tick each item (`- [ ]` → `- [x]`) when a section is approved.
+    When a section is approved, set `next_section` in the front matter to the next one, or to `"done"` after the last.
 
     When you are creating `ux.md` for a screen-based surface (web, mobile-web, app-style, or terminal-like UI presented visually), also create `.cicadas/drafts/{initiative}/mockups/` and produce at least one HTML/CSS mock-up file inside it before presenting the UXD for approval. Use the mock-up to make the key flow, layout, and state decisions concrete. Do **not** require a mock-up for `operator-experience.md` or for backend-only work.
 
 4. **Skip Condition**: If this initiative has zero meaningful human-facing or agent-facing interaction impact (pure backend, infrastructure, data migration), write a single `ux.md` or `operator-experience.md` stating `N/A — No operator or end-user experience impact` plus the rationale, and skip to the next sub-skill. UXD should be optional only through the explicit `initiative_profile` mechanism; do not skip UX ad hoc.
 
-5. **Iterative Drafting**: Build the UX design section-by-section in **Progress checklist** order. For each section:
-    - **Draft**: Write the section content.
+5. **Iterative Drafting**: Build the UX design section-by-section in template order. For each section:
+    - **Draft**: Write the section content. Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
     - **Present**: Show the drafted section to the user.
     - **Halt & Elicit** (only if pace is `"section"`): Present the **Balanced Elicitation Menu** and STOP for input:
         - `[D] Deep Dive`: Ask 1–2 probing questions to uncover edge cases or hidden complexity.
         - `[R] Review`: Adopt a critical persona — Skeptic, End-User, or Accessibility Auditor.
-        - `[C] Continue`: Mark section complete and move on.
+        - `[C] Continue`: Mark the section complete by moving `next_section` on.
     - If pace is `"doc"` or `"all"`, skip the menu and mark the section complete automatically.
 
 6. **Finalize**: Once all sections are complete:

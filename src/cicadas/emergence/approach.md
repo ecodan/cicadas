@@ -80,7 +80,7 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
 
         Flag any criterion that cannot be made machine-verifiable with `<!-- NEEDS MANUAL REVIEW -->` so the Builder can revise before execution. Do NOT omit the criterion — losing the intent is worse than flagging it.
 
-4.  **Draft**: Create `.cicadas/drafts/{initiative}/approach.md` (or update `.cicadas/active/{initiative}/approach.md` if post-kickoff).
+4.  **Draft**: Create `.cicadas/drafts/{initiative}/approach.md` (or update `.cicadas/active/{initiative}/approach.md` if post-kickoff). Write plainly and directly. Never drop, merge or blur a requirement, acceptance criterion or "must not" to save words.
 5.  **Refine**:
     - **If pace is `"doc"` or `"section"`**: STOP and present the complete approach for Builder review.
     - **If pace is `"all"`**: Continue directly to the next module (Tasks) without stopping.

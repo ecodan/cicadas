@@ -25,20 +25,6 @@ next_section: "Overview & Context"
 
 # Tech Design: {Initiative Name}
 
-## Progress
-
-- [ ] Overview & Context
-- [ ] Tech Stack & Dependencies
-- [ ] Project / Module Structure
-- [ ] Architecture Decisions (ADRs)
-- [ ] Data Models
-- [ ] API & Interface Design
-- [ ] Implementation Patterns & Conventions
-- [ ] Security & Performance
-- [ ] Implementation Sequence
-
----
-
 ## Overview & Context
 
 **Summary:** {1–2 paragraph description of the technical solution — what architectural pattern is used and why it's the right choice for this problem.}

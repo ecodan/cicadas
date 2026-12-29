@@ -199,6 +199,35 @@ class TestSpecTemplates(unittest.TestCase):
             self.assertIn(wanted, flow)
         self.assertIn("| `review-model` |", (base / "headless" / "HEADLESS.md").read_text())
 
+    def test_spec_templates_have_no_progress_checklist_or_classification(self) -> None:
+        base: Path = ROOT / "src" / "cicadas"
+        for name in ("prd", "ux", "tech-design", "technical-brief", "operator-experience"):
+            with self.subTest(name=name):
+                self.assertNotIn("## Progress", (TEMPLATES / f"{name}.md").read_text())
+                self.assertNotIn("progress", (base / "rubrics" / f"{name}.md").read_text().lower())
+        for path in (TEMPLATES / "prd.md", base / "emergence" / "clarify.md"):
+            self.assertNotIn("classification", path.read_text().lower())
+        for name in ("clarify", "ux", "tech-design"):
+            module: str = (base / "emergence" / f"{name}.md").read_text()
+            self.assertNotIn("**Progress", module)
+            self.assertIn('`"done"` after the last', module)
+
+    def test_spec_template_index_points_at_real_headings(self) -> None:
+        for name in ("prd", "ux", "tech-design", "technical-brief", "operator-experience"):
+            text: str = (TEMPLATES / f"{name}.md").read_text()
+            headings: list[str] = re.findall(r'^  \w+: "(## .+)"$', _frontmatter_block(TEMPLATES / f"{name}.md"), re.MULTILINE)
+            self.assertTrue(headings)
+            for heading in headings:
+                with self.subTest(name=name, heading=heading):
+                    self.assertRegex(text, rf"(?m)^{re.escape(heading)}")
+
+    def test_drafting_modules_ask_for_plain_writing_that_keeps_requirements(self) -> None:
+        for name in ("clarify", "ux", "tech-design", "approach", "tasks"):
+            with self.subTest(name=name):
+                text: str = (ROOT / "src" / "cicadas" / "emergence" / f"{name}.md").read_text()
+                self.assertIn("Write plainly and directly", text)
+                self.assertIn("Never drop, merge or blur a requirement, acceptance criterion or \"must not\" to save words", text)
+
 
 if __name__ == "__main__":
     unittest.main()
