@@ -43,8 +43,11 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
     """Every non-blank baseline line has exactly one ledger entry with the same text."""
     errors: list[str] = []
     expected: dict[int, str] = dict(nonblank_lines(baseline_text))
-    entries: list[dict] = [e for e in doc.get("entries", []) if isinstance(e, dict)]
-    if len(entries) != len(doc.get("entries", [])):
+    raw_entries: object = doc.get("entries", [])
+    if not isinstance(raw_entries, list):
+        return [*errors, "entries must be a list"]
+    entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
+    if len(entries) != len(raw_entries):
         return [*errors, "the ledger holds an entry that is not an object"]
     counts: Counter[int] = Counter(e.get("line") for e in entries)
     for line, count in counts.items():
@@ -71,7 +74,7 @@ def inside(path: Path, base: Path) -> bool:
 
 def safe_dest(root: Path, dest: str) -> Path | None:
     """A destination is a relative file inside root/src/cicadas, both as written and after symlinks."""
-    if not dest or Path(dest).is_absolute() or ".." in Path(dest).parts:
+    if not dest or "\x00" in dest or Path(dest).is_absolute() or ".." in Path(dest).parts:
         return None
     base: Path = root / "src" / "cicadas"
     if not inside((root / dest).absolute(), base.absolute()):
@@ -95,7 +98,12 @@ def walk_files(top: Path) -> list[Path]:
         if real in seen:
             continue
         seen.add(real)
-        for child in sorted(folder.iterdir()):
+        try:
+            children: list[Path] = sorted(folder.iterdir())
+        except OSError:
+            found.append(folder)  # unreadable: reported as a file with no readable text
+            continue
+        for child in children:
             if child.is_dir():
                 stack.append(child)
             elif child.is_file():
@@ -115,10 +123,21 @@ def body_lines(path: Path) -> list[str]:
     return [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def in_order(kept: list[str], lines: list[str]) -> bool:
-    """True when every kept line appears in lines, in this order (subsequence)."""
-    remaining = iter(lines)
-    return all(any(line == wanted for line in remaining) for wanted in kept)
+def in_order(kept: list[str], lines: list[str], recorded: Counter[str]) -> bool:
+    """True when the kept lines, in order, are exactly the lines not set aside as recorded inserts.
+
+    Each line matches the next wanted kept line when it can; otherwise it must be a recorded insert.
+    """
+    position: int = 0
+    spare: Counter[str] = Counter(recorded)
+    for line in lines:
+        if position < len(kept) and line == kept[position]:
+            position += 1
+        elif spare[line] > 0:
+            spare[line] -= 1
+        else:
+            return False
+    return position == len(kept)
 
 
 def approval_recorded(approvals: dict, approval_id: str) -> bool:
@@ -146,10 +165,13 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
     if not isinstance(approvals, dict):
         return ["approvals must be an object"]
     baseline: dict[int, str] = dict(nonblank_lines(baseline_text))
-    entries: list[dict] = [e for e in doc.get("entries", []) if isinstance(e, dict)]
-    if len(entries) != len(doc.get("entries", [])):
+    raw_entries: object = doc.get("entries", [])
+    if not isinstance(raw_entries, list):
+        return [*errors, "entries must be a list"]
+    entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
+    if len(entries) != len(raw_entries):
         errors.append("the ledger holds an entry that is not an object")
-    by_line: dict[int, dict] = {e.get("line"): e for e in entries}
+    by_line: dict[int, dict] = {e.get("line"): e for e in entries if isinstance(e.get("line"), int)}
     kept_order: dict[str, list[str]] = {}
     expected: dict[str, Counter[str]] = {}
     merge_targets: list[tuple[int, str, str]] = []
@@ -212,12 +234,16 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
                 record_insert(text_of(e.get("dest")), new_line)
         # remove: nothing is accounted for; a leftover copy shows up as an unaccounted line.
 
-    for insert in doc.get("inserts", []):
+    raw_inserts: object = doc.get("inserts", [])
+    if not isinstance(raw_inserts, list):
+        return [*errors, "inserts must be a list"]
+    for insert in raw_inserts:
         if not isinstance(insert, dict) or not isinstance(insert.get("dest"), str) or not isinstance(insert.get("lines"), list):
             errors.append("an insert needs a destination and a list of lines")
             continue
         change_id: object = insert.get("change_id")
-        if not (insert.get("approved") is True and isinstance(change_id, str) and approval_recorded(approvals, change_id)):
+        well_formed: bool = isinstance(change_id, str) and re.fullmatch(r"[A-Za-z0-9_-]+", change_id) is not None
+        if not (insert.get("approved") is True and well_formed and approval_recorded(approvals, change_id)):
             errors.append(f"insert into {insert.get('dest')!r} has no approval listed in the ledger")
         else:
             id_fields.setdefault(change_id, set()).add("insert")
@@ -234,26 +260,31 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if field in ("change_id", "merge_id") and count > 1:
             errors.append(f"approval id {approval_id!r} is listed on {count} {field} entries; each change needs its own id")
 
-    insert_dests: set[str] = {text_of(i.get("dest")) for i in doc.get("inserts", []) if isinstance(i, dict)}
+    insert_dests: set[str] = {text_of(i.get("dest")) for i in raw_inserts if isinstance(i, dict)}
     for dest in sorted(set(expected) | set(kept_order) | {d for _, d, _ in merge_targets} | insert_dests):
         path: Path | None = safe_dest(root, dest)
         if path is None:
             errors.append(f"destination {dest!r} is missing or escapes src/cicadas")
             continue
-        have: Counter[str] = Counter(body_lines(path))
+        try:
+            have: Counter[str] = Counter(body_lines(path))
+        except UnicodeDecodeError:
+            errors.append(f"{dest} is not UTF-8 text")
+            continue
         want: Counter[str] = expected.get(dest, Counter())
         for text in sorted(set(have) | set(want)):
             if have[text] != want[text]:
                 errors.append(f"{dest}: {text!r} appears {have[text]} times, ledger accounts for {want[text]}")
-        # Recorded inserts and replacements are set aside first, so they cannot stand in for a kept line's place.
-        recorded: Counter[str] = Counter(inserted_by_dest.get(dest, Counter()))
-        kept_only: list[str] = []
-        for line in body_lines(path):
-            if recorded[line] > 0:
-                recorded[line] -= 1
-            else:
-                kept_only.append(line)
-        if not in_order(kept_order.get(dest, []), kept_only):
+        # Order is judged on the body. A recorded front-matter block at the top is set aside first, so its
+        # lines (which may repeat baseline lines such as ---) cannot stand in for a kept line.
+        lines_here: list[str] = body_lines(path)
+        spare: Counter[str] = Counter(inserted_by_dest.get(dest, Counter()))
+        for insert in raw_inserts:
+            if isinstance(insert, dict) and insert.get("dest") == dest and lines_here[: len(insert["lines"])] == insert["lines"]:
+                lines_here = lines_here[len(insert["lines"]) :]
+                spare.subtract(Counter(insert["lines"]))
+                break
+        if not in_order(kept_order.get(dest, []), lines_here, spare):
             errors.append(f"{dest}: kept lines are out of baseline order")
 
     for line, dest, to in merge_targets:
@@ -269,8 +300,8 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         rel: str = path.relative_to(root).as_posix()
         try:
             unaccounted: list[str] = body_lines(path) if rel not in known else []
-        except UnicodeDecodeError:
-            errors.append(f"{rel} is not UTF-8 text")
+        except (OSError, ValueError):
+            errors.append(f"{rel} cannot be read as UTF-8 text")
             continue
         if unaccounted:
             errors.append(f"{rel} has lines the ledger does not account for")
@@ -284,7 +315,12 @@ def check_pointers(root: Path) -> list[str]:
     for md in (p for p in walk_files(root) if p.suffix.lower() == ".md"):
         if "__pycache__" in md.parts:
             continue
-        for match in POINTER.finditer(md.read_text(encoding="utf-8")):
+        try:
+            text: str = md.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"{md.relative_to(root)} is not UTF-8 text")
+            continue
+        for match in POINTER.finditer(text):
             target: str = match.group(1).rstrip("./")
             resolved: Path = (root / target).resolve() if target else base
             if not target or not inside(resolved, base) or not resolved.exists():
