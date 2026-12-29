@@ -96,3 +96,10 @@ class TestRequirementIdParsing(CicadasTest):
         )
         misses = self._misses(d, tasks)
         self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_colon_outside_the_bold_is_a_requirement(self) -> None:
+        d = self.root / "colon-outside"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1**: Export.\n\n**FR-1.2 (Import)**: Import.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1.2 is not referenced by any task"])

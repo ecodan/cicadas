@@ -177,7 +177,7 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
 FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
 FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
 # Atomic group: without it a long `**FR-` line with no colon backtracks quadratically.
-FR_BOLD_LINE: str = r"^\*\*((?>" + FR_ID + r"))[^*\n]*:\*\*"
+FR_BOLD_LINE: str = r"^\*\*((?>" + FR_ID + r"))[^*\n]*(?::\*\*|\*\*:)"  # colon inside or after the bold
 FENCED_BLOCK: re.Pattern[str] = re.compile(r"^(`{3,}|~{3,}).*?^\1", re.DOTALL | re.MULTILINE)  # closes on the same fence at a line start
 
 
