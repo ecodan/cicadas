@@ -10,12 +10,12 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Initialize cicadas"** → Runs `python {cicadas-dir}/scripts/cicadas.py init`. Sets up `.cicadas/` structure. Then settle the review model (`emergence/start-flow.md`).
 - **"Kickoff {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py kickoff ...`. Promotes drafts, registers initiative, creates initiative branch.
 - **"Start feature {name}"** → Semantic check + `python {cicadas-dir}/scripts/cicadas.py branch ...`. Creates feature branch from initiative, registers, checks conflicts.
-- **"Implement task {X}"** → Creates task branch, implements, ticks the task, opens PR.
+- **"Implement task {X}"** → Creates task branch (`{cicadas-dir}/operations/feature.md`, Task Branches), implements, ticks the task, opens PR.
 - **"Signal {message}"** → Runs `python {cicadas-dir}/scripts/cicadas.py signal ...`. Broadcasts change to initiative.
 - **"Complete feature {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py update-index ...`. Merges feature branch into initiative branch.
 - **"Complete initiative {name}"** → On the initiative branch: synthesizes canon, archives specs, commits; then opens the single PR to `main` (the configured default branch). Merging the PR is the Builder's step; only branch cleanup follows.
 - **"Code review"** or **"Review feature"** → Runs Code Review in Full mode on current `feat/` branch.
-- **"Review fix"** or **"Review tweak"** → Runs Code Review in Lightweight mode on current `fix/` or `tweak/` branch.
+- **"Review fix"** or **"Review tweak"** → Runs Code Review in Lightweight mode on current `fix/` or `tweak/` branch (`{cicadas-dir}/emergence/code-review.md`).
 - **"Check status"** → Runs `python {cicadas-dir}/scripts/cicadas.py status` and `python {cicadas-dir}/scripts/cicadas.py check`. Surfaces state, conflicts, signals.
 - **"Prune {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py prune ...`. Rollback and restore to drafts.
 - **"Abort"** → Runs `python {cicadas-dir}/scripts/cicadas.py abort`. Context-aware escape hatch: detects the current branch type, rolls back the branch(es), deregisters from registry, and prompts whether to move active specs to drafts or delete them.
@@ -51,13 +51,16 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Report** | `python {cicadas-dir}/scripts/cicadas.py report {name} [--output path] [--changes]` | Write one HTML page: verdict, to-do list, what was built, build map, checks (default `report.html` in the initiative folder). `--changes` prints the differences from the request for the PR instead |
 | **Validate skill** | `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}` | Check Agent Skill spec compliance |
 | **Publish skill** | `python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]` | Copy/symlink active skill to publish destination (pre-validates) |
+| **Review** | `python {cicadas-dir}/scripts/cicadas.py review [--initiative name]`, or `review code\|security [--model M] [--builder-model M] [--base REF]` | Check the recorded verdicts (exit 0 pass, 1 block, 2 not found); `code` or `security` runs a separate reviewer on this branch (exit 2 = could not run) |
+
+`skill-publish` reads `publish_dir` from `active/skill-{slug}/emergence-config.json` and runs validation before it writes.
 
 ## Templates
 
 Use templates in `{cicadas-dir}/templates/` directory:
 - `product-overview.md`, `ux-overview.md`, `tech-overview.md`, `module-snapshot.md`: Canon templates
 - `prd.md`, `ux.md`, `tech-design.md`, `approach.md`, `tasks.md`: Active spec templates
-- `handoff.md`: Compact context-handoff artifact written at directive reset checkpoints (see Directive Handoff Checkpoints)
+- `handoff.md`: Compact context-handoff artifact written at directive reset checkpoints (see Directive Handoff Checkpoints in `{cicadas-dir}/operations/handoff.md`)
 - `lifecycle-default.json`, `lifecycle-schema.md`: Per-initiative lifecycle (PR boundaries + steps)
 - `synthesis-prompt.md`: System prompt for canon synthesis
 

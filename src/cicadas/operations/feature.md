@@ -12,13 +12,13 @@ read_when: "Read when starting a feature branch, working a partition, reflecting
 3. **Script**: `python {cicadas-dir}/scripts/cicadas.py branch {branch-name} --intent "description" --modules "mod1,mod2" --initiative {initiative-name}`
 4. Review warnings from both the Agent (intent conflicts) and the Script (module overlaps).
 5. Branch is automatically pushed to remote by the script (`git push -u origin {branch-name}`), making it visible to collaborators.
-6. Apply **Branch Reset** before implementation: if the host supports clear/compact/fresh-start behavior, use it; then reload `canon/summary.md`, relevant spec front matter, and only the indexed sections needed for this branch.
+6. Apply **Branch Reset** (`{cicadas-dir}/operations/handoff.md`, Context Reset Rules) before implementation: if the host supports clear/compact/fresh-start behavior, use it; then reload `canon/summary.md`, relevant spec front matter, and only the indexed sections needed for this branch.
 
 ### Task Branches (Inner Loop)
 Task branches are ephemeral and unregistered; they fork from the feature branch.
 1. Create task branch from feature branch: `git checkout -b task/{feature}/{task-name}`
 2. Implement code.
-3. **Reflect**: Tick the task. When a partition finishes or changes course, pass on only what unfinished partitions need (see **Reflect**).
+3. **Reflect**: Tick the task only when its work is done, and record each check as it happens (Final Check in `{cicadas-dir}/operations/completion.md`: never check a task for work that was not done). When a partition finishes or changes course, pass on only what unfinished partitions need (see **Reflect**).
 4. When the next task in `tasks.md` is `- [ ] Open PR: ...`, stop as Guardrail 7 says, and prepare the PR (see **Before Opening a PR**).
 5. Builder reviews and approves the PR.
 6. Merge the PR, delete the task branch. The agent discovers completion on the next `python {cicadas-dir}/scripts/cicadas.py status` run (git-based merge detection).
@@ -53,7 +53,7 @@ Before each step that opens a PR, use the `cicadas-pr-prep` skill. It checks the
 
 In every case, a departure from what was asked for, or from a decision in `tech-design.md` (a different technology, interface, data model or structure), gets an amendment. Renames, new helper files and similar details do not.
 
-At a partition boundary, also apply the corresponding reset rule.
+At a partition boundary, also apply the corresponding reset rule (`{cicadas-dir}/operations/handoff.md`, Context Reset Rules).
 
 ### Amend a Spec
 Kickoff saves the approved documents in `original/`; commit them with the specs. From then on:

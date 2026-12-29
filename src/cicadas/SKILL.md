@@ -52,18 +52,21 @@ Read the file for the activity you are doing. The hard stops and guardrails in t
 | Activity | Read first |
 |---|---|
 | Start an initiative, emergence, kickoff, bootstrap, prune | `{cicadas-dir}/operations/start.md` |
-| Feature branch, partition work, Reflect, amendments, code review, Open PR, complete a feature | `{cicadas-dir}/operations/feature.md` |
-| Complete an initiative: final check, canon, archive, report, merge | `{cicadas-dir}/operations/completion.md` |
-| Bug fix or tweak (lightweight path) | `{cicadas-dir}/operations/tweak-fix.md` |
-| Directive checkpoint, context reset, resuming, subagent handoff | `{cicadas-dir}/operations/handoff.md` |
+| Feature branch, its PR, task branches, partition work, Reflect, amendments, code review, complete a feature | `{cicadas-dir}/operations/feature.md` |
+| Complete an initiative, its PR: final check, canon, archive, report, settle differences, merge | `{cicadas-dir}/operations/completion.md` |
+| Start a bug or a tweak; a fix or tweak and its PR (lightweight path) | `{cicadas-dir}/operations/tweak-fix.md` |
+| Directive checkpoint, context reset, resuming or continuing a task, subagent handoff | `{cicadas-dir}/operations/handoff.md` |
 | Status, signals, event log | `{cicadas-dir}/operations/events.md` |
-| Exact CLI command, builder command aliases, templates | `{cicadas-dir}/reference/cli.md` |
+| Exact CLI command, builder command aliases, templates, Agent Skill work (`skill/` branch, validate-skill, skill-publish) | `{cicadas-dir}/reference/cli.md` |
 
 Always, whichever file you open:
-- At each of the four directive checkpoints (after Approach and Tasks are approved, after kickoff, after each partition completes, and after the initiative completes), write `handoff.md` (`{cicadas-dir}/operations/handoff.md`).
+- At each of the four directive checkpoints (after Approach and Tasks are approved, after kickoff, after each partition completes, and after the initiative completes), write `handoff.md`, following Directive Handoff Checkpoints in `{cicadas-dir}/operations/handoff.md`.
 - Treat prior conversation as non-authoritative after a reset: reload `canon/summary.md`, the spec front matter and the indexed sections.
 - Start the kickoff only after the Builder approves the drafts.
 - When a partition finishes or changes course, pass on only what unfinished partitions need; a departure from the request gets an amendment.
+- **Before Opening a PR** (named in Guardrail 7) is in `{cicadas-dir}/operations/feature.md`. Code review procedure: `{cicadas-dir}/operations/feature.md` (Code Review) and `{cicadas-dir}/emergence/code-review.md`. A review that returns `block` stops the PR from opening.
+- A fix or tweak that needs new complexity halts and moves to `{cicadas-dir}/operations/start.md`.
+- `.cicadas/config.json` holds local settings: `checks` (test and QA commands), `review_model` and `review_tool` (the project file or the user file), the worktree policy and `worktree_stale_days`, and `scan_exclude_paths`.
 
 ## Agent Operations (LLM)
 

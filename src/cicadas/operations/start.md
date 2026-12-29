@@ -5,7 +5,7 @@ read_when: "Read when starting an initiative (emergence and kickoff), bootstrapp
 
 ### Bootstrap (Legacy Migration)
 
-Use the **Bootstrap instruction module** to bring an existing codebase into Cicadas.
+Use the **Bootstrap instruction module** (`{cicadas-dir}/emergence/bootstrap.md`) to bring an existing codebase into Cicadas.
 
 1.  **Discovery**: Scan the repository to understand product goals and architecture.
 2.  **Canonization**: Synthesize a full suite of authoritative docs (PRD, UX, Tech, Modules) using templates.
@@ -13,11 +13,11 @@ Use the **Bootstrap instruction module** to bring an existing codebase into Cica
 4.  **Genesis**: Record the baseline in the index.
 
 ### Emergence (Drafting Specs)
-Progressive spec authoring in `.cicadas/drafts/{initiative-name}/`, using instruction modules in `emergence/` or manual drafting. See `emergence/EMERGENCE.md` for the full workflow.
+Progressive spec authoring in `.cicadas/drafts/{initiative-name}/`, using instruction modules in `emergence/` or manual drafting. See `{cicadas-dir}/emergence/EMERGENCE.md` for the full workflow.
 
 > **Inline instruction modules**: Each emergence file is an inline role — the orchestrator reads the file and follows it in the current context window. No separate agent process is spawned; `allowed-tools` does not need to include `Agent` for emergence. Code review and security review are the exception (`code-review.md`).
 
-**Standard start flow**: When the Builder says "start an initiative", "start a tweak", or "start a bug", the agent MUST run the standard start flow first: see `{cicadas-dir}/emergence/start-flow.md`. All three entry points (Clarify, Tweak, Bug Fix instruction modules) embed this flow; do not skip it or reorder steps.
+**Standard start flow**: When the Builder says "start an initiative", "start a tweak", or "start a bug", the agent MUST run the standard start flow first: see `{cicadas-dir}/emergence/start-flow.md`. All three entry points (`{cicadas-dir}/emergence/clarify.md`, `tweak.md`, `bug-fix.md`) embed this flow; do not skip it or reorder steps.
 
 | Step | Artifact | Focus |
 |------|----------|-------|
@@ -28,6 +28,8 @@ Progressive spec authoring in `.cicadas/drafts/{initiative-name}/`, using instru
 | 5. Tasks | `tasks.md` | **Execution**. Ordered, testable checklist grouped by partition. |
 | 5b. Lifecycle (PRs) | `lifecycle.json` | **Boundary transitions**. Ask "Use PRs?" and at which boundaries (specs, initiatives, features, tasks). Created via the common CLI `create-lifecycle` command; promoted at kickoff. |
 | 5c. Consistency Check | _(inline)_ | **Cross-phase review**. After Builder approves `tasks.md` — check all five docs for internal contradictions before kickoff. Surfaces questions for Builder; no autonomous resolution. |
+
+Instruction module for each step: `{cicadas-dir}/emergence/clarify.md` (1), `ux.md` (2), `tech-design.md` (3), `approach.md` (4), `tasks.md` (5). Each lives under `{cicadas-dir}/emergence/`.
 
 **Critical**: `approach.md` MUST define logical partitions with declared module scopes. These become feature branches.
 

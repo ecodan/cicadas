@@ -115,7 +115,7 @@ Routing and flow lines added to the core are new text, not baseline lines; they 
 | 433 | R2 removed | ``` | (none) |
 | 434 | R2 removed | Reads `publish_dir` from `active/skill-{slug}/emergence-config.json`. Runs validation before writing. | (none) |
 | 436 | R2 removed | > **Post-MVP**: `skill-evaluate.md` and `skill-tune.md` (trigger-rate evaluation and description tuning) are n | (none) |
-| 547 | C1: drift fix, script is signalboard.py | **Action**: The Agent evaluates whether a change affects peer branches and runs `signal.py` autonomously if needed. | **Action**: The Agent evaluates whether a change affects peer branches and runs `signalboard.py` autonomously if needed. |
+| 547 | C1: drift fix, script is signalboard.py | **Action**: The Agent evaluates whether a change affects peer branches and runs `signal.py` autonomously if needed. | **Action**: The Agent evaluates whether a change affects peer branches and runs `cicadas.py signal` autonomously if needed. |
 | 648 | R3 removed | ### Agent Operations (LLM) | (none) |
 | 650 | R3 removed | | Operation | Trigger | Action | | (none) |
 | 651 | R3 removed | |-----------|---------|--------| | (none) |
@@ -162,3 +162,40 @@ These four changes were made after the review of the core. Each one is listed wi
 | 4. Restored R5 Inner Loop and Outer Loop task-branch lines | `operations/feature.md`, new section "Task Branches (Inner Loop)" before "Before Opening a PR" | Baseline 122, 123, 124, 126 and 127 (Inner Loop 1, 2, 3, 5, 6) and line 116 (Outer Loop 4) ("Task Branches: For each task, create ephemeral unregistered task branches off the feature branch."), removed by R5 | "Task branches are ephemeral and unregistered; they fork from the feature branch." then the R5 lines: "1. Create task branch from feature branch: `git checkout -b task/{feature}/{task-name}`", "2. Implement code.", "3. **Reflect**: ... (see **Reflect**).", "4. When the next task in `tasks.md` is `- [ ] Open PR: ...`, stop as Guardrail 7 says, and prepare the PR (see **Before Opening a PR**)." (the approved C4 merge, reworded to point at Guardrail 7), "5. Builder reviews and approves the PR.", "6. Merge the PR, delete the task branch. The agent discovers completion on the next `python {cicadas-dir}/scripts/cicadas.py status` run (git-based merge detection)." |
 
 Item 4 check: the other R5 and Outer Loop lines were already in the operations files. Outer Loop 1 (Emergence) is in `start.md`. Outer Loop 2 (Kickoff) is in `start.md`. Outer Loop 3 (feature branch start) is in `feature.md`. Outer Loop 5 (complete feature) is in `feature.md` ("Complete a Feature Branch"). Outer Loop 6 (complete initiative, one PR, nothing left on main) is in `completion.md`. Completion discovery by the next status run is in `events.md`, under "Check Status & Signals".
+
+## Changes after the wording review, round 2
+
+Each row gives the old text and the new text (or the path that was added). Guardrails 1 to 10 are unchanged: the guardrail paragraphs were not edited, so their own pointers (for example "see **Before Opening a PR**" in Guardrail 7 and the bare `code-review.md` in Guardrail 5) stay as baseline text. The Always list in the core carries the paths for them.
+
+| Where | Old | New |
+|---|---|---|
+| `SKILL.md` routing row for feature work | "Feature branch, partition work, Reflect, amendments, code review, Open PR, complete a feature" | "Feature branch, its PR, task branches, partition work, Reflect, amendments, code review, complete a feature" |
+| `SKILL.md` routing row for initiative completion | "Complete an initiative: final check, canon, archive, report, merge" | "Complete an initiative, its PR: final check, canon, archive, report, settle differences, merge" |
+| `SKILL.md` routing row for lightweight path | "Bug fix or tweak (lightweight path)" | "Start a bug or a tweak; a fix or tweak and its PR (lightweight path)" |
+| `SKILL.md` routing row for handoff | "Directive checkpoint, context reset, resuming, subagent handoff" | "Directive checkpoint, context reset, resuming or continuing a task, subagent handoff" |
+| `SKILL.md` routing row for CLI | "Exact CLI command, builder command aliases, templates" | "... templates, Agent Skill work (`skill/` branch, validate-skill, skill-publish)" (same target, `reference/cli.md`) |
+| `SKILL.md` directive line | "write `handoff.md` (`{cicadas-dir}/operations/handoff.md`)." | "write `handoff.md`, following Directive Handoff Checkpoints in `{cicadas-dir}/operations/handoff.md`." |
+| `SKILL.md` Always list (added) | (none) | "**Before Opening a PR** (named in Guardrail 7) is in `{cicadas-dir}/operations/feature.md`. Code review procedure: `{cicadas-dir}/operations/feature.md` (Code Review) and `{cicadas-dir}/emergence/code-review.md`. A review that returns `block` stops the PR from opening." |
+| `SKILL.md` Always list (added) | (none) | "A fix or tweak that needs new complexity halts and moves to `{cicadas-dir}/operations/start.md`." |
+| `SKILL.md` Always list (added) | (none) | "`.cicadas/config.json` holds local settings: `checks` (test and QA commands), `review_model` and `review_tool` (the project file or the user file), the worktree policy and `worktree_stale_days`, and `scan_exclude_paths`." |
+| `tweak-fix.md` workflow step 1 | "Draft a single `buglet.md` or `tweaklet.md` in `.cicadas/drafts/{name}/`." | "First run the standard start flow, `{cicadas-dir}/emergence/start-flow.md` (MUST). Then draft a single `buglet.md` or `tweaklet.md` in `.cicadas/drafts/{name}/`." |
+| `tweak-fix.md` step 8 | "(first see **Before Opening a PR**)" | "(first see **Before Opening a PR** in `{cicadas-dir}/operations/feature.md`)" |
+| `tweak-fix.md` step 8 gate line (C2) | "Before the PR, both the code review and the security review must pass (Guardrail 5)." | same, followed by "Procedure: `{cicadas-dir}/operations/feature.md` (Code Review) and `{cicadas-dir}/emergence/code-review.md`." |
+| `tweak-fix.md` escalation step 2 | "2. Upgrade to a full initiative: Draft ..." | "2. Upgrade to a full initiative (`{cicadas-dir}/operations/start.md`): Draft ..." |
+| `completion.md` Step 4, first bullet | "first see **Before Opening a PR**, then open a PR" | "first see **Before Opening a PR** in `{cicadas-dir}/operations/feature.md`, then open a PR" |
+| `feature.md` task step 3 (from the restored R5 step 3) | "Tick the task. When a partition ..." | "Tick the task only when its work is done, and record each check as it happens (Final Check in `{cicadas-dir}/operations/completion.md`: never check a task for work that was not done). When a partition ..." (the rule was in the Final Check text, which a feature-branch agent does not open) |
+| `feature.md` Branch Reset step | "6. Apply **Branch Reset** before implementation:" | "6. Apply **Branch Reset** (`{cicadas-dir}/operations/handoff.md`, Context Reset Rules) before implementation:" |
+| `feature.md` partition boundary | "At a partition boundary, also apply the corresponding reset rule." | "... apply the corresponding reset rule (`{cicadas-dir}/operations/handoff.md`, Context Reset Rules)." |
+| `handoff.md` subagent branch | "run the **Code Review** operation (`code-review.md`: by separate reviewers)" | "run the **Code Review** operation (`{cicadas-dir}/emergence/code-review.md`: by separate reviewers)" |
+| `start.md` bootstrap | "Use the **Bootstrap instruction module** to bring" | "Use the **Bootstrap instruction module** (`{cicadas-dir}/emergence/bootstrap.md`) to bring" |
+| `start.md` emergence | "See `emergence/EMERGENCE.md` for the full workflow." | "See `{cicadas-dir}/emergence/EMERGENCE.md` for the full workflow." |
+| `start.md` standard start flow | "All three entry points (Clarify, Tweak, Bug Fix instruction modules) embed this flow" | "All three entry points (`{cicadas-dir}/emergence/clarify.md`, `tweak.md`, `bug-fix.md`) embed this flow" |
+| `start.md` after the step table (added) | (none) | "Instruction module for each step: `{cicadas-dir}/emergence/clarify.md` (1), `ux.md` (2), `tech-design.md` (3), `approach.md` (4), `tasks.md` (5). Each lives under `{cicadas-dir}/emergence/`." |
+| `cli.md` "Implement task" alias | "Creates task branch, implements, ticks the task, opens PR." | "Creates task branch (`{cicadas-dir}/operations/feature.md`, Task Branches), implements, ticks the task, opens PR." |
+| `cli.md` "Review fix" alias | "Runs Code Review in Lightweight mode on current `fix/` or `tweak/` branch." | "... (`{cicadas-dir}/emergence/code-review.md`)." |
+| `cli.md` Templates | "(see Directive Handoff Checkpoints)" | "(see Directive Handoff Checkpoints in `{cicadas-dir}/operations/handoff.md`)" |
+| `cli.md` table (added row) | (none) | "**Review** — `python {cicadas-dir}/scripts/cicadas.py review [--initiative name]`, or `review code\|security [--model M] [--builder-model M] [--base REF]` — check the recorded verdicts (exit 0 pass, 1 block, 2 not found); `code` or `security` runs a separate reviewer on this branch (exit 2 = could not run)" |
+| `cli.md` after the table (added) | (none) | "`skill-publish` reads `publish_dir` from `active/skill-{slug}/emergence-config.json` and runs validation before it writes." |
+| `events.md` Signal Assessment | "runs `signalboard.py` autonomously if needed." | "runs `cicadas.py signal` autonomously if needed." (this also changes the C1 new text above) |
+
+Test: `tests/test_skill_contract.py` now checks that every "see **X**" or "apply **X**" outside the Guardrails either names a heading in its own file or has a file path on the same line.

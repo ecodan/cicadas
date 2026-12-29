@@ -68,4 +68,4 @@ Outputs JSONL to stdout. Returns exit 0 with empty output if `events.jsonl` does
 
 ### Signal Assessment
 **Trigger**: After Reflect discovers a cross-branch impact.
-**Action**: The Agent evaluates whether a change affects peer branches and runs `signalboard.py` autonomously if needed.
+**Action**: The Agent evaluates whether a change affects peer branches and runs `cicadas.py signal` autonomously if needed.

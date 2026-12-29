@@ -34,6 +34,7 @@ GUARDRAILS: list[str] = [
     "Script Failure Recovery",
     "Prefer Structured Tools Over Bash",
 ]
+SECTION_POINTER: re.Pattern[str] = re.compile(r"(?:see|apply) \*\*([^*]+)\*\*")
 FRONT_MATTER: re.Pattern[str] = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 
 
@@ -57,6 +58,20 @@ class TestSkillContract(unittest.TestCase):
         line: str = next(l for l in self.core.splitlines() if "directive checkpoints" in l)
         for boundary in ("Approach and Tasks", "kickoff", "partition completes", "initiative completes"):
             self.assertIn(boundary, line)
+
+    def test_named_sections_carry_their_file(self) -> None:
+        """A section named as "see **X**" or "apply **X**" is a heading in its own file, or its line gives a file path.
+
+        The Guardrails are verbatim baseline text, so they are not checked here.
+        """
+        cli: str = (SHIPPED / "reference" / "cli.md").read_text(encoding="utf-8")
+        files: dict[str, str] = {"SKILL.md": self.core, "reference/cli.md": cli, **self.operations}
+        for name, text in files.items():
+            checked: str = re.sub(r"## Guardrails.*?(?=\n## |\Z)", "", text, flags=re.S) if name == "SKILL.md" else text
+            for line in checked.splitlines():
+                for section in SECTION_POINTER.findall(line):
+                    heading: re.Match[str] | None = re.search(rf"(?m)^#+ {re.escape(section)}$", text)
+                    self.assertTrue(heading or POINTER.search(line), msg=f"{name}: '{section}' has no file path: {line[:90]}")
 
     def test_all_ten_guardrails_are_in_the_core(self) -> None:
         guardrails: str = self.core.split("## Guardrails", 1)[1].split("\n## ", 1)[0]
