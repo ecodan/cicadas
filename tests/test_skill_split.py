@@ -49,6 +49,7 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
     entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
     if len(entries) != len(raw_entries):
         return [*errors, "the ledger holds an entry that is not an object"]
+    errors.extend(f"an entry has no line number: {e.get('text')!r}" for e in entries if not isinstance(e.get("line"), int))
     counts: Counter[int] = Counter(e.get("line") for e in entries if isinstance(e.get("line"), int))
     for line, count in counts.items():
         if count > 1:
