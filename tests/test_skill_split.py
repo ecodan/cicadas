@@ -111,7 +111,12 @@ def non_blank(text: str) -> list[str]:
 
 
 def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
-    """Account for every destination line; every change, merge, insert and removal needs an approval."""
+    """Account for every destination line; every change, merge, insert and removal needs an approval.
+
+    Design limits: a merge may only point at text that is already kept (it adds no new line), and
+    inserts may share one id, since the split's routing lines all cite SPLIT. Generated front matter
+    must use single-line values; anything else is counted as body and fails closed.
+    """
     errors: list[str] = []
     approvals: dict = doc.get("approvals", {})
     baseline: dict[int, str] = dict(nonblank_lines(baseline_text))
@@ -144,7 +149,7 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if disposition == "keep":
             if baseline.get(line) != text:
                 errors.append(f"line {line}: kept text is not the baseline text")
-            dest: str = e.get("dest", "")
+            dest: str = text_of(e.get("dest"))
             kept_order.setdefault(dest, []).append(text)
             account(dest, text)
             continue
@@ -166,14 +171,17 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         # remove: nothing is accounted for; a leftover copy shows up as an unaccounted line.
 
     for insert in doc.get("inserts", []):
+        if not isinstance(insert.get("dest"), str):
+            errors.append("an insert has no destination")
+            continue
         change_id: object = insert.get("change_id")
         if not (insert.get("approved") is True and isinstance(change_id, str) and approval_recorded(approvals, change_id)):
             errors.append(f"insert into {insert.get('dest')!r} has no approval listed in the ledger")
         else:
             id_fields.setdefault(change_id, set()).add("insert")
         for text in insert.get("lines", []):
-            if text.strip():
-                account(insert.get("dest", ""), text)
+            if isinstance(text, str) and text.strip():
+                account(insert["dest"], text)
 
     for approval_id, fields in sorted(id_fields.items()):
         if len(fields) > 1:
@@ -206,7 +214,7 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
     # Every generated operation or reference file must be in the ledger; a file it does not list cannot hide text.
     known: set[str] = set(expected) | set(kept_order) | {d for _, d, _ in merge_targets}
     for folder in ("operations", "reference"):
-        for path in sorted((root / "src" / "cicadas" / folder).glob("*.md")):
+        for path in sorted((root / "src" / "cicadas" / folder).rglob("*.md")):
             rel: str = path.relative_to(root).as_posix()
             if rel not in known and body_lines(path):
                 errors.append(f"{rel} has lines the ledger does not account for")
@@ -415,6 +423,20 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         root: Path = self._tmp_root()
         (root / "SKILL.md").write_text("Read {cicadas-dir}/../../../../etc/hosts now.\n", encoding="utf-8")
         self.assertTrue(any("does not resolve" in e for e in check_pointers(root)))
+
+    def test_checker_catches_a_stray_line_in_a_nested_operations_folder(self) -> None:
+        root: Path = self._root_with_core((SHIPPED / "SKILL.md").read_text(encoding="utf-8"))
+        nested: Path = root / "src" / "cicadas" / "operations" / "sub"
+        nested.mkdir(parents=True)
+        (nested / "stray.md").write_text("stray line\n", encoding="utf-8")
+        errors: list[str] = self._check(self.doc, root)
+        self.assertTrue(any("operations/sub/stray.md has lines the ledger does not account for" in e for e in errors), errors)
+
+    def test_checker_reports_a_null_destination_without_crashing(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["entries"][0]["dest"] = None
+        errors: list[str] = self._check(doc)
+        self.assertTrue(any("destination ''" in e for e in errors), errors)
 
 
 if __name__ == "__main__":
