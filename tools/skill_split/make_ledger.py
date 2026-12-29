@@ -37,6 +37,8 @@ def main() -> None:
     args: argparse.Namespace = parser.parse_args()
     if args.out.is_symlink():
         raise SystemExit(f"{args.out} is a symlink; refusing to write through it")
+    if args.out.is_dir():
+        raise SystemExit(f"{args.out} is a directory")
     if args.out.exists() and args.out.stat().st_nlink > 1:
         raise SystemExit(f"{args.out} is a hard link; refusing to write through it")
     approvals: dict = {}
@@ -47,7 +49,8 @@ def main() -> None:
             previous: dict = json.loads(args.out.read_text(encoding="utf-8"))
         except (ValueError, OSError) as error:
             raise SystemExit(f"{args.out} cannot be read as a ledger ({type(error).__name__}); fix or remove it by hand") from None
-        if not isinstance(previous, dict) or not isinstance(previous.get("entries", []), list):
+        raw_entries: object = previous.get("entries", []) if isinstance(previous, dict) else None
+        if not isinstance(previous, dict) or not isinstance(raw_entries, list) or not all(isinstance(e, dict) for e in raw_entries):
             raise SystemExit(f"{args.out} is not a ledger; fix or remove it by hand")
         if not isinstance(previous.get("approvals", {}), dict):
             raise SystemExit(f"{args.out} has malformed approvals; fix it by hand")
