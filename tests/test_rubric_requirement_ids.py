@@ -172,3 +172,10 @@ class TestRequirementIdParsing(CicadasTest):
         )
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-7 is not referenced by any task"])
+
+    def test_empty_comment_marker_does_not_hide_the_rest(self) -> None:
+        d = self.root / "empty-comment"
+        d.mkdir()
+        (d / "technical-brief.md").write_text("<!-->\n### FR-1 Visible\n\n- Acceptance: visible.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1 is not referenced by any task"])

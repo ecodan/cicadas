@@ -196,7 +196,7 @@ def _strip_hidden(text: str) -> str:
     requirements."""
     lines: list[str] = [ln for ln in re.split(r"(?<=\n)", text) if ln]  # split on \n only, after normalising newlines
     n: int = len(lines)
-    last_close: int = text.rfind("-->")
+    no_more_comments: bool = False  # set once a `<!--` has no `-->` after it, so no later one closes either
     # closer_best[c][j]: the longest closing run of character c on any line from j onwards (0 if none).
     closer_best: dict[str, list[int]] = {"`": [0] * (n + 1), "~": [0] * (n + 1)}
     closer_at: list[tuple[str, int] | None] = []
@@ -239,7 +239,9 @@ def _strip_hidden(text: str) -> str:
             st: int = seg.find("<!--")
             while st >= 0 and seg[:st].count("`") % 2 == 1:  # inside a code span on this line: not a comment
                 st = seg.find("<!--", st + 4)
-            if st < 0 or seg_off + st > last_close:  # no comment, or an unclosed one: keep the text
+            if st >= 0 and not no_more_comments and text.find("-->", seg_off + st + 4) < 0:
+                no_more_comments = True
+            if st < 0 or no_more_comments:  # no comment, or an unclosed one: keep the text
                 kept.append(seg)
                 break
             kept.append(seg[:st])
