@@ -18,3 +18,9 @@ Remove two parts of the spec templates that repeat what is said elsewhere, and a
 - [x] Run lint <!-- id: 13 -->
 - [x] Run Code Review <!-- id: 14 -->
 - [x] Significance Check: Does this warrant a Canon update? No: canon does not mention the removed parts. <!-- id: 15 -->
+- [x] Run Security review <!-- id: 16 -->
+- [x] Update release notes (release-notes.md entry for the template cleanup) <!-- id: 17 -->
+- [ ] Reflect — skipped: a tweak has no partitions to pass changes on to <!-- id: 18 -->
+- [ ] QA testing — skipped: no functional tests beyond the unit suite <!-- id: 19 -->
+- [ ] Manual verification — skipped: no live drafting run, which costs money and is out of scope <!-- id: 20 -->
+- [ ] Requirement alignment — skipped: a tweak has no requirements file; the reviews read this tweaklet and the diff
