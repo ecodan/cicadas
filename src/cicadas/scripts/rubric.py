@@ -168,27 +168,32 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
 # A requirement id is `FR-` (or `FR` before a digit) plus dotted or hyphenated parts: FR-1, FR-1.1, FR-auth-login.
 FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
 FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
-FR_BOLD_LINE: str = r"^\*\*(" + FR_ID + r")[^*\n]*:\*\*"
-CODE_BLOCK: re.Pattern[str] = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.DOTALL | re.MULTILINE)
+# Atomic group: without it a long `**FR-` line with no colon backtracks quadratically.
+FR_BOLD_LINE: str = r"^\*\*((?>" + FR_ID + r"))[^*\n]*(?::\*\*|\*\*:)"  # colon inside or after the bold
+FENCED_BLOCK: re.Pattern[str] = re.compile(r"^(`{3,}|~{3,}).*?^\1", re.DOTALL | re.MULTILINE)  # closes on the same fence at a line start
 
 
-def _without_code_blocks(text: str) -> str:
-    """Drop fenced code blocks. A fence counts only at the start of a line, so a stray backtick run mid-line does not hide text."""
-    return CODE_BLOCK.sub("", text)
+def _without_comments(text: str) -> str:
+    """Remove `<!-- ... -->`. An opener with no `-->` after it is kept, and so is every later one: no closer can follow either.
+    Each search starts where the last one ended, so the scan stays linear."""
+    out: list[str] = []
+    pos: int = 0
+    while (start := text.find("<!--", pos)) >= 0 and (end := text.find("-->", start + 4)) >= 0:
+        out.append(text[pos:start])
+        pos = end + 3
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _without_code_and_comments(text: str) -> str:
+    return _without_comments(FENCED_BLOCK.sub("", text))
 
 
 def _requirement_ids(text: str) -> set[str]:
     """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` or `**FR-X.Y (Title):**` lines (PRD template).
-    IDs inside fenced code blocks are examples, not requirements."""
-    body: str = _without_code_blocks(text)
-    ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
-    ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
-    return ids
-
-
-def _reference_pattern(req_id: str) -> str:
-    """Match `req_id` as a whole token: `FR-1` must not match inside `FR-1.1` or `FR-1.10`."""
-    return rf"(?<![\w.-]){re.escape(req_id)}(?![\w-]|\.\w)"
+    IDs inside fenced code blocks and comments are not requirements."""
+    body: str = _without_code_and_comments(text)
+    return {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)} | {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
 
 
 def _fr_sections(text: str) -> list[tuple[str, str]]:
@@ -233,8 +238,9 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         p: Path = folder / name
         if p.exists():
             ids |= _requirement_ids(p.read_text())
-    body: str = _without_code_blocks(text)
-    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), body)]
+    # Whole tokens, so FR-1 is not cited by FR-1.1, FR-1.10 or FR-1-retry.
+    cited: set[str] = set(re.findall(r"(?<![\w.-])" + FR_ID, _without_code_and_comments(text)))
+    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if i not in cited]
 
 
 def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:

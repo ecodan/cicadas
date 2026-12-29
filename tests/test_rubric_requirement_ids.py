@@ -78,3 +78,28 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-2.2:** Import.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do FR-1.1 ``` note <!-- id: 1 -->\n\n```bash\nFR-2.2\n```\n")
         self.assertEqual(misses, ["requirement FR-2.2 is not referenced by any task"])
+
+    def test_unclosed_fence_does_not_hide_requirements(self) -> None:
+        d = self.root / "unclosed"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n```\n**FR-9.9:** Still a requirement.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-9.9 is not referenced by any task"])
+
+    def test_html_comment_does_not_cite_a_requirement(self) -> None:
+        d = self.root / "comment-cite"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n")
+        tasks = (
+            "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n"
+            "- [ ] Set up the build <!-- id: 1 -->\n"
+        )
+        misses = self._misses(d, tasks)
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_colon_outside_the_bold_is_a_requirement(self) -> None:
+        d = self.root / "colon-outside"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1**: Export.\n\n**FR-1.2 (Import)**: Import.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1.2 is not referenced by any task"])
