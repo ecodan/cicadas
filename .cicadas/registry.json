@@ -1,5 +1,13 @@
 {
   "schema_version": "2.0",
-  "initiatives": {},
+  "initiatives": {
+    "skill-split": {
+      "intent": "Split SKILL.md into a short core plus per-activity operation files, with no rule dropped or weakened",
+      "owner": "unknown",
+      "signals": [],
+      "created_at": "2026-12-29T17:54:31.124150+00:00",
+      "worktree_path": "~/orca/workspaces/cicadas/skill-split-initiative-skill-split"
+    }
+  },
   "branches": {}
 }
