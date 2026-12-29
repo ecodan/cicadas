@@ -337,9 +337,9 @@ class TestRubrics(CicadasTest):
         d = self.root / "prd-child"
         d.mkdir()
         (d / "prd.md").write_text("**FR-1.1:** Export.\n")
-        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.10 and FR-1.1. <!-- id: 1 -->\n")
+        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.10 <!-- id: 1 -->\n")
         misses = [f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"]
-        self.assertEqual(misses, [])
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
         (d / "prd.md").write_text("**FR-1:** Export.\n")
         (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
         misses = [f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"]

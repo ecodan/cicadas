@@ -56,3 +56,25 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1-retry <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_uppercase_words_are_not_requirement_ids(self) -> None:
+        d = self.root / "uppercase-words"
+        d.mkdir()
+        (d / "technical-brief.md").write_text("## Design\n\n### FRONTEND setup\n\n- Acceptance: builds.\n")
+        (d / "prd.md").write_text("**FRAMEWORK NOTES:** Background only.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Set up the build <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_tilde_fenced_ids_are_not_requirements(self) -> None:
+        d = self.root / "tilde-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n~~~markdown\n**FR-9.9:** Example only.\n~~~\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, [])
+
+    def test_stray_fence_marker_mid_line_does_not_hide_a_later_block(self) -> None:
+        d = self.root / "stray-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-2.2:** Import.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do FR-1.1 ``` note <!-- id: 1 -->\n\n```bash\nFR-2.2\n```\n")
+        self.assertEqual(misses, ["requirement FR-2.2 is not referenced by any task"])
