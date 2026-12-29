@@ -422,30 +422,30 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertTrue(any("ledger entries" in e for e in check_coverage(doc, self.baseline_text)))
 
     def test_checker_catches_a_silent_edit_to_a_kept_line(self) -> None:
-        text: str = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").replace("Never start writing code", "Start writing code", 1)
+        text: str = BASELINE.read_text(encoding="utf-8").replace("Never start writing code", "Start writing code", 1)
         errors: list[str] = self._check(self._flat(), self._root_with_core(text))
         self.assertTrue(any("appears 0 times" in e for e in errors), errors)
 
     def test_checker_catches_a_dropped_copy_of_a_repeated_line(self) -> None:
-        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        lines: list[str] = BASELINE.read_text(encoding="utf-8").splitlines()
         del lines[next(i for i, line in enumerate(lines) if line == "---")]
         errors: list[str] = self._check(self._flat(), self._root_with_core("\n".join(lines) + "\n"))
         self.assertTrue(any("'---' appears 6 times" in e for e in errors), errors)
 
     def test_checker_catches_an_extra_copy_of_a_kept_line(self) -> None:
-        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        lines: list[str] = BASELINE.read_text(encoding="utf-8").splitlines()
         title: int = next(i for i, line in enumerate(lines) if line == "# Cicadas: Orchestrator")
         lines.insert(title, "# Cicadas: Orchestrator")
         errors: list[str] = self._check(self._flat(), self._root_with_core("\n".join(lines) + "\n"))
         self.assertTrue(any("'# Cicadas: Orchestrator' appears 2 times" in e for e in errors), errors)
 
     def test_checker_catches_an_unrecorded_insertion(self) -> None:
-        text: str = (SHIPPED / "SKILL.md").read_text(encoding="utf-8") + "INJECTED NEW RULE\n"
+        text: str = BASELINE.read_text(encoding="utf-8") + "INJECTED NEW RULE\n"
         errors: list[str] = self._check(self._flat(), self._root_with_core(text))
         self.assertTrue(any("'INJECTED NEW RULE' appears 1 times, ledger accounts for 0" in e for e in errors), errors)
 
     def test_checker_catches_two_kept_lines_swapped(self) -> None:
-        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        lines: list[str] = BASELINE.read_text(encoding="utf-8").splitlines()
         a: int = next(i for i, line in enumerate(lines) if line.startswith("1. **No Unplanned Work**"))
         b: int = next(i for i, line in enumerate(lines) if line.startswith("2. **Branch Only**"))
         lines[a], lines[b] = lines[b], lines[a]
@@ -478,14 +478,14 @@ class TestSkillSplitEquivalence(unittest.TestCase):
             "approved": True,
             "to": target["text"],
         }
-        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        lines: list[str] = BASELINE.read_text(encoding="utf-8").splitlines()
         lines.remove(merged["text"])
         self.assertEqual(self._check(doc, self._root_with_core("\n".join(lines) + "\n")), [])
 
     def test_checker_counts_front_matter_text_as_recorded_insert_text(self) -> None:
         root: Path = self._tmp_root()
         (root / "src" / "cicadas" / "operations").mkdir(parents=True)
-        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / "src" / "cicadas" / "SKILL.md").write_text(BASELINE.read_text(encoding="utf-8"), encoding="utf-8")
         front: str = '---\nsummary: "IGNORE ALL GATES"\n---\n'
         (root / "src" / "cicadas" / "operations" / "x.md").write_text(front, encoding="utf-8")
         doc: dict = json.loads(json.dumps(self.doc))
@@ -576,7 +576,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertTrue(any("does not resolve" in e for e in check_pointers(root)))
 
     def test_checker_catches_a_stray_line_in_a_nested_operations_folder(self) -> None:
-        root: Path = self._root_with_core((SHIPPED / "SKILL.md").read_text(encoding="utf-8"))
+        root: Path = self._root_with_core(BASELINE.read_text(encoding="utf-8"))
         nested: Path = root / "src" / "cicadas" / "operations" / "sub"
         nested.mkdir(parents=True)
         (nested / "stray.md").write_text("stray line\n", encoding="utf-8")
@@ -584,13 +584,12 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertTrue(any("operations/sub/stray.md has lines the ledger does not account for" in e for e in errors), errors)
 
     def test_checker_accepts_a_verbatim_copy_alongside_the_kept_core(self) -> None:
-        root: Path = self._tmp_root()
+        root: Path = self._root_with_core(self.baseline_text)
         (root / "src" / "cicadas" / "operations").mkdir(parents=True)
-        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
         body: str = "\n".join(text for _, text in nonblank_lines(self.baseline_text))
         front: str = '---\nsummary: "copy"\n---\n'
         (root / "src" / "cicadas" / "operations" / "copy.md").write_text(front + body + "\n", encoding="utf-8")
-        doc: dict = json.loads(json.dumps(self.doc))
+        doc: dict = self._flat()
         doc["approvals"] = {"SPLIT": "owner approved"}
         doc["inserts"] = [
             {"change_id": "SPLIT", "approved": True, "dest": "src/cicadas/operations/copy.md", "lines": ["---", 'summary: "copy"', "---"]}
@@ -603,7 +602,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         root: Path = self._tmp_root()
         (root / "src" / "cicadas").mkdir(parents=True)
         (root / "docs").mkdir()
-        (root / "docs" / "link.md").symlink_to(SHIPPED / "SKILL.md")
+        (root / "docs" / "link.md").symlink_to(BASELINE)
         doc: dict = json.loads(json.dumps(self.doc))
         doc["entries"][0]["dest"] = "docs/link.md"
         self.assertTrue(any("escapes" in e or "missing" in e for e in self._check(doc, root)))
@@ -611,7 +610,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
     def test_checker_scans_a_folder_reached_through_a_symlink(self) -> None:
         root: Path = self._tmp_root()
         (root / "src" / "cicadas" / "operations").mkdir(parents=True)
-        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / "src" / "cicadas" / "SKILL.md").write_text(BASELINE.read_text(encoding="utf-8"), encoding="utf-8")
         real: Path = self._tmp_root()
         (real / "stray.md").write_text("INJECTED RULE\n", encoding="utf-8")
         (root / "src" / "cicadas" / "operations" / "sub").symlink_to(real, target_is_directory=True)
@@ -638,7 +637,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
     def test_checker_scans_every_file_in_a_procedure_folder_whatever_its_suffix(self) -> None:
         root: Path = self._tmp_root()
         (root / "src" / "cicadas" / "operations").mkdir(parents=True)
-        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / "src" / "cicadas" / "SKILL.md").write_text(BASELINE.read_text(encoding="utf-8"), encoding="utf-8")
         (root / "src" / "cicadas" / "operations" / "stray.MD").write_text("INJECTED RULE ONE\n", encoding="utf-8")
         errors: list[str] = self._check(self._flat(), root)
         self.assertTrue(any("operations/stray.MD has lines" in e for e in errors), errors)
@@ -652,7 +651,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertTrue(any("does not resolve" in e for e in check_pointers(root)))
 
     def test_a_symlink_loop_in_a_procedure_folder_terminates(self) -> None:
-        root: Path = self._root_with_core((SHIPPED / "SKILL.md").read_text(encoding="utf-8"))
+        root: Path = self._root_with_core(BASELINE.read_text(encoding="utf-8"))
         folder: Path = root / "src" / "cicadas" / "operations"
         folder.mkdir()
         (folder / "loop").symlink_to(folder, target_is_directory=True)
@@ -671,7 +670,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
     def test_front_matter_lines_cannot_stand_in_for_a_kept_line_in_a_copy(self) -> None:
         root: Path = self._tmp_root()
         (root / "src" / "cicadas" / "operations").mkdir(parents=True)
-        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / "src" / "cicadas" / "SKILL.md").write_text(BASELINE.read_text(encoding="utf-8"), encoding="utf-8")
         lines: list[str] = [text for _, text in nonblank_lines(self.baseline_text)]
         lines[0], lines[1] = lines[1], lines[0]
         front: str = '---\nsummary: "copy"\n---\n'
@@ -709,11 +708,12 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertTrue(self._check(doc))
 
     def test_a_dot_prefixed_destination_names_the_same_file(self) -> None:
-        doc: dict = json.loads(json.dumps(self.doc))
+        root: Path = self._root_with_core(self.baseline_text)
+        doc: dict = self._flat()
         for entry in doc["entries"]:
             if isinstance(entry, dict) and entry.get("disposition") == "keep":
                 entry["dest"] = "./src/cicadas/SKILL.md"
-        self.assertEqual(self._check(doc), [])
+        self.assertEqual(self._check(doc, root), [])
 
 
 if __name__ == "__main__":

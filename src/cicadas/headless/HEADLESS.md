@@ -63,7 +63,7 @@ do not run `decide`, `approve` or `kickoff`.
 
 ## Gate markers
 
-Every `[Builder gate: id]` marker in the emergence modules and `SKILL.md` marks an interaction point. Use
+Every `[Builder gate: id]` marker in the emergence modules and in the skill files (`SKILL.md`, `operations/`) marks an interaction point. Use
 this resolution instead of asking. `validate-skill` fails if a marker has no row here, or a row has no marker.
 
 | Gate | Headless resolution |

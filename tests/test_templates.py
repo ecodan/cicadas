@@ -9,6 +9,19 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "src" / "cicadas" / "templates"
 
 
+def procedure_text() -> str:
+    """The whole agent procedure: the core SKILL.md plus every operations and reference file."""
+    base = ROOT / "src" / "cicadas"
+    parts = [(base / "SKILL.md").read_text(encoding="utf-8")]
+    parts += [p.read_text(encoding="utf-8") for p in sorted((base / "operations").glob("*.md"))]
+    parts.append((base / "reference" / "cli.md").read_text(encoding="utf-8"))
+    return "\n".join(parts)
+
+
+def completion_text() -> str:
+    return (ROOT / "src" / "cicadas" / "operations" / "completion.md").read_text(encoding="utf-8")
+
+
 def _frontmatter_block(path: Path) -> str:
     text = path.read_text()
     lines = text.splitlines()
@@ -89,7 +102,7 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertIn("next_section", text)
 
     def test_legacy_skill_authoring_docs_are_marked_deprecated(self):
-        skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
+        skill = procedure_text()
         start_flow = (ROOT / "src" / "cicadas" / "emergence" / "start-flow.md").read_text()
         skill_create = (ROOT / "src" / "cicadas" / "emergence" / "skill-create.md").read_text()
         skill_edit = (ROOT / "src" / "cicadas" / "emergence" / "skill-edit.md").read_text()
@@ -98,7 +111,6 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertNotIn('"create a skill"', skill)
         self.assertNotIn('"build a skill"', skill)
         self.assertNotIn('"edit skill"', skill)
-        self.assertIn("Deprecated: Skill Authoring", skill)
         self.assertIn("Deprecated for skill authoring", start_flow)
         self.assertIn("> Deprecated:", skill_create)
         self.assertIn("> Deprecated:", skill_edit)
@@ -128,8 +140,8 @@ class TestSpecTemplates(unittest.TestCase):
                 self.assertIsNone(old.search(path.read_text(encoding="utf-8")))
 
     def test_final_check_and_amend_are_part_of_completion(self):
-        skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
-        steps = skill[skill.index("### Complete an Initiative") :]
+        skill = procedure_text()
+        steps = completion_text()[completion_text().index("### Complete an Initiative") :]
         self.assertLess(steps.index("emergence/final-check.md"), steps.index("Reconcile canon"))
         self.assertLess(steps.index("report {name} --changes"), steps.index("**Step 4"))
         self.assertIn("Do not put it in the PR description", steps)
@@ -148,9 +160,11 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertIn("latest amendment", prompt)
 
     def test_completion_steps_generate_the_report_between_archive_and_commit(self):
-        skill = (ROOT / "src" / "cicadas" / "SKILL.md").read_text()
-        initiative = skill[skill.index("### Complete an Initiative"):skill.index("### Resuming Mid-Initiative")]
-        lightweight = skill[skill.index("### Lightweight Paths"):skill.index("## Agent Operations")]
+        skill = procedure_text()
+        completion = completion_text()
+        initiative = completion[completion.index("### Complete an Initiative"):]
+        tweak = (ROOT / "src" / "cicadas" / "operations" / "tweak-fix.md").read_text()
+        lightweight = tweak[tweak.index("### Lightweight Paths"):]
         for section in (initiative, lightweight):
             archive = section.index("cicadas.py archive")
             report = section.index("cicadas.py report", archive)
@@ -185,8 +199,8 @@ class TestSpecTemplates(unittest.TestCase):
         for name in ("SKILL.md", "implementation.md", "headless/HEADLESS.md", "templates/tasks.md"):
             self.assertIn("code-review.md", (base / name).read_text(), name)
         skill = (base / "SKILL.md").read_text()
-        self.assertNotIn("not written to disk", skill)
-        self.assertLessEqual(len(skill.split()), 7369)
+        self.assertNotIn("not written to disk", procedure_text())
+        self.assertLessEqual(len(skill), 12000, "the core is read on every turn; keep it small")
 
     def test_the_command_is_the_default_way_to_review(self):
         base = ROOT / "src" / "cicadas"

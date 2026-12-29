@@ -129,7 +129,7 @@ bash install.sh --update
 |-------|------------|
 | `claude-code` | `.claude/skills/cicadas` symlink (uses project `CLAUDE.md` if present) |
 | `antigravity` | `.agents/skills/cicadas` symlink |
-| `cursor` | `.cursor/rules/cicadas.mdc` (copy of `SKILL.md`; guardrails are in the skill) |
+| `cursor` | `.cursor/rules/cicadas.mdc` (one combined file: `SKILL.md` and every operations and reference file; guardrails are in the skill) |
 | `rovodev` | `.rovodev/skills/cicadas` symlink |
 | `codex` | `$CODEX_HOME/skills/cicadas` or `~/.codex/skills/cicadas` symlink (restart Codex after install) |
 | `none` | Skip; configure manually |

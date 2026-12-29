@@ -10,7 +10,7 @@ approved edits (changes C1 to C3, merges, removals R1 to R3 and R5), adds the ne
 routing lines, and writes the reworded-rules record.
 
 Every baseline line gets one ledger entry. Usage:
-  python3 tools/skill_split/build_split.py --stage copy|core
+  python3 tools/skill_split/build_split.py --stage copy|shrink|core
 """
 
 import argparse
@@ -123,9 +123,8 @@ REVIEW_LINE: str = "Before the PR, the code review and the security review must 
 # Approved edits (stage core). Keys are baseline line numbers; each one is checked
 # against the expected start of the line so a renumbered baseline fails loudly.
 EDITS: list[dict] = [
-    {"line": 109, "expect": "## Process", "keep_heading": True},
-    {"line": 122, "expect": "4. When the next task", "action": "merge", "into": 0, "into_expect": "7. **Pause at `Open PR` Tasks**", "note": "C4: duplicate of Guardrail 7"},
-    {"line": 16, "expect": "- **Specs travel one way**", "action": "merge", "into": 0, "into_expect": "5. **Specs Travel One Way**", "note": "C3: duplicate of Guardrail 5"},
+    {"line": 122, "expect": "4. When the next task", "action": "merge", "change_id": "C4", "into": 0, "into_expect": "7. **Pause at `Open PR` Tasks**", "note": "C4: duplicate of Guardrail 7"},
+    {"line": 16, "expect": "- **Specs travel one way**", "action": "merge", "change_id": "C3", "into": 0, "into_expect": "5. **Specs Travel One Way**", "note": "C3: duplicate of Guardrail 5"},
     {"line": 547, "expect": "**Action**: The Agent evaluates whether a change affects peer branches", "action": "change", "change_id": "C1",
      "to": "**Action**: The Agent evaluates whether a change affects peer branches and runs `signalboard.py` autonomously if needed.",
      "note": "C1: drift fix, script is signalboard.py"},
@@ -191,93 +190,110 @@ def front_matter(key: str) -> str:
     return f"---\nsummary: \"{summary}\"\nread_when: \"{FRONT_MATTER[key]}\"\n---\n\n"
 
 
+def collapse(lines: list[str]) -> list[str]:
+    """Drop blank lines that follow another blank line (left behind by removed blocks)."""
+    out: list[str] = []
+    for line in lines:
+        if line.strip() == "" and out and out[-1].strip() == "":
+            continue
+        out.append(line)
+    return out
+
+
 def build(stage: str) -> None:
+    final: bool = stage == "core"  # approved wording changes and removals
+    split: bool = stage in ("shrink", "core")  # the verbatim move and the routing
     lines: list[str] = BASELINE.read_text(encoding="utf-8").splitlines()
     dests: list[str] = assign(lines)
     entries: list[dict] = []
     reworded: list[str] = []
 
     edits_by_line: dict[int, dict] = {}
-    if stage == "core":
+    if final:
         for e in EDITS:
-            n = e["line"]
-            assert lines[n - 1].startswith(e["expect"]), (n, lines[n - 1][:60])
-            edits_by_line[n] = e
+            matches = [i + 1 for i, l in enumerate(lines) if l.startswith(e["expect"])]
+            assert len(matches) == 1, (e["expect"], matches)
+            e["line"] = matches[0]
+            edits_by_line[matches[0]] = e
         # the 'into' guardrails are resolved by text, so the ledger can name them
         for e in EDITS:
             if "into_expect" in e:
                 matches = [i + 1 for i, l in enumerate(lines) if l.startswith(e["into_expect"])]
                 assert len(matches) == 1, e["into_expect"]
                 e["into"] = matches[0]
-    removed: dict[int, str] = removal_of(lines) if stage == "core" else {}
+    removed: dict[int, str] = removal_of(lines) if final else {}
 
     ops_lines: dict[str, list[str]] = {k: [] for k in FILES}
     core_lines: list[str] = []
     inserts_after: dict[int, list[str]] = {}
-    if stage == "core":
-        inserts_after[109] = FLOW
-        inserts_after[146] = ROUTING
-        inserts_after[485] = ["", "The operation details are in the files named in the routing table above; Reflect and the other agent operations are there."]
+    if split:
+        def line_of(prefix: str) -> int:
+            hits = [i + 1 for i, l in enumerate(lines) if l.startswith(prefix)]
+            assert len(hits) == 1, (prefix, hits)
+            return hits[0]
+        inserts_after[line_of("## Process")] = FLOW
+        inserts_after[line_of("## Operations")] = ROUTING
+        inserts_after[line_of("## Agent Operations (LLM)")] = ["", "The operation details are in the files named in the routing table above; Reflect and the other agent operations are there."]
     light = [i + 1 for i, l in enumerate(lines) if l.startswith(LIGHTWEIGHT_ANCHOR)]
     assert len(light) == 1
     light_insert_line = light[0]
+    inserted: list[dict] = []
 
     for n, text in enumerate(lines, start=1):
         key = dests[n - 1]
         dest = path_for(key)
         if text.strip():
-            # The core still holds every line during the copy stage; a moved line also has its verbatim copy in dest.
-            entry: dict = {"line": n, "text": text, "disposition": "keep", "dest": CORE if key != CORE_KEY else dest}
-            if key != CORE_KEY:
-                entry["copy_to"] = dest
-            if stage == "core" and n in removed:
-                entry = {"line": n, "text": text, "disposition": "remove", "removal_id": removed[n], "approved": True}
-                reworded.append(f"| {n} | {removed[n]} removed | {text[:110]} | (none) |")
-            elif stage == "core" and n in edits_by_line:
+            entry: dict = {"line": n, "text": text, "disposition": "keep", "dest": dest}
+            if final and n in edits_by_line:
                 e = edits_by_line[n]
                 if e["action"] == "merge":
-                    entry = {"line": n, "text": text, "disposition": "merge", "into": e["into"], "note": e["note"]}
+                    target_text: str = lines[e["into"] - 1]
+                    entry = {"line": n, "text": text, "disposition": "merge", "into": e["into"], "change_id": e["change_id"],
+                             "to": target_text, "approved": True, "note": e["note"]}
                     reworded.append(f"| {n} | merged into line {e['into']} ({e['note']}) | {text[:110]} | (kept in Guardrail) |")
                 else:
                     entry = {"line": n, "text": text, "disposition": "change", "dest": dest, "change_id": e["change_id"],
                              "to": e["to"], "approved": True, "note": e["note"]}
                     reworded.append(f"| {n} | {e['change_id']}: {e['note']} | {text[:110]} | {e['to'][:110]} |")
+            elif final and n in removed:
+                entry = {"line": n, "text": text, "disposition": "remove", "removal_id": removed[n], "approved": True}
+                reworded.append(f"| {n} | {removed[n]} removed | {text[:110]} | (none) |")
             entries.append(entry)
-        if stage == "core" and n in removed:
+        if final and n in removed:
             continue
-        if stage == "core" and n in edits_by_line and edits_by_line[n]["action"] == "merge":
+        if final and n in edits_by_line and edits_by_line[n]["action"] == "merge":
             pass
-        elif stage == "core" and n in edits_by_line and edits_by_line[n]["action"] == "change":
+        elif final and n in edits_by_line and edits_by_line[n]["action"] == "change":
             ops_lines[key].append(edits_by_line[n]["to"]) if key != CORE_KEY else core_lines.append(edits_by_line[n]["to"])
         elif key == CORE_KEY:
             core_lines.append(text)
         else:
             ops_lines[key].append(text)
-        if stage == "core" and key == CORE_KEY and n in inserts_after:
+        if split and key == CORE_KEY and n in inserts_after:
             core_lines.extend(inserts_after[n])
-        if stage == "core" and n == light_insert_line:
+            inserted.append({"change_id": "SPLIT", "approved": True, "dest": CORE, "lines": inserts_after[n]})
+        if final and n == light_insert_line:
             ops_lines["tweak"].append(REVIEW_LINE)
+            inserted.append({"change_id": "C2", "approved": True, "dest": FILES["tweak"], "lines": [REVIEW_LINE]})
     for e in entries:
-        if e["disposition"] == "keep" and stage == "core":
+        if e["disposition"] == "keep" and final:
             pass
 
     # Write operation files and the reference file (both stages).
     for key, rel in FILES.items():
         path = REPO / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        body = "\n".join(ops_lines[key]).strip("\n")
+        body = "\n".join(collapse(ops_lines[key])).strip("\n")
         path.write_text(front_matter(key) + body + "\n", encoding="utf-8")
-    if stage == "core":
-        (REPO / CORE).write_text("\n".join(core_lines).strip("\n") + "\n", encoding="utf-8")
+    for key, rel in FILES.items():  # each generated front matter block is an approved insert
+        inserted.append({"change_id": "SPLIT", "approved": True, "dest": rel, "lines": front_matter(key).splitlines()})
+    if split:
+        (REPO / CORE).write_text("\n".join(collapse(core_lines)).strip("\n") + "\n", encoding="utf-8")
 
-    # The generated front matter of each operations and reference file is recorded as an approved insert.
-    inserts: list[dict] = [
-        {"change_id": "SPLIT", "approved": True, "dest": rel, "lines": front_matter(key).splitlines()} for key, rel in FILES.items()
-    ]
     doc = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "stage": stage, "approvals": APPROVALS,
-           "entries": entries, "inserts": inserts}
+           "entries": entries, "inserts": inserted}
     LEDGER.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    if stage == "core":
+    if final:
         header = ["# Reworded rules and removals", "", "Generated by tools/skill_split/build_split.py from the approved plan.",
                   "Every row is a baseline line that changed, merged or was removed. Lines not in this list are kept verbatim.",
                   "Routing and flow lines added to the core are new text, not baseline lines; they are listed here too.", "",
@@ -291,7 +307,7 @@ def build(stage: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=("copy", "core"), required=True)
+    parser.add_argument("--stage", choices=("copy", "shrink", "core"), required=True)
     build(parser.parse_args().stage)
 
 

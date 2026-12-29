@@ -46,6 +46,24 @@ class TestInstallScript(unittest.TestCase):
             check=False,
         )
 
+    def test_cursor_gets_one_combined_rule_with_every_operation_file(self):
+        (self.install_dir / "operations").mkdir()
+        (self.install_dir / "reference").mkdir()
+        (self.install_dir / "operations" / "feature.md").write_text(
+            "---\nsummary: \"Feature: moved.\"\nread_when: \"Read when.\"\n---\n\n### Feature procedure\nStep one.\n"
+        )
+        (self.install_dir / "reference" / "cli.md").write_text("---\nsummary: \"CLI.\"\nread_when: \"Read.\"\n---\n\n## CLI\n")
+        result = self._run_setup_agents("cursor")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rule = (self.repo_dir / ".cursor" / "rules" / "cicadas.mdc").read_text()
+        self.assertTrue(rule.startswith("---\nname: cicadas\n"))
+        self.assertIn("### Feature procedure\nStep one.", rule)
+        self.assertIn("## CLI", rule)
+        self.assertNotIn("read_when:", rule)
+        self.assertLess(rule.index("name: cicadas"), rule.index("### Feature procedure"))
+        self.assertLess(rule.index("### Feature procedure"), rule.index("## CLI"))
+
     def test_codex_agent_accepted_with_custom_codex_home(self):
         codex_home = self.test_dir / "custom-codex-home"
         result = self._run_setup_agents("codex", {"CODEX_HOME": str(codex_home)})

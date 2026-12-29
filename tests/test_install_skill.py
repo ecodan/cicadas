@@ -838,7 +838,9 @@ class TestCompanions(InstallTest):
 class TestPrPrepPointer(unittest.TestCase):
     """The instructions point to the companion before each PR step; open-pr itself does not know it."""
 
-    SKILL: str = (REPO / "src" / "cicadas" / "SKILL.md").read_text()
+    SKILL: str = "\n".join(
+        p.read_text() for p in [REPO / "src" / "cicadas" / "SKILL.md", *sorted((REPO / "src" / "cicadas" / "operations").glob("*.md"))]
+    )
     TITLE: str = "Before Opening a PR"
 
     def test_section_says_how_to_find_the_skill(self) -> None:
