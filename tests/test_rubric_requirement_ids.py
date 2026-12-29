@@ -111,10 +111,11 @@ class TestRequirementIdParsing(CicadasTest):
         d = self.root / "comment-cite"
         d.mkdir()
         (d / "prd.md").write_text("**FR-1.1:** Export.\n")
-        misses = self._misses(
-            d,
-            "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n- [ ] Set up the build <!-- id: 1 -->\n",
+        tasks = (
+            "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n"
+            "- [ ] Set up the build <!-- id: 1 -->\n"
         )
+        misses = self._misses(d, tasks)
         self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
 
     def test_unicode_line_separator_does_not_open_a_fence(self) -> None:
@@ -148,3 +149,26 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "technical-brief.md").write_text("## Design\n\n  ### FR-1 Export\n\n- Acceptance: exports.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-2 <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-1 is not referenced by any task"])
+
+    def test_fence_inside_html_comment_does_not_hide_later_text(self) -> None:
+        d = self.root / "comment-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("<!--\n```\n-->\n**FR-2.1:** Visible.\n```\nnotes\n```\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-2.1 is not referenced by any task"])
+
+    def test_fenced_citation_inside_blockquote_does_not_count(self) -> None:
+        d = self.root / "quote-fence"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n> ```\n> FR-1.1\n> ```\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_comment_marker_in_code_span_does_not_hide_a_heading(self) -> None:
+        d = self.root / "span-comment"
+        d.mkdir()
+        (d / "technical-brief.md").write_text(
+            "Use `<!--` to open a comment.\n\n### FR-7 Visible\n\n- Acceptance: visible.\n\nClose with `-->` here.\n"
+        )
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-7 is not referenced by any task"])
