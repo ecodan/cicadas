@@ -2,6 +2,7 @@
 This document defines the rules for an **Implementation Agent**. These rules prevent agents from "running amok" and ensure changes are made within the correct safety boundaries.
 
 ## 1. The Hard Stop
+These rules are defaults. A direct instruction from the Builder overrides one, as set out under **Override** in `SKILL.md`; an override never reaches a later step such as opening, merging or archiving.
 An agent MUST stop and wait for human review after the **Emergence** phase (generating `tasks.md`).
 - **Rule**: Do not start implementing code until the user explicitly says "Kickoff" or "Start a Feature".
 - **Why**: The `tasks.md` file often needs human correction for granularity and parallelism.
