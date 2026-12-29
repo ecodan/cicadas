@@ -176,13 +176,14 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
 # A requirement id is `FR-` (or `FR` before a digit) plus dotted or hyphenated parts: FR-1, FR-1.1, FR-auth-login.
 FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
 FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
-FR_BOLD_LINE: str = r"^\*\*(" + FR_ID + r")[^*\n]*:\*\*"
-FENCE_OPEN: re.Pattern[str] = re.compile(r"[ \t]*(`{3,}|~{3,})")
+# Atomic group: without it a long `**FR-` line with no colon backtracks quadratically.
+FR_BOLD_LINE: str = r"^\*\*((?>" + FR_ID + r"))[^*\n]*:\*\*"
+FENCE_OPEN: re.Pattern[str] = re.compile(r" {0,3}(`{3,}|~{3,})")
 
 
 def _find_fence_close(lines: list[str], start: int, char: str, length: int) -> int | None:
     """Index of the first line from `start` that closes a fence of `length` `char`s: same character, at least as long, nothing else."""
-    closer: re.Pattern[str] = re.compile(rf"[ \t]*{re.escape(char)}{{{length},}}[ \t]*")
+    closer: re.Pattern[str] = re.compile(rf" {{0,3}}{re.escape(char)}{{{length},}}[ \t]*")
     for j in range(start, len(lines)):
         if closer.fullmatch(lines[j].rstrip("\r\n")):
             return j
@@ -196,7 +197,7 @@ def _without_code_blocks(text: str) -> str:
     """Drop fenced code blocks, following CommonMark for the fence itself. A fence opens only at the start of a line,
     a backtick fence's info string cannot hold backticks, and a closer must match the opener's character and length.
     A fence with no closer is kept, so a malformed file cannot hide requirements from the check."""
-    lines: list[str] = text.splitlines(keepends=True)
+    lines: list[str] = [ln for ln in re.split(r"(?<=\n)", text) if ln]  # split on \n only: CommonMark has no other line breaks
     keep: list[bool] = [True] * len(lines)
     unclosed: set[tuple[str, int]] = set()  # once a fence has no closer, no later one of its kind has one either
     i: int = 0
@@ -223,11 +224,6 @@ def _requirement_ids(text: str) -> set[str]:
     ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
     ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
     return ids
-
-
-def _reference_pattern(req_id: str) -> str:
-    """Match `req_id` as a whole token: `FR-1` must not match inside `FR-1.1` or `FR-1.10`."""
-    return rf"(?<![\w.-]){re.escape(req_id)}(?![\w-]|\.\w)"
 
 
 def _fr_sections(text: str) -> list[tuple[str, str]]:
@@ -273,7 +269,8 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         if p.exists():
             ids |= _requirement_ids(p.read_text())
     body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
-    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), body)]
+    cited: set[str] = set(re.findall(r"(?<![\w.-])" + FR_ID, body))  # whole tokens, so FR-1 is not cited by FR-1.1 or FR-1-retry
+    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if i not in cited]
 
 
 def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:

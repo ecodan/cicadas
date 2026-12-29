@@ -113,3 +113,17 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n- [ ] Set up the build <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+
+    def test_unicode_line_separator_does_not_open_a_fence(self) -> None:
+        d = self.root / "u2028"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\u2028```\n**FR-9.9:** Visible requirement.\n```\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-9.9 is not referenced by any task"])
+
+    def test_indented_four_or_more_is_not_a_fence(self) -> None:
+        d = self.root / "indented"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n\n      ```\n**FR-9.9:** Visible requirement.\n      ```\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-9.9 is not referenced by any task"])
