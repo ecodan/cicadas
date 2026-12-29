@@ -41,7 +41,12 @@ def main() -> None:
     if args.out.exists():
         if not args.force:
             raise SystemExit(f"{args.out} exists; pass --force to rewrite it (recorded approvals are kept)")
-        approvals = json.loads(args.out.read_text(encoding="utf-8")).get("approvals", {})
+        previous: dict = json.loads(args.out.read_text(encoding="utf-8"))
+        if not isinstance(previous.get("approvals", {}), dict):
+            raise SystemExit(f"{args.out} has malformed approvals; fix it by hand")
+        if previous.get("inserts") or any(e.get("disposition") != "keep" for e in previous.get("entries", [])):
+            raise SystemExit(f"{args.out} records dispositions or inserts; rebuild it with build_split.py, not make_ledger.py")
+        approvals = previous.get("approvals", {})
     entries: list[dict] = build_entries(args.baseline.read_text(encoding="utf-8"), lambda n, t: SKILL_DEST)
     doc: dict = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "approvals": approvals, "entries": entries}
     args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
