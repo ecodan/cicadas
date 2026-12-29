@@ -49,6 +49,15 @@ class TestSkillContract(unittest.TestCase):
     def test_core_is_within_the_size_cap(self) -> None:
         self.assertLessEqual(len(self.core), CORE_LIMIT)
 
+    def test_cicadas_dir_is_defined_before_its_first_use(self) -> None:
+        self.assertIn("`{cicadas-dir}` refers to the directory containing this skill's files", self.core)
+        self.assertLess(self.core.index("`{cicadas-dir}` refers to"), self.core.index("{cicadas-dir}/"))
+
+    def test_directive_checkpoints_are_named(self) -> None:
+        line: str = next(l for l in self.core.splitlines() if "directive checkpoints" in l)
+        for boundary in ("Approach and Tasks", "kickoff", "partition completes", "initiative completes"):
+            self.assertIn(boundary, line)
+
     def test_all_ten_guardrails_are_in_the_core(self) -> None:
         guardrails: str = self.core.split("## Guardrails", 1)[1].split("\n## ", 1)[0]
         for number, title in enumerate(GUARDRAILS, start=1):

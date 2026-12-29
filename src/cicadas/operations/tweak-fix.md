@@ -26,7 +26,7 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
    git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
    ```
 8. **Open PR** (first see **Before Opening a PR**): `python {cicadas-dir}/scripts/cicadas.py open-pr --base main` — the PR now contains both the implementation *and* the archive in one changeset (1-PR flow).
-Before the PR, the code review and the security review must have passed or been recorded as skipped with a reason (Guardrail 5).
+   Before the PR, both the code review and the security review must pass (Guardrail 5).
    Reply with the PR link, the path to `report.html` and any open items, in a few lines, instead of a long summary. A failed `report` never blocks completion.
 9. **Builder merges the PR**. Then generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`.
 10. **Branch cleanup**: Offer to delete the fix/tweak branch locally and on remote:

@@ -18,6 +18,8 @@ The Cicadas methodology is a sustainable spec-driven development approach where:
 
 > Throughout this document, `main` refers to the project's default branch (typically `main` or `master`, as configured).
 
+> **Note**: `{cicadas-dir}` refers to the directory containing this skill's files (e.g., `src/cicadas/` or wherever Cicadas is installed in the target project). In the single combined Cursor rule file there are no separate files: each operations and reference file is included in full after this core, so read the section under its heading in place of opening the file.
+
 > **If the `cicadas` command is on your PATH** (installed with `pipx install cicadas` or `uv tool install cicadas`, then `cicadas install-skill`), run `cicadas <subcommand>` wherever this document shows `python {cicadas-dir}/scripts/cicadas.py <subcommand>`.
 
 Cicadas is the orchestrator — a set of portable CLI scripts and agent instructions that manages the Cicadas lifecycle: initiative kickoff, branch registration, conflict detection, spec amendments, signaling, synthesis, merging, and queries.
@@ -58,7 +60,7 @@ Read the file for the activity you are doing. The hard stops and guardrails in t
 | Exact CLI command, builder command aliases, templates | `{cicadas-dir}/reference/cli.md` |
 
 Always, whichever file you open:
-- At each of the four directive checkpoints, write `handoff.md` (`{cicadas-dir}/operations/handoff.md`).
+- At each of the four directive checkpoints (after Approach and Tasks are approved, after kickoff, after each partition completes, and after the initiative completes), write `handoff.md` (`{cicadas-dir}/operations/handoff.md`).
 - Treat prior conversation as non-authoritative after a reset: reload `canon/summary.md`, the spec front matter and the indexed sections.
 - Start the kickoff only after the Builder approves the drafts.
 - When a partition finishes or changes course, pass on only what unfinished partitions need; a departure from the request gets an amendment.
