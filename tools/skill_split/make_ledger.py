@@ -37,6 +37,8 @@ def main() -> None:
     args: argparse.Namespace = parser.parse_args()
     if args.out.is_symlink():
         raise SystemExit(f"{args.out} is a symlink; refusing to write through it")
+    if args.out.exists() and args.out.stat().st_nlink > 1:
+        raise SystemExit(f"{args.out} is a hard link; refusing to write through it")
     approvals: dict = {}
     if args.out.exists():
         if not args.force:
