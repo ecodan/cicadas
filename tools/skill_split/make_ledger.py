@@ -11,6 +11,7 @@ Usage: python3 tools/skill_split/make_ledger.py [--baseline PATH] [--out PATH]
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 REPO: Path = Path(__file__).resolve().parents[2]
@@ -19,7 +20,7 @@ LEDGER: Path = REPO / "tests" / "fixtures" / "skill-split-ledger.json"
 SKILL_DEST: str = "src/cicadas/SKILL.md"
 
 
-def build_entries(baseline_text: str, dest_for_line) -> list[dict]:
+def build_entries(baseline_text: str, dest_for_line: Callable[[int, str], str]) -> list[dict]:
     entries: list[dict] = []
     for number, text in enumerate(baseline_text.splitlines(), start=1):
         if not text.strip():
@@ -32,9 +33,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", type=Path, default=BASELINE)
     parser.add_argument("--out", type=Path, default=LEDGER)
+    parser.add_argument("--force", action="store_true", help="overwrite an existing ledger")
     args = parser.parse_args()
+    if args.out.exists() and not args.force:
+        raise SystemExit(f"{args.out} exists; pass --force to rewrite it (this drops recorded approvals)")
     entries = build_entries(args.baseline.read_text(encoding="utf-8"), lambda n, t: SKILL_DEST)
-    doc = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "entries": entries}
+    doc = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "approvals": {}, "entries": entries}
     args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {len(entries)} entries to {args.out}")
 
