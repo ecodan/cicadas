@@ -35,11 +35,23 @@ sys.path.insert(0, str(REPO / "src" / "cicadas" / "scripts"))
 import validate_skill  # noqa: E402
 
 
+def is_line_number(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def nonblank_lines(text: str) -> list[tuple[int, str]]:
     return [(n, line) for n, line in enumerate(text.splitlines(), start=1) if line.strip()]
 
 
 def check_coverage(doc: dict, baseline_text: str) -> list[str]:
+    """Fail closed: a malformed ledger is a reported error, never a traceback."""
+    try:
+        return _check_coverage(doc, baseline_text)
+    except MALFORMED as error:
+        return [f"the ledger is malformed and cannot be checked: {type(error).__name__}"]
+
+
+def _check_coverage(doc: dict, baseline_text: str) -> list[str]:
     """Every non-blank baseline line has exactly one ledger entry with the same text."""
     errors: list[str] = []
     expected: dict[int, str] = dict(nonblank_lines(baseline_text))
@@ -49,8 +61,8 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
     entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
     if len(entries) != len(raw_entries):
         return [*errors, "the ledger holds an entry that is not an object"]
-    errors.extend(f"an entry has no line number: {e.get('text')!r}" for e in entries if not isinstance(e.get("line"), int))
-    counts: Counter[int] = Counter(e.get("line") for e in entries if isinstance(e.get("line"), int))
+    errors.extend(f"an entry has no line number: {e.get('text')!r}" for e in entries if not is_line_number(e.get("line")))
+    counts: Counter[int] = Counter(e.get("line") for e in entries if is_line_number(e.get("line")))
     for line, count in counts.items():
         if count > 1:
             errors.append(f"line {line} has {count} ledger entries")
@@ -60,7 +72,7 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
         errors.append(f"ledger entry for line {line}, which is blank or past the end of the baseline")
     for e in entries:
         line = e.get("line")
-        if isinstance(line, int) and line in expected and expected[line] != e.get("text"):
+        if is_line_number(line) and line in expected and expected[line] != e.get("text"):
             errors.append(f"ledger text for line {line} does not match the baseline")
     return errors
 
@@ -160,7 +172,18 @@ def non_blank(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.strip()]
 
 
+MALFORMED: tuple[type[Exception], ...] = (OSError, ValueError, TypeError, RuntimeError, AttributeError, KeyError, IndexError)
+
+
 def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
+    """Fail closed: a malformed ledger is a reported error, never a traceback."""
+    try:
+        return _check_dispositions(doc, root, baseline_text)
+    except MALFORMED as error:
+        return [f"the ledger is malformed and cannot be checked: {type(error).__name__}"]
+
+
+def _check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
     """Account for every destination line; every change, merge, insert and removal needs an approval.
 
     Design limits: a merge may only point at text that is already kept (it adds no new line), and
@@ -178,7 +201,7 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
     entries: list[dict] = [e for e in raw_entries if isinstance(e, dict)]
     if len(entries) != len(raw_entries):
         errors.append("the ledger holds an entry that is not an object")
-    by_line: dict[int, dict] = {e.get("line"): e for e in entries if isinstance(e.get("line"), int)}
+    by_line: dict[int, dict] = {e.get("line"): e for e in entries if is_line_number(e.get("line"))}
     kept_order: dict[str, list[str]] = {}
     expected: dict[str, Counter[str]] = {}
     merge_targets: list[tuple[int, str, str]] = []
@@ -206,7 +229,7 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         line: int = e.get("line")
         disposition: str = e.get("disposition")
         text: str = text_of(e.get("text"))
-        if not isinstance(line, int):
+        if not is_line_number(line):
             errors.append(f"an entry has no line number: {text!r}")
             continue
         if disposition not in DISPOSITIONS:

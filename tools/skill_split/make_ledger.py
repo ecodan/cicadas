@@ -43,7 +43,12 @@ def main() -> None:
     if args.out.exists():
         if not args.force:
             raise SystemExit(f"{args.out} exists; pass --force to rewrite it (recorded approvals are kept)")
-        previous: dict = json.loads(args.out.read_text(encoding="utf-8"))
+        try:
+            previous: dict = json.loads(args.out.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as error:
+            raise SystemExit(f"{args.out} cannot be read as a ledger ({type(error).__name__}); fix or remove it by hand") from None
+        if not isinstance(previous, dict) or not isinstance(previous.get("entries", []), list):
+            raise SystemExit(f"{args.out} is not a ledger; fix or remove it by hand")
         if not isinstance(previous.get("approvals", {}), dict):
             raise SystemExit(f"{args.out} has malformed approvals; fix it by hand")
         routed: bool = any(e.get("disposition") != "keep" or e.get("dest") != SKILL_DEST or "copy_to" in e for e in previous.get("entries", []))
