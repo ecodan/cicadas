@@ -173,14 +173,16 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
     return [] if len(rows) >= 2 else [f"section `{heading}` has no table data rows"]
 
 
-FR_HEADING: str = r"^#{3,4} (FR-?\w+(?:\.\w+)*)\b.*$"
-FR_BOLD_LINE: str = r"^\*\*(FR-?\w+(?:\.\w+)*):\*\*"
+FR_HEADING: str = r"^#{3,4} (FR-?\w+(?:[.-]\w+)*)\b.*$"
+FR_BOLD_LINE: str = r"^\*\*(FR-?\w+(?:[.-]\w+)*)[^*\n]*:\*\*"
 
 
 def _requirement_ids(text: str) -> set[str]:
-    """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` lines (PRD template)."""
-    ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, text, re.MULTILINE)}
-    ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, text, re.MULTILINE)}
+    """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` or `**FR-X.Y (Title):**` lines (PRD template).
+    IDs inside fenced code blocks are examples, not requirements."""
+    body: str = strip_fences(text)
+    ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
+    ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
     return ids
 
 
@@ -231,7 +233,8 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         p: Path = folder / name
         if p.exists():
             ids |= _requirement_ids(p.read_text())
-    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), text)]
+    body: str = strip_fences(text)
+    return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), body)]
 
 
 def _links_resolve(path: Path, text: str, folder: Path, args: dict[str, Any]) -> list[str]:

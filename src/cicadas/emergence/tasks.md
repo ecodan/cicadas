@@ -57,6 +57,7 @@ Use the template at `{cicadas-dir}/templates/tasks.md`.
 -   **Verify-ability**: Each task should have a clear "done" state.
 -   **Dependencies**: Identify blockers.
 -   **Acceptance Criteria**: Each task should include criteria for what "done" looks like.
+-   **Requirement IDs**: Cite every requirement ID in the task that delivers it, e.g. `- [ ] Export the report (FR-1.1) <!-- id: 3 -->`. Every requirement in `prd.md` (`**FR-1.1:**` or titled `**FR-2.3 (Title):**`) and `technical-brief.md` (`### FR-n`) must be cited by at least one task. IDs inside fenced code blocks do not count.
 
 ---
 
