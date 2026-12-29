@@ -61,7 +61,7 @@ Criteria are `deterministic` (run by `headless check`) or `judged` (applied by t
       "id": "tasks.cover-requirements",
       "severity": "blocking",
       "kind": "deterministic",
-      "statement": "Every requirement is referenced by at least one task.",
+      "statement": "Every requirement ID (FR-n in technical-brief.md, FR-X.Y or a titled bold ID in prd.md) is cited by at least one task, outside code fences.",
       "how_to_verify": "Run `headless check`; the built-in check reports the failing items.",
       "check": "tasks_cover_requirements",
       "args": {}

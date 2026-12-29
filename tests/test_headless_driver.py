@@ -321,3 +321,26 @@ class TestRubrics(CicadasTest):
         ids = [f.criterion for f in rubric.run_deterministic(d / "tasks.md", "tasks", d)]
         self.assertIn("tasks.map-to-partitions", ids)
         self.assertIn("tasks.cover-requirements", ids)
+
+    def test_tasks_cover_prd_bold_requirement_ids(self) -> None:
+        d = self.root / "prd-fr"
+        d.mkdir()
+        (d / "prd.md").write_text("# PRD\n\n## Functional Requirements\n\n**FR-1.1:** Export.\n- detail\n\n**FR-1.2:** Import.\n- detail\n")
+        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n- [ ] Implement FR-1.2 <!-- id: 2 -->\n")
+        self.assertEqual([f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"], [])
+
+        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        misses = [f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"]
+        self.assertEqual(misses, ["requirement FR-1.2 is not referenced by any task"])
+
+    def test_parent_id_is_not_covered_by_child_reference(self) -> None:
+        d = self.root / "prd-child"
+        d.mkdir()
+        (d / "prd.md").write_text("**FR-1.1:** Export.\n")
+        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.10 <!-- id: 1 -->\n")
+        misses = [f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"]
+        self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
+        (d / "prd.md").write_text("**FR-1:** Export.\n")
+        (d / "tasks.md").write_text("## Partition: feat/a\n\n- [ ] Implement FR-1.1 <!-- id: 1 -->\n")
+        misses = [f.message for f in rubric.run_deterministic(d / "tasks.md", "tasks", d) if f.criterion == "tasks.cover-requirements"]
+        self.assertEqual(misses, ["requirement FR-1 is not referenced by any task"])
