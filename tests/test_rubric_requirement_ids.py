@@ -179,3 +179,10 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "technical-brief.md").write_text("<!-->\n### FR-1 Visible\n\n- Acceptance: visible.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
         self.assertEqual(misses, ["requirement FR-1 is not referenced by any task"])
+
+    def test_empty_comment_then_bold_requirement_is_visible(self) -> None:
+        d = self.root / "empty-then-bold"
+        d.mkdir()
+        (d / "prd.md").write_text("<!--->\n\n**FR-6:** Title\n\n<!-- later -->\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Do other work <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-6 is not referenced by any task"])

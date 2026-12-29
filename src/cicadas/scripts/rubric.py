@@ -225,28 +225,34 @@ def _strip_hidden(text: str) -> str:
                     i = close + 1
                     continue
         kept: list[str] = []
-        seg: str = line
-        seg_off: int = offset
-        while seg:
+        p: int = 0  # index into `line`; only moves forward, so the scan is linear
+        while p < len(line):
             if in_comment:
-                e: int = seg.find("-->")
+                e: int = line.find("-->", p)
                 if e < 0:
-                    seg = ""
                     break
-                seg, seg_off = seg[e + 3 :], seg_off + e + 3
-                in_comment = False
+                p, in_comment = e + 3, False
                 continue
-            st: int = seg.find("<!--")
-            while st >= 0 and seg[:st].count("`") % 2 == 1:  # inside a code span on this line: not a comment
-                st = seg.find("<!--", st + 4)
-            if st >= 0 and not no_more_comments and text.find("-->", seg_off + st + 4) < 0:
-                no_more_comments = True
+            st: int = line.find("<!--", p)
+            ticks: int = 0  # backticks between p and the candidate; an odd count means the candidate is inside a code span
+            cursor: int = p
+            while st >= 0:
+                ticks += line.count("`", cursor, st)
+                cursor = st
+                if ticks % 2 == 0:
+                    break
+                st = line.find("<!--", st + 4)
+            if st >= 0 and (line.startswith("<!-->", st) or line.startswith("<!--->", st)):  # CommonMark: an empty comment closes at once
+                kept.append(line[p:st])
+                p = st + (5 if line.startswith("<!-->", st) else 6)
+                continue
+            if st >= 0 and not no_more_comments and text.find("-->", offset + st + 4) < 0:
+                no_more_comments = True  # no closer after this opener, so none after any later opener either
             if st < 0 or no_more_comments:  # no comment, or an unclosed one: keep the text
-                kept.append(seg)
+                kept.append(line[p:])
                 break
-            kept.append(seg[:st])
-            seg, seg_off = seg[st + 4 :], seg_off + st + 4
-            in_comment = True
+            kept.append(line[p:st])
+            p, in_comment = st + 4, True
         out.append("".join(kept))
         offset += len(line)
         i += 1
