@@ -184,8 +184,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
     def test_checker_rejects_an_unapproved_merge(self) -> None:
         doc = json.loads(json.dumps(self.doc))
         target = doc["entries"][0]
-        doc["entries"][1] = {"line": doc["entries"][1]["line"], "text": doc["entries"][1]["text"],
-                             "disposition": "merge", "into": target["line"]}
+        doc["entries"][1] = {"line": doc["entries"][1]["line"], "text": doc["entries"][1]["text"], "disposition": "merge", "into": target["line"]}
         self.assertTrue(any("no approval" in e for e in check_dispositions(doc, REPO)))
 
     def test_checker_rejects_a_destination_outside_the_repository(self) -> None:
