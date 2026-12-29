@@ -44,8 +44,9 @@ def main() -> None:
         previous: dict = json.loads(args.out.read_text(encoding="utf-8"))
         if not isinstance(previous.get("approvals", {}), dict):
             raise SystemExit(f"{args.out} has malformed approvals; fix it by hand")
-        if previous.get("inserts") or any(e.get("disposition") != "keep" for e in previous.get("entries", [])):
-            raise SystemExit(f"{args.out} records dispositions or inserts; rebuild it with build_split.py, not make_ledger.py")
+        routed: bool = any(e.get("disposition") != "keep" or e.get("dest") != SKILL_DEST or "copy_to" in e for e in previous.get("entries", []))
+        if previous.get("inserts") or routed:
+            raise SystemExit(f"{args.out} records routing, dispositions or inserts; rebuild it with build_split.py, not make_ledger.py")
         approvals = previous.get("approvals", {})
     entries: list[dict] = build_entries(args.baseline.read_text(encoding="utf-8"), lambda n, t: SKILL_DEST)
     doc: dict = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "approvals": approvals, "entries": entries}

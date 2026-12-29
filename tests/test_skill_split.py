@@ -13,6 +13,7 @@ block, which the checker skips. These checks are deterministic and use only the 
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -68,13 +69,29 @@ def inside(path: Path, base: Path) -> bool:
 
 
 def safe_dest(root: Path, dest: str) -> Path | None:
-    """A destination is a relative file inside root/src/cicadas. Anything else is refused."""
+    """A destination is a relative file inside root/src/cicadas, both as written and after symlinks."""
     if not dest or Path(dest).is_absolute() or ".." in Path(dest).parts:
         return None
+    base: Path = root / "src" / "cicadas"
+    if not inside((root / dest).absolute(), base.absolute()):
+        return None
     path: Path = (root / dest).resolve()
-    if not inside(path, (root / "src" / "cicadas").resolve()):
+    if not inside(path, base.resolve()):
         return None
     return path if path.is_file() else None
+
+
+def procedure_files(root: Path) -> list[Path]:
+    """The files an agent reads as procedure: the core and every operations or reference file, at any depth.
+
+    Symlinked folders are followed, so a file cannot hide behind one.
+    """
+    base: Path = root / "src" / "cicadas"
+    found: list[Path] = [base / "SKILL.md"] if (base / "SKILL.md").is_file() else []
+    for folder in ("operations", "reference"):
+        for dirpath, _dirs, names in os.walk(base / folder, followlinks=True):
+            found.extend(Path(dirpath) / name for name in sorted(names) if name.endswith(".md"))
+    return found
 
 
 def body_lines(path: Path) -> list[str]:
@@ -132,10 +149,16 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         uses[(APPROVAL_FIELD[disposition], approval_id)] += 1
         return entry.get("approved") is True and approval_recorded(approvals, approval_id)
 
-    for e in sorted(doc.get("entries", []), key=lambda x: x.get("line", 0)):
+    entries: list[dict] = [e for e in doc.get("entries", []) if isinstance(e, dict)]
+    if len(entries) != len(doc.get("entries", [])):
+        errors.append("the ledger holds an entry that is not an object")
+    for e in sorted(entries, key=lambda x: x.get("line") if isinstance(x.get("line"), int) else 0):
         line: int = e.get("line")
         disposition: str = e.get("disposition")
-        text: str = e.get("text", "")
+        text: str = text_of(e.get("text"))
+        if not isinstance(line, int):
+            errors.append(f"an entry has no line number: {text!r}")
+            continue
         if disposition not in DISPOSITIONS:
             errors.append(f"line {line}: unknown disposition {disposition!r}")
             continue
@@ -145,6 +168,10 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
             dest: str = text_of(e.get("dest"))
             kept_order.setdefault(dest, []).append(text)
             account(dest, text)
+            if e.get("copy_to") is not None:  # a verbatim copy kept elsewhere while the core still has the line
+                copy_dest: str = text_of(e.get("copy_to"))
+                kept_order.setdefault(copy_dest, []).append(text)
+                account(copy_dest, text)
             continue
         if not approved(e, disposition):
             errors.append(f"line {line}: {disposition} has no approval listed in the ledger")
@@ -164,15 +191,15 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         # remove: nothing is accounted for; a leftover copy shows up as an unaccounted line.
 
     for insert in doc.get("inserts", []):
-        if not isinstance(insert.get("dest"), str):
-            errors.append("an insert has no destination")
+        if not isinstance(insert.get("dest"), str) or not isinstance(insert.get("lines"), list):
+            errors.append("an insert needs a destination and a list of lines")
             continue
         change_id: object = insert.get("change_id")
         if not (insert.get("approved") is True and isinstance(change_id, str) and approval_recorded(approvals, change_id)):
             errors.append(f"insert into {insert.get('dest')!r} has no approval listed in the ledger")
         else:
             id_fields.setdefault(change_id, set()).add("insert")
-        for text in insert.get("lines", []):
+        for text in insert["lines"]:
             if isinstance(text, str) and text.strip():
                 account(insert["dest"], text)
 
@@ -205,13 +232,12 @@ def check_dispositions(doc: dict, root: Path, baseline_text: str) -> list[str]:
         if path is None or not merged or not all(m in present for m in merged):
             errors.append(f"line {line}: merged text not found in {dest}")
 
-    # Every generated operation or reference file must be in the ledger; a file it does not list cannot hide text.
+    # Every procedure file must be in the ledger; a file it does not list cannot hide text.
     known: set[str] = set(expected) | set(kept_order) | {d for _, d, _ in merge_targets} | insert_dests
-    for folder in ("operations", "reference"):
-        for path in sorted((root / "src" / "cicadas" / folder).rglob("*.md")):
-            rel: str = path.relative_to(root).as_posix()
-            if rel not in known and body_lines(path):
-                errors.append(f"{rel} has lines the ledger does not account for")
+    for path in procedure_files(root):
+        rel: str = path.relative_to(root).as_posix()
+        if rel not in known and body_lines(path):
+            errors.append(f"{rel} has lines the ledger does not account for")
     return errors
 
 
@@ -323,7 +349,7 @@ class TestSkillSplitEquivalence(unittest.TestCase):
 
     def test_checker_accepts_an_approved_merge_when_the_merged_line_is_gone(self) -> None:
         doc: dict = json.loads(json.dumps(self.doc))
-        doc["approvals"] = {"M1": "owner approved 2026-12-29"}
+        doc["approvals"] = {**doc.get("approvals", {}), "M1": "owner approved 2026-12-29"}
         target: dict = doc["entries"][0]
         merged: dict = doc["entries"][1]
         doc["entries"][1] = {
@@ -439,6 +465,41 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         (nested / "stray.md").write_text("stray line\n", encoding="utf-8")
         errors: list[str] = self._check(self.doc, root)
         self.assertTrue(any("operations/sub/stray.md has lines the ledger does not account for" in e for e in errors), errors)
+
+    def test_checker_accepts_a_verbatim_copy_alongside_the_kept_core(self) -> None:
+        root: Path = self._tmp_root()
+        (root / "src" / "cicadas" / "operations").mkdir(parents=True)
+        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        body: str = "\n".join(text for _, text in nonblank_lines(self.baseline_text))
+        front: str = '---\nsummary: "copy"\n---\n'
+        (root / "src" / "cicadas" / "operations" / "copy.md").write_text(front + body + "\n", encoding="utf-8")
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["approvals"] = {"SPLIT": "owner approved"}
+        doc["inserts"] = [
+            {"change_id": "SPLIT", "approved": True, "dest": "src/cicadas/operations/copy.md", "lines": ["---", 'summary: "copy"', "---"]}
+        ]
+        for entry in doc["entries"]:
+            entry["copy_to"] = "src/cicadas/operations/copy.md"
+        self.assertEqual(self._check(doc, root), [])
+
+    def test_checker_rejects_a_symlink_destination_that_is_not_inside_the_tree(self) -> None:
+        root: Path = self._tmp_root()
+        (root / "src" / "cicadas").mkdir(parents=True)
+        (root / "docs").mkdir()
+        (root / "docs" / "link.md").symlink_to(SHIPPED / "SKILL.md")
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["entries"][0]["dest"] = "docs/link.md"
+        self.assertTrue(any("escapes" in e or "missing" in e for e in self._check(doc, root)))
+
+    def test_checker_scans_a_folder_reached_through_a_symlink(self) -> None:
+        root: Path = self._tmp_root()
+        (root / "src" / "cicadas" / "operations").mkdir(parents=True)
+        (root / "src" / "cicadas" / "SKILL.md").write_text((SHIPPED / "SKILL.md").read_text(encoding="utf-8"), encoding="utf-8")
+        real: Path = self._tmp_root()
+        (real / "stray.md").write_text("INJECTED RULE\n", encoding="utf-8")
+        (root / "src" / "cicadas" / "operations" / "sub").symlink_to(real, target_is_directory=True)
+        errors: list[str] = self._check(self.doc, root)
+        self.assertTrue(any("operations/sub/stray.md has lines" in e for e in errors), errors)
 
     def test_checker_rejects_approvals_that_are_not_an_object(self) -> None:
         doc: dict = json.loads(json.dumps(self.doc))
