@@ -1,0 +1,43 @@
+{
+  "request": "01-product-reminders",
+  "path": "prd",
+  "forbid": [],
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "must",
+      "source": "`tt remind` prints tasks due within the next N days",
+      "anchor": "tt remind\\b"
+    },
+    {
+      "id": "F2",
+      "kind": "must",
+      "source": "default 3, `--days N`",
+      "anchor": "--days\\b[\\s\\S]{0,80}\\b3\\b|\\b3\\b[\\s\\S]{0,80}--days"
+    },
+    {
+      "id": "F3",
+      "kind": "must",
+      "source": "Overdue tasks are listed first and marked `OVERDUE`",
+      "anchor": "OVERDUE[\\s\\S]{0,200}first|first[\\s\\S]{0,200}OVERDUE"
+    },
+    {
+      "id": "F4",
+      "kind": "must",
+      "source": "Reminders use the existing `notifications.py` console output",
+      "anchor": "notifications\\.py"
+    },
+    {
+      "id": "F5",
+      "kind": "must-not",
+      "source": "no email or push",
+      "anchor": null
+    },
+    {
+      "id": "F6",
+      "kind": "must",
+      "source": "prints both in that order",
+      "anchor": "upcoming[\\s\\S]{0,200}after|before[\\s\\S]{0,40}upcoming"
+    }
+  ]
+}

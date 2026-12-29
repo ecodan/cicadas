@@ -1,0 +1,112 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Judge adapter: one paid OpenRouter chat call per invocation (stdlib only).
+
+Reads the prompt on stdin. Writes one JSON envelope on stdout, the same shape as
+`claude -p --output-format json`: {"result": "<text>", "total_cost_usd": <float>}.
+
+The key is read only from OPENROUTER_API_KEY. It is never printed, logged, stored, or put
+on a command line. The model id comes from CICADAS_SPEC_QUALITY_JUDGE_MODEL and must have an
+entry in PRICES below; an unlisted model is refused rather than guessed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import urllib.error
+import urllib.request
+from typing import Any
+
+ENDPOINT: str = "https://openrouter.ai/api/v1/chat/completions"
+DEFAULT_MODEL: str = "z-ai/glm-5.3-flash"
+MAX_OUTPUT_TOKENS: int = 4000
+# USD per token (prompt, completion), copied from the public OpenRouter model list on 2026-12-29
+# (https://openrouter.ai/api/v1/models). Re-check before a live run; a missing entry is refused.
+PRICES: dict[str, tuple[float, float]] = {
+    "z-ai/glm-5.3-flash": (0.000000075, 0.00000025),
+    "thinkingmachines/inkling-2-mini": (0.00000002475, 0.000000099),
+    "thinkingmachines/inkling-2-small": (0.00000019, 0.0000015),
+}
+CHARS_PER_TOKEN: float = 3.0  # conservative estimate for the pre-call check
+
+
+def fail(message: str, code: int) -> None:
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+def envelope(text: str, cost: float) -> None:
+    print(json.dumps({"result": text, "total_cost_usd": round(cost, 8)}))
+
+
+def plan(prompt: str, budget: float, price: tuple[float, float]) -> int:
+    """Largest output allowance that keeps the estimated cost under budget; exit 3 when none fits."""
+    p_in, p_out = price
+    est_in: float = math.ceil(len(prompt) / CHARS_PER_TOKEN) * p_in
+    room: float = budget - est_in
+    if room <= 0:
+        fail(f"refused: estimated input cost {est_in:.4f} USD exceeds the per-call budget {budget:.2f} USD", 3)
+    return int(min(MAX_OUTPUT_TOKENS, room // p_out))
+
+
+def call(model: str, key: str, prompt: str, max_tokens: int) -> dict[str, Any]:
+    body: bytes = json.dumps(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": max_tokens,
+            "temperature": 0,
+        }
+    ).encode()
+    req = urllib.request.Request(
+        ENDPOINT,
+        data=body,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        parsed: dict[str, Any] = json.loads(resp.read().decode())
+    return parsed
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--max-budget-usd", type=float, required=True)
+    args = ap.parse_args(argv)
+
+    key: str | None = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        fail("OPENROUTER_API_KEY is not set; the judge cannot run.", 2)
+    model: str = os.environ.get("CICADAS_SPEC_QUALITY_JUDGE_MODEL", DEFAULT_MODEL)
+    if model not in PRICES:
+        fail(f"no price for model {model!r} in PRICES; add it from the public model list first.", 2)
+
+    prompt: str = sys.stdin.read()
+    max_tokens: int = plan(prompt, args.max_budget_usd, PRICES[model])
+    try:
+        parsed: dict[str, Any] = call(model, key, prompt, max_tokens)
+    except urllib.error.HTTPError as e:
+        # The status line only; headers (which carry the key) are never printed.
+        fail(f"OpenRouter returned HTTP {e.code}", 1)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        # A call that could not be read is charged at the full ceiling, as the caller does for unknown cost.
+        print(f"OpenRouter call failed: {type(e).__name__}", file=sys.stderr)
+        envelope("", args.max_budget_usd)
+        sys.exit(1)
+
+    text: str = str(parsed["choices"][0]["message"].get("content") or "")
+    usage: dict[str, Any] = parsed.get("usage", {}) or {}
+    if isinstance(usage.get("cost"), (int, float)):
+        cost: float = float(usage["cost"])
+    else:
+        p_in, p_out = PRICES[model]
+        cost = float(usage.get("prompt_tokens", 0)) * p_in + float(usage.get("completion_tokens", 0)) * p_out
+    envelope(text, cost)
+
+
+if __name__ == "__main__":
+    main()

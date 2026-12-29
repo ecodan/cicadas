@@ -91,7 +91,10 @@ Spend, worst case (the budget flags set each ceiling):
 | Re-judge reserve | 3 | $0.50 | $1.50 |
 | **Worst case** | | | **$10.00** |
 
+<!-- amended: A2 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
+<!-- /amended: A2 -->
+> Amended: see [A2](#a2)
 
 Acceptance criteria:
 - `--dry-run` prints planned calls and the worst case with no model call.
@@ -176,7 +179,37 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 
 1. **Fourth request.** Stay at three (recommended; fits $10), or raise the cap to $12.50 to add a fourth (not recommended).
 2. **Request mix.** Two PRD and one brief (recommended). Swapping 09 for spare 07 gives two briefs and one PRD.
+<!-- amended: A1 -->
 3. **Judge model.** A Sonnet-class model, different from the drafter (recommended).
+<!-- /amended: A1 -->
+> Amended: see [A1](#a1)
+
 4. **Hand labels.** About 40 judgments before S5 and S6 gate (recommended; no cost).
 5. **Dialogue.** Accept that the live drafter has no owner dialogue (recommended), or add a scripted approval later.
 6. **Push.** Only on approval.
+
+<!-- amendments:start -->
+## Amendments
+
+<a id="a1"></a>
+### A1
+- Changes: Judge model. A Sonnet-class model, different from the drafter (recommended).
+- Date and stage: 2026-12-29, on feat/spec-quality-live at 1666cc8
+- Now: 3. **Judge model.** OpenRouter `z-ai/glm-5.3-flash` by default, set with `CICADAS_SPEC_QUALITY_JUDGE_MODEL`. A Thinking Machines model (`thinkingmachines/inkling-2-mini` or `inkling-2-small`) can be swapped in. The key comes only from `OPENROUTER_API_KEY`.
+- Why: Owner decision: the judge runs through OpenRouter on a GLM Flash model, which is far cheaper than a Sonnet-class judge. The judge's checks, quote verification and pass rule are unchanged.
+- By: human
+- Approved by: human
+- Effect: replaces
+- Replaces: none
+
+<a id="a2"></a>
+### A2
+- Changes: Four requests would need a fourth drafter and judge call, making the worst case…
+- Date and stage: 2026-12-29, on feat/spec-quality-live at 1666cc8
+- Now: Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the drafter calls dominate at about $1.00 to $1.50 each through Claude Code, so the expected total is about $3 to $5. Judge calls through OpenRouter at the public GLM 5.3 Flash price ($0.075 per million input tokens, $0.25 per million output) cost under $0.01 each, and the ceilings above are unchanged. The first approved run measures it.
+- Why: Owner decision: judge calls move to OpenRouter, and the judge price is now known from the public model list (2026-12-29).
+- By: human
+- Approved by: human
+- Effect: replaces
+- Replaces: none
+<!-- amendments:end -->
