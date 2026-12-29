@@ -384,13 +384,18 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         return root
 
     def _flat(self) -> dict:
-        """The ledger with every kept line in the core and no copies, for tests that build only SKILL.md."""
+        """The baseline as one file: every line kept in SKILL.md, no edits, no copies, no inserts.
+
+        For tests that pair this ledger with a root whose SKILL.md is the baseline text.
+        """
         doc: dict = json.loads(json.dumps(self.doc))
         doc["inserts"] = []
         for entry in doc["entries"]:
-            if isinstance(entry, dict) and entry.get("disposition") == "keep":
+            if isinstance(entry, dict) and "disposition" in entry:
+                entry["disposition"] = "keep"
                 entry["dest"] = "src/cicadas/SKILL.md"
-                entry.pop("copy_to", None)
+                for field in ("copy_to", "into", "to", "change_id", "merge_id", "removal_id", "approved", "note"):
+                    entry.pop(field, None)
         return doc
 
     def _check(self, doc: dict, root: Path | None = None) -> list[str]:

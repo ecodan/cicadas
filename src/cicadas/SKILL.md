@@ -14,7 +14,6 @@ The Cicadas methodology is a sustainable spec-driven development approach where:
 - **Code is the single source of truth** — always authoritative.
 - **Canon** is reverse-engineered from code + expiring specs, not maintained in parallel.
 - **Work is partitioned** — large initiatives are sliced into independent feature branches.
-- **Specs travel one way** — they steer the work that is not built yet and are never rewritten to match finished code. A "Reflect" operation passes changes of course on to later partitions; a change to what was asked for is recorded as an amendment.
 - **Teams coordinate asynchronously** — a "Signal" operation broadcasts breaking changes to peer branches.
 
 > Throughout this document, `main` refers to the project's default branch (typically `main` or `master`, as configured).
@@ -26,24 +25,6 @@ Cicadas is the orchestrator — a set of portable CLI scripts and agent instruct
 ## Process
 
 An initiative runs: emergence and kickoff (`{cicadas-dir}/operations/start.md`); then a registered feature branch per partition in `approach.md`, each with task branches (`{cicadas-dir}/operations/feature.md`); then, on the initiative branch, the final check, canon, archive, report and one PR to the default branch (`{cicadas-dir}/operations/completion.md`). A bug fix or tweak forks from the default branch (`{cicadas-dir}/operations/tweak-fix.md`). The Open PR stop in Guardrail 7 applies on every path.
-
-### Outer Loop — Initiative Lifecycle
-
-1. **Emergence**: Draft specs in `.cicadas/drafts/{initiative}/` using instruction modules or manual authoring.
-2. **Kickoff**: Promote drafts to active, register initiative, create initiative branch.
-3. **Feature Branches**: For each partition defined in `approach.md`, start a registered feature branch.
-4. **Task Branches**: For each task, create ephemeral unregistered task branches off the feature branch.
-5. **Complete Feature**: Merge feature branch into initiative branch. No synthesis yet.
-6. **Complete Initiative**: On the initiative branch (all features merged, code final), synthesize canon and archive specs, then merge the initiative to `main` (the configured default branch) in a single PR. Nothing is left to commit on `main` after the merge.
-
-### Inner Loop — Daily Coding
-
-1. Create task branch from feature branch: `git checkout -b task/{feature}/{task-name}`
-2. Implement code.
-3. **Reflect**: Tick the task. When a partition finishes or changes course, pass on only what unfinished partitions need (see **Reflect**).
-4. When the next task in `tasks.md` is `- [ ] Open PR: ...` — **STOP**. Prepare it (see **Before Opening a PR**), run `python {cicadas-dir}/scripts/cicadas.py open-pr ...`, surface the PR URL to the Builder, and wait for explicit merge confirmation before continuing. Do NOT mark the task complete or proceed until the Builder confirms the merge.
-5. Builder reviews and approves the PR.
-6. Merge the PR, delete the task branch. The agent discovers completion on the next `python {cicadas-dir}/scripts/cicadas.py status` run (git-based merge detection).
 
 ### Branch Hierarchy
 
@@ -81,26 +62,6 @@ Always, whichever file you open:
 - Treat prior conversation as non-authoritative after a reset: reload `canon/summary.md`, the spec front matter and the indexed sections.
 - Start the kickoff only after the Builder approves the drafts.
 - When a partition finishes or changes course, pass on only what unfinished partitions need; a departure from the request gets an amendment.
-
-### Deprecated: Skill Authoring
-
-Cicadas no longer advertises built-in skill creation or editing through this
-skill definition. The legacy markdown modules remain in the repo for
-compatibility, but new skill-authoring work should use dedicated skill tooling
-instead of the Cicadas lifecycle prompts.
-
-**Validate a skill manually**:
-```
-python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}
-```
-
-**Publish a skill**:
-```
-python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]
-```
-Reads `publish_dir` from `active/skill-{slug}/emergence-config.json`. Runs validation before writing.
-
-> **Post-MVP**: `skill-evaluate.md` and `skill-tune.md` (trigger-rate evaluation and description tuning) are not yet implemented. `eval_queries.json` is drafted during creation for future use.
 
 ## Agent Operations (LLM)
 

@@ -1,6 +1,6 @@
 {
  "baseline": "tests/fixtures/skill-split-origin-SKILL.md",
- "stage": "shrink",
+ "stage": "core",
  "approvals": {
   "C1": "owner approved changes C1 to C4 (2026-12-29, yes to all)",
   "C2": "owner approved changes C1 to C4 (2026-12-29, yes to all)",
@@ -94,8 +94,12 @@
   {
    "line": 17,
    "text": "- **Specs travel one way** — they steer the work that is not built yet and are never rewritten to match finished code. A \"Reflect\" operation passes changes of course on to later partitions; a change to what was asked for is recorded as an amendment.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "merge",
+   "into": 570,
+   "merge_id": "C3",
+   "to": "5. **Specs Travel One Way**: Never rewrite a spec to match finished code. Tick tasks as you finish them, run **Reflect** when a partition finishes or changes course, and record a change to an approved document with `amend`. Before a `feat/`, `fix/` or `tweak/` branch is complete, get code and security review (`code-review.md`).",
+   "approved": true,
+   "note": "C3: duplicate of Guardrail 5"
   },
   {
    "line": 18,
@@ -124,476 +128,555 @@
   {
    "line": 26,
    "text": "## Directory Structure",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 28,
    "text": "Cicadas logic resides in its skill directory, and manages the `.cicadas/` folder in the project root:",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 30,
    "text": "> **Note**: `{cicadas-dir}` refers to the directory containing this skill file (e.g., `src/cicadas/` or wherever Cicadas is installed in the target project).",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 32,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 33,
    "text": "project-root/",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 34,
    "text": "├── {cicadas-dir}/                    # Cicadas orchestrator (wherever installed)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 35,
    "text": "│   ├── SKILL.md                      # Agent skill definition (this file)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 36,
    "text": "│   ├── implementation.md             # Agent guardrails",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 37,
    "text": "│   ├── scripts/                      # CLI tools",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 38,
    "text": "│   │   ├── cicadas.py                # Common CLI entrypoint for deterministic operations",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 39,
    "text": "│   │   ├── utils.py                  # Shared utilities (root detection, JSON I/O)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 40,
    "text": "│   │   ├── init.py                   # Bootstrap .cicadas/ structure",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 41,
    "text": "│   │   ├── kickoff.py                # Promote drafts → active, register initiative",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 42,
    "text": "│   │   ├── branch.py                 # Register a feature branch",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 43,
    "text": "│   │   ├── status.py                 # Show initiatives, branches, signals",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 44,
    "text": "│   │   ├── check.py                  # Check for conflicts & default branch updates",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 45,
    "text": "│   │   ├── signalboard.py            # Broadcast a change to peer branches",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 46,
    "text": "│   │   ├── archive.py                # Move active specs → archive, deregister",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 47,
    "text": "│   │   ├── cleanup_worktree.py       # Safely remove merged worktrees / local branches",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 48,
    "text": "│   │   ├── update_index.py           # Append to change ledger",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 49,
    "text": "│   │   ├── prune.py                  # Rollback branch or initiative → restore to drafts",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 50,
    "text": "│   │   ├── abort.py                  # Context-aware escape hatch from current branch",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 51,
    "text": "│   │   ├── history.py                # Generate HTML timeline from archive + index",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 52,
    "text": "│   │   ├── report.py                 # HTML build report for one initiative, tweak or bug",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 53,
    "text": "│   │   ├── report_evidence.py        # Records, gate table and stage rules behind the report",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 54,
    "text": "│   │   ├── create_lifecycle.py       # Create lifecycle.json in drafts/active",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 55,
    "text": "│   │   └── open_pr.py                # Open PR (Bitbucket URL/gh/glab/manual)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 56,
    "text": "│   ├── templates/                    # Markdown templates",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 57,
    "text": "│   │   ├── synthesis-prompt.md       # LLM prompt for canon synthesis",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 58,
    "text": "│   │   ├── product-overview.md       # Canon template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 59,
    "text": "│   │   ├── ux-overview.md            # Canon template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 60,
    "text": "│   │   ├── tech-overview.md          # Canon template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 61,
    "text": "│   │   ├── module-snapshot.md        # Canon template (per module)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 62,
    "text": "│   │   ├── prd.md                    # Active spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 63,
    "text": "│   │   ├── ux.md                     # Active spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 64,
    "text": "│   │   ├── tech-design.md            # Active spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 65,
    "text": "│   │   ├── approach.md               # Active spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 66,
    "text": "│   │   ├── tasks.md                  # Active spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 67,
    "text": "│   │   ├── buglet.md                 # Lightweight bug spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 68,
    "text": "│   │   ├── tweaklet.md               # Lightweight tweak spec template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 69,
    "text": "│   │   ├── handoff.md                # Context-handoff artifact for directive reset checkpoints",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 70,
    "text": "│   │   └── skill-SKILL.md            # Agent Skill SKILL.md scaffold template",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 71,
    "text": "│   ├── companions/                   # Skills installed beside this one (absent in installed copies)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 72,
    "text": "│   │   └── cicadas-pr-prep/          # Check a branch and write its PR description",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 73,
    "text": "│   └── emergence/                    # Instruction modules for spec authoring",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 74,
    "text": "│       ├── EMERGENCE.md              # Emergence phase overview",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 75,
    "text": "│       ├── bootstrap.md              # Reverse Engineering instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 76,
    "text": "│       ├── clarify.md                # PRD refinement instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 77,
    "text": "│       ├── ux.md                     # UX design instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 78,
    "text": "│       ├── tech-design.md            # Architecture instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 79,
    "text": "│       ├── approach.md               # Partitioning & sequencing instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 80,
    "text": "│       ├── tasks.md                  # Task breakdown instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 81,
    "text": "│       ├── bug-fix.md                # Bug clarification drafting instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 82,
    "text": "│       ├── tweak.md                  # Minor tweak drafting instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 83,
    "text": "│       ├── code-review.md            # Code Review instruction module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 84,
    "text": "│       ├── skill-create.md           # Deprecated legacy Agent Skill creation module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 85,
    "text": "│       └── skill-edit.md             # Deprecated legacy Agent Skill editing module",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 86,
    "text": "└── .cicadas/                         # Cicadas artifacts (managed by scripts)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 87,
    "text": "    ├── config.json                   # Local configuration",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 88,
    "text": "    ├── registry.json                 # Global registry (initiatives + feature branches)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 89,
    "text": "    ├── index.json                    # Change ledger (append-only)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 90,
    "text": "    ├── canon/                        # Canon (authoritative, generated)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 91,
    "text": "    │   ├── product-overview.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 92,
    "text": "    │   ├── ux-overview.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 93,
    "text": "    │   ├── tech-overview.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 94,
    "text": "    │   └── modules/",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 95,
    "text": "    │       └── {module-name}.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 96,
    "text": "    ├── drafts/                       # Pre-kickoff staging area",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 97,
    "text": "    │   └── {initiative-name}/",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 98,
    "text": "    │       ├── prd.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 99,
    "text": "    │       ├── ux.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 100,
    "text": "    │       ├── tech-design.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 101,
    "text": "    │       ├── approach.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 102,
    "text": "    │       └── tasks.md",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 103,
    "text": "    ├── active/                       # Live specs for in-flight work",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 104,
    "text": "    │   └── {initiative-name}/",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 105,
    "text": "    └── archive/                      # Expired specs (timestamped)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 106,
    "text": "        └── {timestamp}-{name}/",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 107,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R1",
+   "approved": true
   },
   {
    "line": 109,
@@ -604,86 +687,103 @@
   {
    "line": 111,
    "text": "### Outer Loop — Initiative Lifecycle",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 113,
    "text": "1. **Emergence**: Draft specs in `.cicadas/drafts/{initiative}/` using instruction modules or manual authoring.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 114,
    "text": "2. **Kickoff**: Promote drafts to active, register initiative, create initiative branch.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 115,
    "text": "3. **Feature Branches**: For each partition defined in `approach.md`, start a registered feature branch.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 116,
    "text": "4. **Task Branches**: For each task, create ephemeral unregistered task branches off the feature branch.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 117,
    "text": "5. **Complete Feature**: Merge feature branch into initiative branch. No synthesis yet.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 118,
    "text": "6. **Complete Initiative**: On the initiative branch (all features merged, code final), synthesize canon and archive specs, then merge the initiative to `main` (the configured default branch) in a single PR. Nothing is left to commit on `main` after the merge.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 120,
    "text": "### Inner Loop — Daily Coding",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 122,
    "text": "1. Create task branch from feature branch: `git checkout -b task/{feature}/{task-name}`",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 123,
    "text": "2. Implement code.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 124,
    "text": "3. **Reflect**: Tick the task. When a partition finishes or changes course, pass on only what unfinished partitions need (see **Reflect**).",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 125,
    "text": "4. When the next task in `tasks.md` is `- [ ] Open PR: ...` — **STOP**. Prepare it (see **Before Opening a PR**), run `python {cicadas-dir}/scripts/cicadas.py open-pr ...`, surface the PR URL to the Builder, and wait for explicit merge confirmation before continuing. Do NOT mark the task complete or proceed until the Builder confirms the merge.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "merge",
+   "into": 572,
+   "merge_id": "C4",
+   "to": "7. **Pause at `Open PR` Tasks**: When executing `tasks.md` and the next unchecked task is `- [ ] Open PR: ...`, STOP. Prepare it (see **Before Opening a PR**), run `python {cicadas-dir}/scripts/cicadas.py open-pr ...`, surface the PR URL, and wait for the Builder to explicitly confirm the merge before marking it done and continuing. This is a hard stop — the agent has no authority to merge.",
+   "approved": true,
+   "note": "C4: duplicate of Guardrail 7"
   },
   {
    "line": 126,
    "text": "5. Builder reviews and approves the PR.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 127,
    "text": "6. Merge the PR, delete the task branch. The agent discovers completion on the next `python {cicadas-dir}/scripts/cicadas.py status` run (git-based merge detection).",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R5",
+   "approved": true
   },
   {
    "line": 129,
@@ -2038,92 +2138,107 @@
   {
    "line": 418,
    "text": "### Deprecated: Skill Authoring",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 420,
    "text": "Cicadas no longer advertises built-in skill creation or editing through this",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 421,
    "text": "skill definition. The legacy markdown modules remain in the repo for",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 422,
    "text": "compatibility, but new skill-authoring work should use dedicated skill tooling",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 423,
    "text": "instead of the Cicadas lifecycle prompts.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 425,
    "text": "**Validate a skill manually**:",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 426,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 427,
    "text": "python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 428,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 430,
    "text": "**Publish a skill**:",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 431,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 432,
    "text": "python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 433,
    "text": "```",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 434,
    "text": "Reads `publish_dir` from `active/skill-{slug}/emergence-config.json`. Runs validation before writing.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 436,
    "text": "> **Post-MVP**: `skill-evaluate.md` and `skill-tune.md` (trigger-rate evaluation and description tuning) are not yet implemented. `eval_queries.json` is drafted during creation for future use.",
-   "disposition": "keep",
-   "dest": "src/cicadas/SKILL.md"
+   "disposition": "remove",
+   "removal_id": "R2",
+   "approved": true
   },
   {
    "line": 438,
@@ -2614,8 +2729,12 @@
   {
    "line": 547,
    "text": "**Action**: The Agent evaluates whether a change affects peer branches and runs `signal.py` autonomously if needed.",
-   "disposition": "keep",
-   "dest": "src/cicadas/operations/events.md"
+   "disposition": "change",
+   "dest": "src/cicadas/operations/events.md",
+   "change_id": "C1",
+   "to": "**Action**: The Agent evaluates whether a change affects peer branches and runs `signalboard.py` autonomously if needed.",
+   "approved": true,
+   "note": "C1: drift fix, script is signalboard.py"
   },
   {
    "line": 549,
@@ -3112,56 +3231,65 @@
   {
    "line": 648,
    "text": "### Agent Operations (LLM)",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 650,
    "text": "| Operation | Trigger | Action |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 651,
    "text": "|-----------|---------|--------|",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 652,
    "text": "| **Semantic Intent Check** | Before starting a feature branch | Analyze registry intents for logical conflicts |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 653,
    "text": "| **Reflect** | When a partition finishes or changes course | Correct only what unfinished partitions rely on; amend approved documents; never match finished code |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 654,
    "text": "| **Final Check** | After all features merge, before canon | Compare the code with the original request and the amendments; save it with `record review --changes` |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 655,
    "text": "| **Code Review** | Before a feature is complete; before opening PR or merging | Evaluate code against specs, security, correctness, and quality. Emit advisory report with merge verdict. |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 656,
    "text": "| **Signal Assessment** | After Reflect, during status check | Evaluate cross-branch impact. Signal autonomously if needed. |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 657,
    "text": "| **Synthesis** | At initiative completion, on the initiative branch before the PR | Generate canon from code + active specs. Requires Builder review. |",
-   "disposition": "keep",
-   "dest": "src/cicadas/reference/cli.md"
+   "disposition": "remove",
+   "removal_id": "R3",
+   "approved": true
   },
   {
    "line": 659,
@@ -3257,6 +3385,14 @@
     "- Treat prior conversation as non-authoritative after a reset: reload `canon/summary.md`, the spec front matter and the indexed sections.",
     "- Start the kickoff only after the Builder approves the drafts.",
     "- When a partition finishes or changes course, pass on only what unfinished partitions need; a departure from the request gets an amendment."
+   ]
+  },
+  {
+   "change_id": "C2",
+   "approved": true,
+   "dest": "src/cicadas/operations/tweak-fix.md",
+   "lines": [
+    "Before the PR, the code review and the security review must have passed or been recorded as skipped with a reason (Guardrail 5)."
    ]
   },
   {

@@ -3,89 +3,6 @@ summary: "CLI reference: the procedure, moved verbatim from SKILL.md."
 read_when: "Read for the exact CLI command, a builder command alias, or the list of templates."
 ---
 
-## Directory Structure
-
-Cicadas logic resides in its skill directory, and manages the `.cicadas/` folder in the project root:
-
-> **Note**: `{cicadas-dir}` refers to the directory containing this skill file (e.g., `src/cicadas/` or wherever Cicadas is installed in the target project).
-
-```
-project-root/
-├── {cicadas-dir}/                    # Cicadas orchestrator (wherever installed)
-│   ├── SKILL.md                      # Agent skill definition (this file)
-│   ├── implementation.md             # Agent guardrails
-│   ├── scripts/                      # CLI tools
-│   │   ├── cicadas.py                # Common CLI entrypoint for deterministic operations
-│   │   ├── utils.py                  # Shared utilities (root detection, JSON I/O)
-│   │   ├── init.py                   # Bootstrap .cicadas/ structure
-│   │   ├── kickoff.py                # Promote drafts → active, register initiative
-│   │   ├── branch.py                 # Register a feature branch
-│   │   ├── status.py                 # Show initiatives, branches, signals
-│   │   ├── check.py                  # Check for conflicts & default branch updates
-│   │   ├── signalboard.py            # Broadcast a change to peer branches
-│   │   ├── archive.py                # Move active specs → archive, deregister
-│   │   ├── cleanup_worktree.py       # Safely remove merged worktrees / local branches
-│   │   ├── update_index.py           # Append to change ledger
-│   │   ├── prune.py                  # Rollback branch or initiative → restore to drafts
-│   │   ├── abort.py                  # Context-aware escape hatch from current branch
-│   │   ├── history.py                # Generate HTML timeline from archive + index
-│   │   ├── report.py                 # HTML build report for one initiative, tweak or bug
-│   │   ├── report_evidence.py        # Records, gate table and stage rules behind the report
-│   │   ├── create_lifecycle.py       # Create lifecycle.json in drafts/active
-│   │   └── open_pr.py                # Open PR (Bitbucket URL/gh/glab/manual)
-│   ├── templates/                    # Markdown templates
-│   │   ├── synthesis-prompt.md       # LLM prompt for canon synthesis
-│   │   ├── product-overview.md       # Canon template
-│   │   ├── ux-overview.md            # Canon template
-│   │   ├── tech-overview.md          # Canon template
-│   │   ├── module-snapshot.md        # Canon template (per module)
-│   │   ├── prd.md                    # Active spec template
-│   │   ├── ux.md                     # Active spec template
-│   │   ├── tech-design.md            # Active spec template
-│   │   ├── approach.md               # Active spec template
-│   │   ├── tasks.md                  # Active spec template
-│   │   ├── buglet.md                 # Lightweight bug spec template
-│   │   ├── tweaklet.md               # Lightweight tweak spec template
-│   │   ├── handoff.md                # Context-handoff artifact for directive reset checkpoints
-│   │   └── skill-SKILL.md            # Agent Skill SKILL.md scaffold template
-│   ├── companions/                   # Skills installed beside this one (absent in installed copies)
-│   │   └── cicadas-pr-prep/          # Check a branch and write its PR description
-│   └── emergence/                    # Instruction modules for spec authoring
-│       ├── EMERGENCE.md              # Emergence phase overview
-│       ├── bootstrap.md              # Reverse Engineering instruction module
-│       ├── clarify.md                # PRD refinement instruction module
-│       ├── ux.md                     # UX design instruction module
-│       ├── tech-design.md            # Architecture instruction module
-│       ├── approach.md               # Partitioning & sequencing instruction module
-│       ├── tasks.md                  # Task breakdown instruction module
-│       ├── bug-fix.md                # Bug clarification drafting instruction module
-│       ├── tweak.md                  # Minor tweak drafting instruction module
-│       ├── code-review.md            # Code Review instruction module
-│       ├── skill-create.md           # Deprecated legacy Agent Skill creation module
-│       └── skill-edit.md             # Deprecated legacy Agent Skill editing module
-└── .cicadas/                         # Cicadas artifacts (managed by scripts)
-    ├── config.json                   # Local configuration
-    ├── registry.json                 # Global registry (initiatives + feature branches)
-    ├── index.json                    # Change ledger (append-only)
-    ├── canon/                        # Canon (authoritative, generated)
-    │   ├── product-overview.md
-    │   ├── ux-overview.md
-    │   ├── tech-overview.md
-    │   └── modules/
-    │       └── {module-name}.md
-    ├── drafts/                       # Pre-kickoff staging area
-    │   └── {initiative-name}/
-    │       ├── prd.md
-    │       ├── ux.md
-    │       ├── tech-design.md
-    │       ├── approach.md
-    │       └── tasks.md
-    ├── active/                       # Live specs for in-flight work
-    │   └── {initiative-name}/
-    └── archive/                      # Expired specs (timestamped)
-        └── {timestamp}-{name}/
-```
-
 ## Builder Commands
 
 The Builder interacts via natural-language commands. The Agent handles all scripts, git operations, and agentic operations behind the scenes.
@@ -134,17 +51,6 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 | **Report** | `python {cicadas-dir}/scripts/cicadas.py report {name} [--output path] [--changes]` | Write one HTML page: verdict, to-do list, what was built, build map, checks (default `report.html` in the initiative folder). `--changes` prints the differences from the request for the PR instead |
 | **Validate skill** | `python {cicadas-dir}/scripts/cicadas.py validate-skill {slug-or-path}` | Check Agent Skill spec compliance |
 | **Publish skill** | `python {cicadas-dir}/scripts/cicadas.py skill-publish {slug} [--publish-dir DIR] [--symlink] [--force]` | Copy/symlink active skill to publish destination (pre-validates) |
-
-### Agent Operations (LLM)
-
-| Operation | Trigger | Action |
-|-----------|---------|--------|
-| **Semantic Intent Check** | Before starting a feature branch | Analyze registry intents for logical conflicts |
-| **Reflect** | When a partition finishes or changes course | Correct only what unfinished partitions rely on; amend approved documents; never match finished code |
-| **Final Check** | After all features merge, before canon | Compare the code with the original request and the amendments; save it with `record review --changes` |
-| **Code Review** | Before a feature is complete; before opening PR or merging | Evaluate code against specs, security, correctness, and quality. Emit advisory report with merge verdict. |
-| **Signal Assessment** | After Reflect, during status check | Evaluate cross-branch impact. Signal autonomously if needed. |
-| **Synthesis** | At initiative completion, on the initiative branch before the PR | Generate canon from code + active specs. Requires Builder review. |
 
 ## Templates
 

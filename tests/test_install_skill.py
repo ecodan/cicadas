@@ -851,7 +851,8 @@ class TestPrPrepPointer(unittest.TestCase):
     def test_every_pr_step_refers_to_it(self) -> None:
         steps = [n for n in self.SKILL.splitlines() if ("open-pr" in n or "**Open PR**" in n) and not n.startswith(("|", "│", ">"))]
         steps = [n for n in steps if n[:1].isdigit() or n.startswith("- ")]
-        self.assertEqual(len(steps), 5, steps)
+        # Four steps: approved change C4 merged the Inner Loop "Open PR" step into Guardrail 7 and removal R5 dropped its block.
+        self.assertEqual(len(steps), 4, steps)
         for step in steps:
             self.assertIn(self.TITLE, step)
         text = (REPO / "src" / "cicadas" / "implementation.md").read_text()

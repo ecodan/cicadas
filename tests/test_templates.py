@@ -111,6 +111,7 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertNotIn('"create a skill"', skill)
         self.assertNotIn('"build a skill"', skill)
         self.assertNotIn('"edit skill"', skill)
+        self.assertNotIn("### Deprecated: Skill Authoring", skill)
         self.assertIn("Deprecated for skill authoring", start_flow)
         self.assertIn("> Deprecated:", skill_create)
         self.assertIn("> Deprecated:", skill_edit)
