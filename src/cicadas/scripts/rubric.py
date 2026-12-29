@@ -189,6 +189,9 @@ def _find_fence_close(lines: list[str], start: int, char: str, length: int) -> i
     return None
 
 
+HTML_COMMENT: re.Pattern[str] = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
 def _without_code_blocks(text: str) -> str:
     """Drop fenced code blocks, following CommonMark for the fence itself. A fence opens only at the start of a line,
     a backtick fence's info string cannot hold backticks, and a closer must match the opener's character and length.
@@ -216,7 +219,7 @@ def _without_code_blocks(text: str) -> str:
 def _requirement_ids(text: str) -> set[str]:
     """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` or `**FR-X.Y (Title):**` lines (PRD template).
     IDs inside fenced code blocks are examples, not requirements."""
-    body: str = _without_code_blocks(text)
+    body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
     ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
     ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
     return ids
@@ -269,7 +272,7 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         p: Path = folder / name
         if p.exists():
             ids |= _requirement_ids(p.read_text())
-    body: str = _without_code_blocks(text)
+    body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
     return [f"requirement {i} is not referenced by any task" for i in sorted(ids) if not re.search(_reference_pattern(i), body)]
 
 
