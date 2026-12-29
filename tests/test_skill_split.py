@@ -6,7 +6,7 @@ The frozen baseline is origin/master's src/cicadas/SKILL.md. The line ledger mus
 hold one entry per non-blank baseline line, and each entry must say where that line
 now lives. Kept lines must appear in their destination in the baseline order, with
 the same number of copies. Every edit, merge and removal must carry an approval id
-that the ledger lists. These checks are deterministic and use only the stdlib.
+whose value the ledger records. These checks are deterministic and use only the stdlib.
 """
 
 import hashlib
@@ -54,72 +54,111 @@ def check_coverage(doc: dict, baseline_text: str) -> list[str]:
     return errors
 
 
-def safe_path(root: Path, dest: str) -> Path | None:
-    """A destination must be a relative path that stays inside the root."""
+def inside(path: Path, base: Path) -> bool:
+    try:
+        path.relative_to(base)
+    except ValueError:
+        return False
+    return True
+
+
+def safe_dest(root: Path, dest: str) -> Path | None:
+    """A destination is a relative file inside root/src/cicadas. Anything else is refused."""
     if not dest or Path(dest).is_absolute() or ".." in Path(dest).parts:
         return None
-    path = (root / dest).resolve()
-    try:
-        path.relative_to(root.resolve())
-    except ValueError:
+    path: Path = (root / dest).resolve()
+    if not inside(path, (root / "src" / "cicadas").resolve()):
         return None
     return path if path.is_file() else None
 
 
 def in_order(kept: list[str], lines: list[str]) -> bool:
-    """True when every kept line appears in lines, in this order, one copy each."""
+    """True when every kept line appears in lines, in this order (subsequence)."""
     remaining = iter(lines)
     return all(any(line == wanted for line in remaining) for wanted in kept)
 
 
+def approval_recorded(approvals: dict, approval_id: str) -> bool:
+    value: object = approvals.get(approval_id)
+    return isinstance(value, str) and bool(value.strip())
+
+
+def check_copies(kept: list[str], lines: list[str]) -> list[str]:
+    """Each kept text appears exactly as often as the ledger says, in baseline order."""
+    errors: list[str] = []
+    nonblank: list[str] = [line for line in lines if line.strip()]
+    wanted: Counter[str] = Counter(kept)
+    have: Counter[str] = Counter(line for line in nonblank if line in wanted)
+    for text, count in wanted.items():
+        if have[text] < count:
+            errors.append(f"kept line missing a copy: {text!r} ({have[text]} of {count})")
+        elif have[text] > count:
+            errors.append(f"kept line repeated: {text!r} ({have[text]} copies, expected {count})")
+    if not in_order(kept, nonblank):
+        errors.append("kept lines are out of baseline order")
+    return errors
+
+
 def check_dispositions(doc: dict, root: Path) -> list[str]:
-    """Each entry says where its line now lives; every edit needs a listed approval."""
+    """Each entry says where its line now lives; every edit needs a recorded approval."""
     errors: list[str] = []
     approvals: dict = doc.get("approvals", {})
     by_line: dict[int, dict] = {e.get("line"): e for e in doc.get("entries", [])}
     kept_by_dest: dict[str, list[str]] = {}
+    merged_by_dest: dict[str, list[tuple[int, str]]] = {}
     for e in sorted(doc.get("entries", []), key=lambda x: x.get("line", 0)):
-        line, disposition, text = e.get("line"), e.get("disposition"), e.get("text", "")
+        line: int = e.get("line")
+        disposition: str = e.get("disposition")
+        text: str = e.get("text", "")
         if disposition not in DISPOSITIONS:
             errors.append(f"line {line}: unknown disposition {disposition!r}")
             continue
         if disposition == "keep":
             kept_by_dest.setdefault(e.get("dest", ""), []).append(text)
             continue
-        approval_id = e.get("change_id") or e.get("removal_id")
-        if not e.get("approved") or not approval_id or approval_id not in approvals:
+        approval_id: str | None = e.get("change_id") or e.get("merge_id") or e.get("removal_id")
+        if not e.get("approved") or not approval_id or not approval_recorded(approvals, approval_id):
             errors.append(f"line {line}: {disposition} has no approval listed in the ledger")
         if disposition == "merge":
-            target = by_line.get(e.get("into"))
+            target: dict | None = by_line.get(e.get("into"))
             if target is None or target.get("disposition") != "keep":
                 errors.append(f"line {line}: merged into a line that is not kept")
             else:
-                kept_by_dest.setdefault(target.get("dest", ""), []).append(target.get("text", ""))
+                merged_by_dest.setdefault(target.get("dest", ""), []).append((line, text))
         elif disposition == "change":
-            path = safe_path(root, e.get("dest", ""))
+            path: Path | None = safe_dest(root, e.get("dest", ""))
             if path is None or e.get("to", "") not in path.read_text(encoding="utf-8").splitlines():
                 errors.append(f"line {line}: replacement text not found in {e.get('dest')}")
-        elif disposition == "remove":
-            pass
+        # remove: the line is gone on purpose; its approval is checked above.
     for dest, kept in kept_by_dest.items():
-        path = safe_path(root, dest)
+        path = safe_dest(root, dest)
         if path is None:
-            errors.append(f"destination {dest!r} is missing, absolute, or escapes the repository")
+            errors.append(f"destination {dest!r} is missing or escapes src/cicadas")
             continue
-        if not in_order(kept, path.read_text(encoding="utf-8").splitlines()):
-            errors.append(f"{dest}: kept lines are missing, reordered, or lost a copy")
+        errors.extend(check_copies(kept, path.read_text(encoding="utf-8").splitlines()))
+    for dest, merged in merged_by_dest.items():
+        path = safe_dest(root, dest)
+        if path is None:
+            errors.append(f"destination {dest!r} is missing or escapes src/cicadas")
+            continue
+        present: set[str] = set(path.read_text(encoding="utf-8").splitlines())
+        for line, text in merged:
+            if text not in present:
+                errors.append(f"line {line}: merged text not found in {dest}")
     return errors
 
 
 def check_pointers(root: Path) -> list[str]:
-    """Every {cicadas-dir}/path written in shipped Markdown resolves to a file."""
+    """Every {cicadas-dir}/path written in shipped Markdown resolves to a file inside root."""
     errors: list[str] = []
+    base: Path = root.resolve()
     for md in sorted(root.rglob("*.md")):
         if "__pycache__" in md.parts:
             continue
         for match in POINTER.finditer(md.read_text(encoding="utf-8")):
-            target = match.group(1).rstrip("./")
-            if not target or not (root / target).exists():
+            target: str = match.group(1).rstrip("./")
+            resolved: Path = (root / target).resolve() if target else base
+            if not target or not inside(resolved, base) or not resolved.exists():
                 errors.append(f"{md.relative_to(root)}: pointer {{cicadas-dir}}/{match.group(1)} does not resolve")
     return errors
 
@@ -149,53 +188,102 @@ class TestSkillSplitEquivalence(unittest.TestCase):
         self.assertEqual(check_gates(SHIPPED), [])
 
     def test_checker_catches_a_missing_ledger_line(self) -> None:
-        doc = json.loads(json.dumps(self.doc))
+        doc: dict = json.loads(json.dumps(self.doc))
         doc["entries"] = doc["entries"][1:]
         self.assertTrue(any("has no ledger entry" in e for e in check_coverage(doc, self.baseline_text)))
 
     def test_checker_catches_a_duplicate_ledger_line(self) -> None:
-        doc = json.loads(json.dumps(self.doc))
+        doc: dict = json.loads(json.dumps(self.doc))
         doc["entries"].append(doc["entries"][0])
         self.assertTrue(any("ledger entries" in e for e in check_coverage(doc, self.baseline_text)))
 
     def _root_with_core(self, text: str) -> Path:
-        root = Path(tempfile.mkdtemp())
+        root: Path = Path(tempfile.mkdtemp())
         (root / "src" / "cicadas").mkdir(parents=True)
         (root / "src" / "cicadas" / "SKILL.md").write_text(text, encoding="utf-8")
         return root
 
     def test_checker_catches_a_silent_edit_to_a_kept_line(self) -> None:
-        text = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").replace("Never start writing code", "Start writing code", 1)
-        self.assertTrue(any("missing, reordered" in e for e in check_dispositions(self.doc, self._root_with_core(text))))
+        text: str = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").replace("Never start writing code", "Start writing code", 1)
+        errors: list[str] = check_dispositions(self.doc, self._root_with_core(text))
+        self.assertTrue(any("kept line missing a copy" in e for e in errors), errors)
 
     def test_checker_catches_a_dropped_copy_of_a_repeated_line(self) -> None:
-        lines = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
-        first = next(i for i, line in enumerate(lines) if line == "---")
+        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        first: int = next(i for i, line in enumerate(lines) if line == "---")
         del lines[first]
-        self.assertTrue(check_dispositions(self.doc, self._root_with_core("\n".join(lines) + "\n")))
+        errors: list[str] = check_dispositions(self.doc, self._root_with_core("\n".join(lines) + "\n"))
+        self.assertTrue(any("'---' (6 of 7)" in e for e in errors), errors)
+
+    def test_checker_catches_an_extra_copy_of_a_kept_line(self) -> None:
+        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        title: int = next(i for i, line in enumerate(lines) if line == "# Cicadas: Orchestrator")
+        lines.insert(title, "# Cicadas: Orchestrator")
+        errors: list[str] = check_dispositions(self.doc, self._root_with_core("\n".join(lines) + "\n"))
+        self.assertTrue(any("repeated" in e and "Orchestrator" in e for e in errors), errors)
 
     def test_checker_catches_two_kept_lines_swapped(self) -> None:
-        lines = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
-        a = next(i for i, line in enumerate(lines) if line.startswith("1. **No Unplanned Work**"))
-        b = next(i for i, line in enumerate(lines) if line.startswith("2. **Branch Only**"))
+        lines: list[str] = (SHIPPED / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        a: int = next(i for i, line in enumerate(lines) if line.startswith("1. **No Unplanned Work**"))
+        b: int = next(i for i, line in enumerate(lines) if line.startswith("2. **Branch Only**"))
         lines[a], lines[b] = lines[b], lines[a]
-        self.assertTrue(check_dispositions(self.doc, self._root_with_core("\n".join(lines) + "\n")))
+        errors: list[str] = check_dispositions(self.doc, self._root_with_core("\n".join(lines) + "\n"))
+        self.assertTrue(any("out of baseline order" in e for e in errors), errors)
 
     def test_checker_rejects_an_unapproved_merge(self) -> None:
-        doc = json.loads(json.dumps(self.doc))
-        target = doc["entries"][0]
+        doc: dict = json.loads(json.dumps(self.doc))
+        target: dict = doc["entries"][0]
         doc["entries"][1] = {"line": doc["entries"][1]["line"], "text": doc["entries"][1]["text"], "disposition": "merge", "into": target["line"]}
         self.assertTrue(any("no approval" in e for e in check_dispositions(doc, REPO)))
 
+    def test_checker_accepts_an_approved_merge_into_a_kept_line(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["approvals"] = {"M1": "owner approved 2026-12-29"}
+        target: dict = doc["entries"][0]
+        merged: dict = doc["entries"][1]
+        doc["entries"][1] = {
+            "line": merged["line"],
+            "text": merged["text"],
+            "disposition": "merge",
+            "into": target["line"],
+            "merge_id": "M1",
+            "approved": True,
+        }
+        self.assertEqual(check_dispositions(doc, REPO), [])
+
+    def test_checker_rejects_an_empty_approval_value(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["approvals"] = {"X1": ""}
+        target: dict = doc["entries"][0]
+        doc["entries"][1] = {
+            "line": doc["entries"][1]["line"],
+            "text": doc["entries"][1]["text"],
+            "disposition": "remove",
+            "removal_id": "X1",
+            "approved": True,
+            "into": target["line"],
+        }
+        self.assertTrue(any("no approval" in e for e in check_dispositions(doc, REPO)))
+
+    def test_checker_rejects_a_kept_line_pointing_at_the_baseline_fixture(self) -> None:
+        doc: dict = json.loads(json.dumps(self.doc))
+        doc["entries"][0]["dest"] = "tests/fixtures/skill-split-origin-SKILL.md"
+        self.assertTrue(any("missing or escapes src/cicadas" in e for e in check_dispositions(doc, REPO)))
+
     def test_checker_rejects_a_destination_outside_the_repository(self) -> None:
-        doc = json.loads(json.dumps(self.doc))
+        doc: dict = json.loads(json.dumps(self.doc))
         doc["entries"][0]["dest"] = "../../../etc/hosts"
         self.assertTrue(any("escapes" in e for e in check_dispositions(doc, REPO)))
 
     def test_checker_catches_an_unresolved_pointer(self) -> None:
-        root = Path(tempfile.mkdtemp())
+        root: Path = Path(tempfile.mkdtemp())
         (root / "SKILL.md").write_text("Read {cicadas-dir}/operations/missing.md first.\n", encoding="utf-8")
-        self.assertTrue(check_pointers(root))
+        self.assertTrue(any("does not resolve" in e for e in check_pointers(root)))
+
+    def test_checker_rejects_a_pointer_that_escapes_the_root(self) -> None:
+        root: Path = Path(tempfile.mkdtemp())
+        (root / "SKILL.md").write_text("Read {cicadas-dir}/../../../../etc/hosts now.\n", encoding="utf-8")
+        self.assertTrue(any("does not resolve" in e for e in check_pointers(root)))
 
 
 if __name__ == "__main__":
