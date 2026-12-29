@@ -111,7 +111,10 @@ class TestRequirementIdParsing(CicadasTest):
         d = self.root / "comment-cite"
         d.mkdir()
         (d / "prd.md").write_text("**FR-1.1:** Export.\n")
-        misses = self._misses(d, "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n- [ ] Set up the build <!-- id: 1 -->\n")
+        misses = self._misses(
+            d,
+            "## Partition: feat/a\n\n<!-- Cite every requirement ID (e.g. FR-1.1 from prd.md) in the task. -->\n- [ ] Set up the build <!-- id: 1 -->\n",
+        )
         self.assertEqual(misses, ["requirement FR-1.1 is not referenced by any task"])
 
     def test_unicode_line_separator_does_not_open_a_fence(self) -> None:
@@ -134,3 +137,14 @@ class TestRequirementIdParsing(CicadasTest):
         (d / "prd.md").write_text("**FR-1.1:** Export.\n\n**FR-1.3:** Import.\n")
         misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Build the pair (FR-1.1-FR-1.3) <!-- id: 1 -->\n")
         self.assertEqual(misses, [])
+
+    def test_carriage_return_only_line_endings_split_lines(self) -> None:
+        ids = rubric._requirement_ids("Intro.\r**FR-1.1:** Export.\r```\r**FR-9.9:** Example.\r```\r**FR-2.2:** Import.\r")
+        self.assertEqual(ids, {"FR-1.1", "FR-2.2"})
+
+    def test_indented_heading_is_a_requirement(self) -> None:
+        d = self.root / "indented-heading"
+        d.mkdir()
+        (d / "technical-brief.md").write_text("## Design\n\n  ### FR-1 Export\n\n- Acceptance: exports.\n")
+        misses = self._misses(d, "## Partition: feat/a\n\n- [ ] Implement FR-2 <!-- id: 1 -->\n")
+        self.assertEqual(misses, ["requirement FR-1 is not referenced by any task"])

@@ -175,44 +175,62 @@ def _table_has_rows(path: Path, text: str, folder: Path, args: dict[str, Any]) -
 
 # A requirement id is `FR-` (or `FR` before a digit) plus dotted or hyphenated parts: FR-1, FR-1.1, FR-auth-login.
 FR_ID: str = r"FR(?:-|(?=\d))\w+(?:[.-]\w+)*"
-FR_HEADING: str = r"^#{3,4} (" + FR_ID + r")\b.*$"
+FR_HEADING: str = r"^ {0,3}#{3,4}[ \t]+(" + FR_ID + r")\b.*$"
 # Atomic group: without it a long `**FR-` line with no colon backtracks quadratically.
-FR_BOLD_LINE: str = r"^\*\*((?>" + FR_ID + r"))[^*\n]*:\*\*"
+FR_BOLD_LINE: str = r"^ {0,3}\*\*((?>" + FR_ID + r"))[^*\n]*:\*\*"
 FENCE_OPEN: re.Pattern[str] = re.compile(r" {0,3}(`{3,}|~{3,})")
+FENCE_CLOSE: re.Pattern[str] = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*")
 
 
-def _find_fence_close(lines: list[str], start: int, char: str, length: int) -> int | None:
-    """Index of the first line from `start` that closes a fence of `length` `char`s: same character, at least as long, nothing else."""
-    closer: re.Pattern[str] = re.compile(rf" {{0,3}}{re.escape(char)}{{{length},}}[ \t]*")
-    for j in range(start, len(lines)):
-        if closer.fullmatch(lines[j].rstrip("\r\n")):
-            return j
-    return None
+def _normalise_newlines(text: str) -> str:
+    """CommonMark counts CR and CRLF as line endings too."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-HTML_COMMENT: re.Pattern[str] = re.compile(r"<!--.*?-->", re.DOTALL)
+def _without_html_comments(text: str) -> str:
+    """Remove `<!-- ... -->` comments in one forward pass. An unclosed comment is kept, so it cannot hide requirements."""
+    out: list[str] = []
+    pos: int = 0
+    while True:
+        start: int = text.find("<!--", pos)
+        end: int = text.find("-->", start + 4) if start >= 0 else -1
+        if start < 0 or end < 0:
+            out.append(text[pos:])
+            return "".join(out)
+        out.append(text[pos:start])
+        pos = end + 3
 
 
 def _without_code_blocks(text: str) -> str:
-    """Drop fenced code blocks, following CommonMark for the fence itself. A fence opens only at the start of a line,
-    a backtick fence's info string cannot hold backticks, and a closer must match the opener's character and length.
-    A fence with no closer is kept, so a malformed file cannot hide requirements from the check."""
-    lines: list[str] = [ln for ln in re.split(r"(?<=\n)", text) if ln]  # split on \n only: CommonMark has no other line breaks
-    keep: list[bool] = [True] * len(lines)
-    unclosed: set[tuple[str, int]] = set()  # once a fence has no closer, no later one of its kind has one either
+    """Drop fenced code blocks, following CommonMark for the fence itself. A fence opens at 0-3 spaces of indent,
+    a backtick fence's info string cannot hold backticks, and a closer must match the opener's character, be at least
+    as long, and have nothing else but spaces. A fence with no closer is kept, so a malformed file cannot hide requirements."""
+    lines: list[str] = [ln for ln in re.split(r"(?<=\n)", text) if ln]  # split on \n only, after normalising newlines
+    n: int = len(lines)
+    # closer_best[c][j]: the longest closing run of character c on any line from j onwards (0 if none).
+    closer_best: dict[str, list[int]] = {"`": [0] * (n + 1), "~": [0] * (n + 1)}
+    closer_len: list[tuple[str, int] | None] = []
+    for ln in lines:
+        m = FENCE_CLOSE.fullmatch(ln.rstrip("\n"))
+        closer_len.append((m.group(1)[0], len(m.group(1))) if m else None)
+    for j in range(n - 1, -1, -1):
+        for c in closer_best:
+            closer_best[c][j] = closer_best[c][j + 1]
+        if closer_len[j] is not None:
+            c, length = closer_len[j]
+            closer_best[c][j] = max(closer_best[c][j], length)
+    keep: list[bool] = [True] * n
     i: int = 0
-    while i < len(lines):
+    while i < n:
         m = FENCE_OPEN.match(lines[i])
         if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
-            key: tuple[str, int] = (m.group(1)[0], len(m.group(1)))
-            if key not in unclosed:
-                close: int | None = _find_fence_close(lines, i + 1, *key)
-                if close is not None:
-                    for k in range(i, close + 1):
-                        keep[k] = False
-                    i = close + 1
-                    continue
-                unclosed.add(key)
+            char, length = m.group(1)[0], len(m.group(1))
+            if closer_best[char][i + 1] >= length:  # O(1) test: a closer exists, so scan to the first one
+                close: int = next(j for j in range(i + 1, n) if (closer_len[j] or ("", 0))[0] == char and (closer_len[j] or ("", 0))[1] >= length)
+                for k in range(i, close + 1):
+                    keep[k] = False
+                i = close + 1
+                continue
         i += 1
     return "".join(line for line, kept in zip(lines, keep, strict=True) if kept)
 
@@ -220,7 +238,7 @@ def _without_code_blocks(text: str) -> str:
 def _requirement_ids(text: str) -> set[str]:
     """IDs from `### FR-n` headings (technical brief) and `**FR-X.Y:**` or `**FR-X.Y (Title):**` lines (PRD template).
     IDs inside fenced code blocks are examples, not requirements."""
-    body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
+    body: str = _without_html_comments(_without_code_blocks(_normalise_newlines(text)))
     ids: set[str] = {m.group(1) for m in re.finditer(FR_HEADING, body, re.MULTILINE)}
     ids |= {m.group(1) for m in re.finditer(FR_BOLD_LINE, body, re.MULTILINE)}
     return ids
@@ -268,7 +286,7 @@ def _tasks_cover_requirements(path: Path, text: str, folder: Path, args: dict[st
         p: Path = folder / name
         if p.exists():
             ids |= _requirement_ids(p.read_text())
-    body: str = HTML_COMMENT.sub("", _without_code_blocks(text))
+    body: str = _without_html_comments(_without_code_blocks(_normalise_newlines(text)))
     cited: set[str] = set()  # whole tokens, so FR-1 is not cited by FR-1.1 or FR-1-retry; a range such as FR-1.1-FR-1.3 cites both ends
     for token in re.findall(r"(?<![\w.-])" + FR_ID, body):
         cited.update(re.split(r"-(?=FR)", token))
