@@ -35,10 +35,15 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=LEDGER)
     parser.add_argument("--force", action="store_true", help="overwrite an existing ledger")
     args: argparse.Namespace = parser.parse_args()
-    if args.out.exists() and not args.force:
-        raise SystemExit(f"{args.out} exists; pass --force to rewrite it (this drops recorded approvals)")
+    if args.out.is_symlink():
+        raise SystemExit(f"{args.out} is a symlink; refusing to write through it")
+    approvals: dict = {}
+    if args.out.exists():
+        if not args.force:
+            raise SystemExit(f"{args.out} exists; pass --force to rewrite it (recorded approvals are kept)")
+        approvals = json.loads(args.out.read_text(encoding="utf-8")).get("approvals", {})
     entries: list[dict] = build_entries(args.baseline.read_text(encoding="utf-8"), lambda n, t: SKILL_DEST)
-    doc: dict = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "approvals": {}, "entries": entries}
+    doc: dict = {"baseline": "tests/fixtures/skill-split-origin-SKILL.md", "approvals": approvals, "entries": entries}
     args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {len(entries)} entries to {args.out}")
 
