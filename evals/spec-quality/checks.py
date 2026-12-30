@@ -171,65 +171,6 @@ def add_forbidden_line(texts: dict[str, str], line: str) -> dict[str, str]:
     return out
 
 
-def _label(stripped: str) -> str:
-    """The line's text without a list marker, bold, heading or colon marks, lower-cased."""
-    return re.sub(r"^([-*+]|\d+[.)])\s+", "", stripped).strip("*#_: ").lower()
-
-
-def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str], str | None]:
-    """Blur the first requirement's criteria to one vague line. Returns the texts and that requirement's id.
-
-    The two real layouts (templates/prd.md and templates/technical-brief.md) are both read, with the rubric engine's patterns:
-    - PRD: a `**FR-1.1:**` line (colon inside or after the bold). Its criteria are the bullets that follow, or a criteria
-      label if one comes later. Prose on the requirement's own lines is left alone.
-    - technical brief: a `### FR-1: ...` heading, then a line reading "Acceptance criteria" (optional list marker, bold or
-      colon), then its bullets.
-    A criteria section ends at the next requirement or heading, or at a plain paragraph after a blank line.
-    """
-    lines: list[str] = texts[clarify].splitlines()
-    out: list[str] = []
-    fr_id: str | None = None
-    prd_style: bool = False  # the current requirement opened with a bold line: its first bullet starts the criteria
-    changed: str | None = None
-    done: bool = False
-    skipping: bool = False
-    prev_blank: bool = False
-    for line in lines:
-        stripped: str = line.strip()
-        after_blank: bool = prev_blank
-        prev_blank = stripped == ""
-        if skipping:
-            is_bullet: bool = re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None
-            continuing: bool = is_bullet or stripped == "" or line[:1].isspace() or (not after_blank and not stripped.startswith("#"))
-            if continuing:
-                continue
-            skipping = False
-        heading = re.match(rubric.FR_HEADING, line)
-        bold = re.match(rubric.FR_BOLD_LINE, line)
-        opener = heading if heading is not None else bold
-        if opener is not None:
-            fr_id = opener.group(1)
-            prd_style = heading is None
-            out.append(line)
-            continue
-        label: str = _label(stripped)
-        starts_criteria: bool = (
-            fr_id is not None
-            and not done
-            and (label == "acceptance criteria" or (prd_style and re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None))
-        )
-        if starts_criteria:
-            if label == "acceptance criteria":
-                out.append(line)  # keep the label itself
-            out.append("- works correctly")
-            done, changed, skipping = True, fr_id, True
-            continue
-        out.append(line)
-    result: dict[str, str] = dict(texts)
-    result[clarify] = "\n".join(out) + "\n"
-    return result, changed
-
-
 # --- judge answers, quote verification and resolution ---------------------------------
 
 
@@ -321,6 +262,12 @@ class RunRecord:
     # Every paid call, in order: request, call label, attempt, ok, cost, reason, and the raw reply (failed calls included).
     calls: list[dict[str, object]] = field(default_factory=list)
     journal: Path | None = None  # calls.jsonl, appended as each call finishes, so a crash keeps what was paid for
+    gate_failures: list[str] = field(default_factory=list)  # the control gate: good copy not clean, or a control not caught
+
+
+def requirement_ids(text: str) -> list[str]:
+    """Requirement ids in a PRD or technical brief, in document order, without duplicates (the rubric engine's patterns)."""
+    return sorted(rubric._requirement_ids(text))
 
 
 def verdict(rec: RunRecord) -> tuple[str, list[str]]:
@@ -330,7 +277,7 @@ def verdict(rec: RunRecord) -> tuple[str, list[str]]:
     tested), or a fact could not be re-judged (the judge gave no usable answer for it). The exit code is non-zero.
     fail: the drafts broke a rule (confirmed miss, forbidden line, structure, incomplete draft, cap).
     """
-    invalid: list[str] = []
+    invalid: list[str] = list(rec.gate_failures)
     for c in CONTROLS:
         if rec.controls.get(c) is False:
             invalid.append(f"control {c} not caught by the judge")

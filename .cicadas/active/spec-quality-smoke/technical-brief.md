@@ -79,10 +79,14 @@ Acceptance criteria: saved examples pass; a missing example or unreadable rubric
 `python3 evals/spec-quality/run.py --live --max-usd 10`:
 - The drafter gets the emergence modules for the scored documents, read in place from `src/cicadas/emergence/`: `clarify.md` (which writes `prd.md` or `technical-brief.md` per profile), `approach.md`, `tasks.md`. It also gets the matching templates and rubrics and the fixture repo, read only. It runs non-interactively.
 - The judge, one call per request, checks every fact against its source sentence and returns `specified`, `blurred` or `missing`; for `specified`, a quote. The runner verifies the quote appears in the draft after whitespace normalization; otherwise it is unverified.
+<!-- amended: A6 -->
 - Each `blurred`, `missing` or unverified fact is re-judged once, alone. Still not `specified` with a verified quote is a confirmed miss. When the reserve is spent, an unre-judged fact is a confirmed miss. The run never exceeds the cap.
+<!-- /amended: A6 -->
+> Amended: see [A6](#a6)
 
 Spend, worst case (the budget flags set each ceiling):
 
+<!-- amended: A5 -->
 | Item | Calls | Per call | Total |
 |---|---|---|---|
 | Drafter | 3 | $2.00 | $6.00 |
@@ -90,14 +94,20 @@ Spend, worst case (the budget flags set each ceiling):
 | Controls C1, C2 | 2 | $0.50 | $1.00 |
 | Re-judge reserve | 3 | $0.50 | $1.50 |
 | **Worst case** | | | **$10.00** |
+<!-- /amended: A5 -->
+> Amended: see [A5](#a5)
 
-<!-- amended: A2, A3 -->
+<!-- amended: A2, A3, A9 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
-<!-- /amended: A2, A3 -->
-> Amended: see [A2](#a2), [A3](#a3)
+<!-- /amended: A2, A3, A9 -->
+> Amended: see [A2](#a2), [A3](#a3), [A9](#a9)
 
 Acceptance criteria:
+<!-- amended: A8 -->
 - `--dry-run` prints planned calls and the worst case with no model call.
+<!-- /amended: A8 -->
+> Amended: see [A8](#a8)
+
 - `--max-usd 0.01` exits before any call.
 - The report prints each call's cost and the total, which never exceeds `--max-usd`.
 - A drafter stopped by its budget is an incomplete draft and fails the run.
@@ -129,9 +139,12 @@ Offline, each applied to a copy of a clean example in a temp directory:
 - M6 add `pip install` to the SQLite spec: `forbid` reports it.
 - M7 blur one fact to a vague phrase: the anchor misses it.
 
+<!-- amended: A7 -->
 Live, once per run, on the first accepted draft:
 - C1 delete one fact's sentence: the judge must return `missing`, and the re-judge must confirm it.
 - C2 replace one requirement's acceptance with "works correctly": S5 must fail.
+<!-- /amended: A7 -->
+> Amended: see [A7](#a7)
 
 Acceptance criteria: every M case is caught by its target. If the judge passes C1 or C2, the run is invalid, not passed.
 
@@ -237,4 +250,72 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: human
 - Effect: replaces
 - Replaces: none
+
+<a id="a5"></a>
+### A5
+- Changes: Spend table: per-call ceilings and worst case
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at aeeff69
+- Now:
+  | Item | Calls | Per call | Total |
+  |---|---|---|---|
+  | Drafter | 3 | $0.75 | $2.25 |
+  | Judge, control gate (good copy with a re-judge of each fact; C1 with a re-judge of F5; C2) | 10 | $0.01 | $0.10 |
+  | Judge, requests (one call each, with a re-judge of each fact) | 20 | $0.01 | $0.20 |
+  | Retry of an unusable judge reply (one per judge call, paid only if the cap allows) | 30 | $0.01 | $0.30 |
+  | **Worst case** | | | **$2.85** |
+- Why: Proposed by the builder agent for the owner's eval fix (fixed controls, output limit, cost). NOT approved by the owner: the owner has not reviewed it. It is recorded as the builder's own approval and needs the owner's review.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a6"></a>
+### A6
+- Changes: Re-judge: no reserve; unconfirmed is invalid
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at aeeff69
+- Now: - Each `blurred`, `missing` or unverified fact is re-judged once, alone, if the cap can pay for it. Still not `specified` with a verified quote is a confirmed miss. A fact that cannot be re-judged is unconfirmed, and the run is invalid, not failed. The run never exceeds the cap.
+- Why: Proposed by the builder agent for the owner's eval fix (fixed controls, output limit, cost). NOT approved by the owner: the owner has not reviewed it. It is recorded as the builder's own approval and needs the owner's review.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a7"></a>
+### A7
+- Changes: Controls: gate first on fixed copies
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at aeeff69
+- Now:
+  Live, before any draft is paid for (the control gate, run first):
+  - The good copy: the unedited known-good draft of 01 (`evals/spec-quality/controls/01-product-reminders/good`). Every fact must come back `specified` with a quote, and every requirement's criteria `observable`. Otherwise the run is invalid and no draft is paid for.
+  - C1: the copy with fact F5 removed from every file. The judge must return `missing` for F5, and the re-judge must confirm it.
+  - C2: the copy whose FR-1.1 criteria are one line, "works correctly". The judge must return FR-1.1 as `restated`, not `observable`.
+- Why: Proposed by the builder agent for the owner's eval fix (fixed controls, output limit, cost). NOT approved by the owner: the owner has not reviewed it. It is recorded as the builder's own approval and needs the owner's review.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a8"></a>
+### A8
+- Changes: Add --controls-only
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at aeeff69
+- Now:
+  - `--dry-run` prints planned calls and the worst case with no model call.
+  - `--controls-only` runs the control gate alone, with its own cap ($0.25 by default, set with `--max-usd`). It makes no drafter call. `--controls-only --dry-run` prints its plan.
+- Why: Proposed by the builder agent for the owner's eval fix (fixed controls, output limit, cost). NOT approved by the owner: the owner has not reviewed it. It is recorded as the builder's own approval and needs the owner's review.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a9"></a>
+### A9
+- Changes: Worst case and suggested cap
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at aeeff69
+- Now: Four requests would need a fourth drafter and its judge calls, so the run keeps three requests. At the per-call ceilings the worst case is $2.85, and a suggested cap of $3.00 covers it; the $10 cap is not needed. The suggested cap is a proposal and is not approved. Measured: the first live run (run folder 20261230T003213Z) spent $0.56, with drafter calls at $0.16 to $0.20 each and judge calls at about $0.001 to $0.003 each. A judge call at its $0.01 ceiling covers a full 16,000-token reply, which costs $0.004 at the listed output price.
+- Why: Proposed by the builder agent for the owner's eval fix (fixed controls, output limit, cost). NOT approved by the owner: the owner has not reviewed it. It is recorded as the builder's own approval and needs the owner's review.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A3
 <!-- amendments:end -->

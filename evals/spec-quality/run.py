@@ -5,9 +5,11 @@
     python3 evals/spec-quality/run.py                       offline tier over saved examples (free)
     python3 evals/spec-quality/run.py --dry-run             plan and worst-case cost (free)
     python3 evals/spec-quality/run.py --live --max-usd 10   live run (paid, capped)
+    python3 evals/spec-quality/run.py --controls-only       the control gate alone (paid, default cap $0.25)
 
-Exit codes: 0 pass, 1 fail, 2 configuration error, 3 invalid (a planted control was not caught; the judge
-cannot be trusted), and for the offline tier 3 also means pending (some requests have no saved examples).
+Exit codes: 0 pass, 1 fail, 2 configuration error, 3 invalid (the control gate did not pass: the good copy was
+flagged or a planted control was not caught; the judge cannot be trusted), and for the offline tier 3 also means
+pending (some requests have no saved examples).
 """
 
 from __future__ import annotations
@@ -35,15 +37,19 @@ from checks import (  # noqa: E402
     verdict,
 )
 from live import (  # noqa: E402
+    CONTROLS_CAP,
     DRAFTER_BUDGET,
     JUDGE_BUDGET,
     CallResult,
     JudgeResult,
     LiveConfig,
     claude_draft,
+    controls_worst_case_usd,
     drafter_model,
+    gate_judge_calls,
     judge_model,
     openrouter_judge,
+    run_controls_only,
     run_live,
     worst_case_usd,
 )
@@ -77,19 +83,77 @@ def offline(requests: tuple[str, ...]) -> int:
 
 def plan(requests: tuple[str, ...], cap: float) -> None:
     print("Plan (no model call is made):")
+    print("  gate first: the good copy, control C1 (fact F5 removed) and control C2 (FR-1.1 criteria vague)")
+    print("  any gate failure stops the run as invalid before a draft is paid for")
     for name in requests:
         print(f"  {name}: 1 drafter call (<= ${DRAFTER_BUDGET:.2f}, Claude Code), 1 judge call (<= ${JUDGE_BUDGET:.2f}, OpenRouter)")
-    print("  controls C1, C2: 2 judge calls, plus re-judges drawn from the same pool")
-    print("  an unusable judge reply is retried once from the same cap, only while both controls stay affordable;")
-    print("  the worst case above counts first attempts, and the cap refuses anything past $" + f"{cap:.2f}")
+    print("  re-judges of single facts and one retry of an unusable judge reply are drawn from the same cap")
     print(f"  drafter model: {drafter_model()}   judge model: {judge_model()}")
-    wc: float = worst_case_usd(len(requests))
-    print(f"  worst case: ${wc:.2f}   cap: ${cap:.2f}   {'within cap' if wc <= cap + 1e-9 else 'EXCEEDS cap'}")
+    wc: float = worst_case_usd(requests)
+    print(f"  worst case (every call at its ceiling, one retry per judge call): ${wc:.2f}")
+    print(f"  cap: ${cap:.2f}   {'the worst case is within the cap' if wc <= cap + 1e-9 else 'the cap refuses calls past it'}")
+
+
+def plan_controls(cap: float) -> None:
+    print("Plan (no model call is made):")
+    calls: int = gate_judge_calls()
+    print(f"  control gate only: good copy, C1, C2 and re-judges; up to {calls} judge calls (<= ${JUDGE_BUDGET:.2f} each, OpenRouter)")
+    print(f"  first attempts at the ceiling: ${controls_worst_case_usd() / 2:.2f}; with one retry per judge call: ${controls_worst_case_usd():.2f}")
+    print(f"  cap: ${cap:.2f}   the cap refuses any call it cannot pay for, so a retry is paid only if it fits")
+
+
+def _judge_key_set() -> bool:
+    if (os.environ.get("OPENROUTER_API_KEY") or "").strip():
+        return True
+    print("OPENROUTER_API_KEY is not set; the judge cannot run. Nothing was called.")
+    return False
+
+
+def controls_only(cap: float) -> int:
+    """The control gate alone: the good copy, C1 and C2 through the judge. No drafter is called."""
+    if not _judge_key_set():
+        return 2
+    if cap <= 0:
+        print("--max-usd must be positive.")
+        return 2
+    stamp: str = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_dir: Path = RUNS_DIR / f"{stamp}-controls"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    spend: dict[str, float] = {"openrouter": 0.0}
+
+    def judge_fn(spec: RequestSpec, texts: dict[str, str], facts: tuple[Any, ...], budget: float) -> JudgeResult:
+        res: JudgeResult = openrouter_judge(spec, texts, facts, budget)
+        spend["openrouter"] += res.cost_usd
+        return res
+
+    rec: RunRecord = run_controls_only(cap, judge_fn, run_dir)
+    status: str = "invalid" if rec.gate_failures else "pass"
+    reasons: list[str] = rec.gate_failures or ["control gate passed: good copy clean, C1 and C2 caught"]
+    lines: list[str] = [
+        f"# Spec-quality control gate {run_dir.name}",
+        "",
+        f"Verdict: **{status}**",
+        "",
+        *[f"- {r}" for r in reasons],
+        "",
+        f"Judge `{judge_model()}` (OpenRouter). Cap ${cap:.2f}. Spend: OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.4f}.",
+        "",
+        "## Calls",
+        "",
+        *[f"- {c['request']} {c['call']} attempt {c['attempt']}: ok={c['ok']} cost=${float(str(c['cost'])):.4f}" for c in rec.calls],
+        "",
+    ]
+    (run_dir / "report.md").write_text("\n".join(lines) + "\n")
+    print(f"verdict: {status}")
+    for r in reasons:
+        print(f"  - {r}")
+    print(f"spend: OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.4f} of ${cap:.2f}")
+    print(f"report: {run_dir / 'report.md'}")
+    return {"pass": 0, "invalid": 3}[status]
 
 
 def live(requests: tuple[str, ...], cap: float) -> int:
-    if not (os.environ.get("OPENROUTER_API_KEY") or "").strip():
-        print("OPENROUTER_API_KEY is not set; the judge cannot run. Nothing was called.")
+    if not _judge_key_set():
         return 2
     if cap <= 0:
         print("--max-usd must be positive.")
@@ -172,15 +236,23 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Spec-quality smoke check (see evals/spec-quality/README.md).")
     ap.add_argument("--live", action="store_true", help="draft and judge live (paid)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and worst-case cost; no calls")
-    ap.add_argument("--max-usd", type=float, default=10.0, help="total spend cap for a live run (default 10)")
+    ap.add_argument("--controls-only", action="store_true", help="run only the control gate (paid, default cap $0.25)")
+    ap.add_argument("--max-usd", type=float, default=None, help="total spend cap (default 10 for --live, 0.25 for --controls-only)")
     ap.add_argument("--request", action="append", choices=REQUESTS, help="run only this request (repeatable)")
     args = ap.parse_args(argv)
     requests: tuple[str, ...] = tuple(args.request) if args.request else REQUESTS
+    if args.controls_only:
+        cap: float = args.max_usd if args.max_usd is not None else CONTROLS_CAP
+        if args.dry_run:
+            plan_controls(cap)
+            return 0
+        return controls_only(cap)
+    cap = args.max_usd if args.max_usd is not None else 10.0
     if args.dry_run:
-        plan(requests, args.max_usd)
+        plan(requests, cap)
         return 0
     if args.live:
-        return live(requests, args.max_usd)
+        return live(requests, cap)
     return offline(requests)
 
 

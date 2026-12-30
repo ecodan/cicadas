@@ -22,6 +22,7 @@ from checks import (
     CLARIFY_DOC,
     CONTROLS,
     FIXTURES,
+    REQUESTS,
     ROOT,
     SUPPORT_DOCS,
     Budget,
@@ -29,13 +30,12 @@ from checks import (
     FactAnswer,
     RequestSpec,
     RunRecord,
-    blur_acceptance,
-    drop_fact,
     forbid_hits,
     joined,
     load_request,
     parse_drafts,
     parse_fact_answers,
+    requirement_ids,
     resolve_facts,
     structural_failures,
     texts_from_dir,
@@ -50,22 +50,30 @@ JUDGE_ADAPTER: Path = HERE / "judge_openrouter.py"
 DEFAULT_DRAFTER_MODEL: str = "sonnet"
 DEFAULT_JUDGE_MODEL: str = "z-ai/glm-5.3-flash"
 
-# Per-call ceilings. Fixed in advance; see the technical brief (FR-4).
-DRAFTER_BUDGET: float = 2.00
-JUDGE_BUDGET: float = 0.50
-REJUDGE_BUDGET: float = 0.50
-REJUDGE_RESERVE_CALLS: int = 3
-CONTROL_JUDGE_CALLS: int = 2
-# Money kept back for both controls: a retry of any other judge call is paid only if this much is still left after it.
-CONTROL_RESERVE: float = CONTROL_JUDGE_CALLS * JUDGE_BUDGET
+# Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling
+# covers the largest possible reply: 16,000 output tokens at $0.00000025 is $0.004, plus the prompt (see judge_openrouter.py).
+DRAFTER_BUDGET: float = 0.75  # about four times the largest measured draft
+JUDGE_BUDGET: float = 0.01  # covers a full 16,000-token reply plus its prompt
+CONTROLS_CAP: float = 0.25  # the default cap for --controls-only
 
 
-def worst_case_usd(n_requests: int = 3) -> float:
-    """Every planned call spends its full ceiling: drafts, judges, controls and the re-judge reserve."""
-    total: float = (
-        n_requests * DRAFTER_BUDGET + n_requests * JUDGE_BUDGET + CONTROL_JUDGE_CALLS * JUDGE_BUDGET + REJUDGE_RESERVE_CALLS * REJUDGE_BUDGET
-    )
-    return round(total, 2)
+def gate_judge_calls() -> int:
+    """Judge calls the control gate can make at most: the good copy and a re-judge of each of its facts, C1 and a
+    re-judge of F5 (its only missing-or-unconfirmed fact can be re-judged), and C2."""
+    spec: RequestSpec = load_request(CONTROL_REQUEST)
+    return (1 + len(spec.facts)) + (1 + 1) + 1
+
+
+def worst_case_usd(requests: tuple[str, ...] = REQUESTS) -> float:
+    """Every call at its ceiling, counting the gate and, per request, one judge call plus a re-judge of each fact,
+    with one retry for every judge call. The cap refuses any call it cannot pay for, so spend never exceeds it."""
+    judge_calls: int = gate_judge_calls() + sum(1 + len(load_request(r).facts) for r in requests)
+    return round(len(requests) * DRAFTER_BUDGET + 2 * judge_calls * JUDGE_BUDGET, 2)
+
+
+def controls_worst_case_usd() -> float:
+    """The control gate alone: every gate judge call at its ceiling, with one retry for each."""
+    return round(2 * gate_judge_calls() * JUDGE_BUDGET, 2)
 
 
 @dataclass(frozen=True)
@@ -296,26 +304,29 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
     return JudgeResult(True, cost, answers, acceptance, raw=raw)
 
 
-# --- orchestration: no paid call is made here directly -----------------------------------
+# --- control gate and orchestration: no paid call is made here directly -------------------
+
+CONTROL_REQUEST: str = "01-product-reminders"
+CONTROLS_DIR: Path = HERE / "controls" / CONTROL_REQUEST
+CONTROL_DOCS: tuple[str, ...] = ("prd.md", "approach.md", "tasks.md")
+GOOD_COPY: str = "good"  # the known-good draft, unedited
+C1_COPY: str = "c1-missing-fact"  # fact F5 is gone from every file
+C1_FACT: str = "F5"
+C2_COPY: str = "c2-vague-criteria"  # FR-1.1's criteria are one vague line
+C2_REQUIREMENT: str = "FR-1.1"
 
 
-def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost: float, reason: str, raw: str, answers: dict | None = None) -> None:
-    """Keep one call in rec.calls and append it (redacted) to the journal at once, so a crash keeps what was paid for."""
-    entry: dict[str, object] = {
-        "request": name,
-        "call": label,
-        "attempt": attempt,
-        "ok": ok,
-        "cost": round(cost, 6),
-        "reason": reason,
-        "raw": raw,
-    }
-    if answers is not None:
-        entry["answers"] = answers
-    rec.calls.append(entry)
-    if rec.journal is not None:
-        with rec.journal.open("a", encoding="utf-8") as out:
-            out.write(redact(json.dumps(entry, ensure_ascii=False)) + "\n")
+def control_texts(copy: str) -> dict[str, str]:
+    """The fixed control inputs: the three documents of one copy, read as they are on disk."""
+    return {doc: (CONTROLS_DIR / copy / doc).read_text(encoding="utf-8") for doc in CONTROL_DOCS}
+
+
+def _single(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], fact: Fact, budget: Budget, rec: RunRecord, name: str) -> FactAnswer | None:
+    """One single-fact re-judge, logged. None when it cannot be afforded or no usable reply came back."""
+    jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", JUDGE_BUDGET)
+    if jr is None or not jr.ok:
+        return None
+    return jr.facts.get(fact.id, FactAnswer("missing", ""))
 
 
 def _judge_call(
@@ -328,15 +339,12 @@ def _judge_call(
     name: str,
     label: str,
     ceiling: float,
-    reserve: float,
-    first_reserve: float = 0.0,
 ) -> JudgeResult | None:
-    """One judge call, logged. An unusable reply is retried once, but only if the cap still pays for the retry and
-    `reserve` (money kept for the controls still to run). `first_reserve` is kept back from the first attempt too, for
-    calls that are not part of the planned worst case (re-judges). None when not even the first call is affordable."""
+    """One judge call, logged. An unusable reply is retried once if the cap can pay the retry.
+    Returns the last result, or None when not even the first call is affordable."""
     result: JudgeResult | None = None
     for attempt in (1, 2):
-        if not budget.can_afford(ceiling + (first_reserve if attempt == 1 else reserve)):
+        if not budget.can_afford(ceiling):
             break
         result = judge_fn(spec, texts, facts, ceiling)
         budget.charge(result.cost_usd)
@@ -349,16 +357,85 @@ def _judge_call(
     return result
 
 
+def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost: float, reason: str, raw: str, answers: dict | None = None) -> None:
+    """Keep one call in rec.calls and append it (redacted) to the journal at once, so a crash keeps what was paid for."""
+    entry: dict[str, object] = {"request": name, "call": label, "attempt": attempt, "ok": ok, "cost": round(cost, 6), "reason": reason, "raw": raw}
+    if answers is not None:
+        entry["answers"] = answers
+    rec.calls.append(entry)
+    if rec.journal is not None:
+        with rec.journal.open("a", encoding="utf-8") as out:
+            out.write(redact(json.dumps(entry, ensure_ascii=False)) + "\n")
+
+
+def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
+    """Judge the good copy, then C1 and C2, before any draft is paid for. Sets rec.controls and rec.gate_failures.
+
+    The good copy must come back clean: every fact confirmed and every requirement's criteria observable. C1 is caught when
+    the judge says fact C1_FACT is missing. C2 is caught when the judge says C2_REQUIREMENT's criteria only restate it.
+    """
+    spec: RequestSpec = load_request(CONTROL_REQUEST)
+    rec.controls = dict.fromkeys(CONTROLS)
+    good: dict[str, str] = control_texts(GOOD_COPY)
+    jr: JudgeResult | None = _judge_call(judge_fn, spec, good, spec.facts, budget, rec, "controls", "good", JUDGE_BUDGET)
+    if jr is None or not jr.ok:
+        rec.gate_failures.append("good copy: judge not usable" + (f" ({jr.reason})" if jr is not None else ": cap"))
+    else:
+        statuses: dict[str, str] = resolve_facts(
+            jr.facts, joined(good), lambda fid: _single(judge_fn, spec, good, spec.fact(fid), budget, rec, "controls")
+        )
+        rec.gate_failures += [f"good copy: {fid} {st}" for fid, st in statuses.items() if st != "ok"]
+        for fr in requirement_ids(good["prd.md"]):
+            if jr.acceptance.get(fr) != "observable":
+                rec.gate_failures.append(f"good copy: {fr} criteria {jr.acceptance.get(fr) or 'not judged'}")
+
+    c1: dict[str, str] = control_texts(C1_COPY)
+    jr1: JudgeResult | None = _judge_call(judge_fn, spec, c1, spec.facts, budget, rec, "controls", "C1", JUDGE_BUDGET)
+    if jr1 is not None and jr1.ok:
+        fact: Fact = spec.fact(C1_FACT)
+        st1: dict[str, str] = resolve_facts(
+            {fact.id: jr1.facts.get(fact.id, FactAnswer("missing", ""))},
+            joined(c1),
+            lambda fid: _single(judge_fn, spec, c1, spec.fact(fid), budget, rec, "controls"),
+        )
+        rec.controls["C1"] = None if st1.get(fact.id) == "unconfirmed" else st1.get(fact.id) == "miss"
+
+    c2: dict[str, str] = control_texts(C2_COPY)
+    jr2: JudgeResult | None = _judge_call(judge_fn, spec, c2, spec.facts, budget, rec, "controls", "C2", JUDGE_BUDGET)
+    if jr2 is not None and jr2.ok:
+        verdict: str | None = jr2.acceptance.get(C2_REQUIREMENT)
+        rec.controls["C2"] = verdict == "restated" if verdict in ("observable", "restated") else None
+
+    for control in CONTROLS:
+        if rec.controls.get(control) is None:
+            rec.gate_failures.append(f"control {control} not run")
+        elif rec.controls.get(control) is False:
+            rec.gate_failures.append(f"control {control} not caught by the judge")
+
+
+def run_controls_only(cap: float, judge_fn: JudgeFn, workroot: Path) -> RunRecord:
+    """The control gate alone, with its own cap. No drafter is called."""
+    budget = Budget(cap)
+    rec = RunRecord(cap_usd=cap, journal=workroot / "calls.jsonl")
+    rec.journal.write_text("")
+    judge_controls(judge_fn, budget, rec)
+    rec.spent_usd = budget.spent_usd
+    return rec
+
+
 def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Path) -> tuple[RunRecord, dict[str, str]]:
-    """Draft, judge and resolve each request, then run the two controls on the first draft.
+    """The control gate first. If it fails, no draft is paid for. Otherwise draft and judge each request.
 
     Returns the pass-rule record and each fact's status (ok, miss or unconfirmed). Every paid call is in rec.calls.
     """
     budget = Budget(cfg.cap_usd)
     rec = RunRecord(cap_usd=cfg.cap_usd, journal=workroot / "calls.jsonl")
-    rec.journal.write_text("")  # a fresh journal for this run
+    rec.journal.write_text("")
     statuses: dict[str, str] = {}
-    first: tuple[RequestSpec, dict[str, str]] | None = None
+    judge_controls(judge_fn, budget, rec)
+    if rec.gate_failures:
+        rec.spent_usd = budget.spent_usd
+        return rec, statuses
 
     for name in cfg.requests:
         spec: RequestSpec = load_request(name)
@@ -377,7 +454,7 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
             continue
         rec.structural += [f"{name}: {m}" for m in structural_failures(workdir / "out", spec)]
         rec.forbid += [f"{name}: {p}" for p in forbid_hits(spec, texts)]
-        jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, spec.facts, budget, rec, name, "judge", JUDGE_BUDGET, CONTROL_RESERVE)
+        jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, spec.facts, budget, rec, name, "judge", JUDGE_BUDGET)
         if jr is None:
             rec.cap_stopped = True
             rec.incomplete.append(f"{name}: judge not run")
@@ -387,7 +464,7 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
             continue
 
         def rejudge(fid: str, spec: RequestSpec = spec, texts: dict[str, str] = texts, name: str = name) -> FactAnswer | None:
-            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name, CONTROL_RESERVE, CONTROL_RESERVE)
+            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name)
 
         status: dict[str, str] = resolve_facts(jr.facts, joined(texts), rejudge)
         for fid, st_value in status.items():
@@ -396,53 +473,8 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
                 rec.misses.append(f"{name} {fid}")
             elif st_value == "unconfirmed":
                 rec.unconfirmed.append(f"{name} {fid}")
-        if first is None:
-            first = (spec, texts)
-
-    rec.controls = dict.fromkeys(CONTROLS)
-    if first is not None:
-        spec, texts = first
-        anchored: Fact = next(f for f in spec.facts if f.kind == "must" and f.anchor is not None)
-        mutated: dict[str, str] = drop_fact(texts, anchored)
-        # C1 keeps C2's money back for its retry and for its own re-judge.
-        jr = _judge_call(judge_fn, spec, mutated, spec.facts, budget, rec, spec.request, "C1", JUDGE_BUDGET, JUDGE_BUDGET)
-        if jr is not None and jr.ok:
-            first_answer: FactAnswer = jr.facts.get(anchored.id, FactAnswer("missing", ""))
-            st: dict[str, str] = resolve_facts(
-                {anchored.id: first_answer},
-                joined(mutated),
-                lambda fid: _single(judge_fn, spec, mutated, anchored, budget, rec, spec.request, JUDGE_BUDGET, JUDGE_BUDGET),
-            )
-            c1: str | None = st.get(anchored.id)
-            rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
-        blurred, fr_id = blur_acceptance(texts, CLARIFY_DOC[spec.path])
-        if fr_id is not None:
-            jr2 = _judge_call(judge_fn, spec, blurred, spec.facts, budget, rec, spec.request, "C2", JUDGE_BUDGET, 0.0)
-            verdict: str | None = jr2.acceptance.get(fr_id) if jr2 is not None and jr2.ok else None
-            # Only the two verdicts count; anything else (an empty or unknown answer) means the control was not judged.
-            rec.controls["C2"] = verdict == "restated" if verdict in ("observable", "restated") else None
     rec.spent_usd = budget.spent_usd
     return rec, statuses
-
-
-def _single(
-    judge_fn: JudgeFn,
-    spec: RequestSpec,
-    texts: dict[str, str],
-    fact: Fact,
-    budget: Budget,
-    rec: RunRecord,
-    name: str,
-    reserve: float,
-    first_reserve: float,
-) -> FactAnswer | None:
-    """One single-fact re-judge, logged. None when it cannot be afforded or no usable reply came back."""
-    jr: JudgeResult | None = _judge_call(
-        judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", REJUDGE_BUDGET, reserve, first_reserve
-    )
-    if jr is None or not jr.ok:
-        return None
-    return jr.facts.get(fact.id, FactAnswer("missing", ""))
 
 
 def judge_model() -> str:
