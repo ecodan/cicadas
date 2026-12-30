@@ -76,6 +76,8 @@ project-root/
 ├── src/                              # Existing source code
 ├── src/cicadas/                      # Cicadas orchestrator
 │   ├── SKILL.md                     # Agent skill definition (entry point)
+│   ├── operations/                  # Procedures by activity (start, feature, completion, tweak-fix, handoff, events)
+│   ├── reference/cli.md             # Exact CLI commands, builder command aliases, templates
 │   ├── implementation.md            # Guardrails for agent implementation
 │   ├── scripts/                     # Repo-local CLI + deterministic orchestration scripts
 │   │   ├── cicadas.py               # Common entrypoint for agent-facing commands
@@ -443,7 +445,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 ### File Locations
 - Orchestrator: `src/cicadas/`
 - Artifacts: `.cicadas/`
-- Agent Manual: `src/cicadas/SKILL.md`
+- Agent Manual: `src/cicadas/SKILL.md` (core), with `src/cicadas/operations/` and `src/cicadas/reference/cli.md`
 
 ---
 

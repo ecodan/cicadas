@@ -16,7 +16,7 @@ Cicadas is a spec-driven development orchestrator for human-AI teams that treats
 - Context injection: `branch.py` writes `context.md` at branch creation time (canon summary + scoped module snapshots + specs); gitignored.
 - Hint subsystem: `utils.py` provides `hints_enabled(args, config)` (priority: `--no-hints` flag → `config['hints'] == False` → not TTY → True) and `print_hint(lines, args, config)` (66-char cyan box). Every lifecycle script (kickoff, branch, archive, update_index, open_pr, init) prints a next-step hint after its main output. `status.py` infers and prints a hint from registry state. Hints auto-suppress in non-TTY environments (CI/pipes).
 - Compact context contract: core initiative specs now carry machine-readable front matter (`summary`, `modules`, `depends_on`, `index`) so agents can reload approved context from the specs themselves.
-- Reset workflow: `SKILL.md` defines Branch Reset, Phase Reset, and Partition Reset rules. They prefer `canon/summary.md`, spec front matter, and indexed sections before full-doc loading, and only use host-supported clear/compact behavior opportunistically.
+- Reset workflow: `operations/handoff.md` defines Branch Reset, Phase Reset, and Partition Reset rules. They prefer `canon/summary.md`, spec front matter, and indexed sections before full-doc loading, and only use host-supported clear/compact behavior opportunistically.
 
 ## Modules
 

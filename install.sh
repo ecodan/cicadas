@@ -214,7 +214,15 @@ setup_agents() {
         log "Setting up cursor integration..."
         mkdir -p .cursor/rules
         if [ -f "$install_dir/SKILL.md" ]; then
-          cp "$install_dir/SKILL.md" .cursor/rules/cicadas.mdc
+          # One combined rule: the core, then each operations and reference file (front matter dropped).
+          {
+            cat "$install_dir/SKILL.md"
+            for part in "$install_dir"/operations/*.md "$install_dir"/reference/*.md; do
+              [ -f "$part" ] || continue
+              printf '\n'
+              awk 'BEGIN { n = 0 } /^---$/ && n < 2 { n++; next } n >= 2 { print }' "$part"
+            done
+          } > .cursor/rules/cicadas.mdc
           ok ".cursor/rules/cicadas.mdc created"
         else
           err "SKILL.md not found in $install_dir — cursor integration skipped"
