@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,6 +23,7 @@ from checks import (
     CONTROLS,
     FIXTURES,
     ROOT,
+    SUPPORT_DOCS,
     Budget,
     Fact,
     FactAnswer,
@@ -33,6 +34,7 @@ from checks import (
     forbid_hits,
     joined,
     load_request,
+    parse_drafts,
     parse_fact_answers,
     resolve_facts,
     structural_failures,
@@ -100,22 +102,46 @@ def emergence_files() -> list[Path]:
     return [EMERGENCE / "clarify.md", EMERGENCE / "approach.md", EMERGENCE / "tasks.md"]
 
 
-def drafter_prompt(spec: RequestSpec, out_dir: Path) -> str:
-    modules: str = "\n".join(f"- {p}" for p in emergence_files())
-    templates: str = "\n".join(
-        f"- {TEMPLATES / CLARIFY_DOC[spec.path]} and {RUBRICS / CLARIFY_DOC[spec.path]}",
+def _inline(label: str, path: Path) -> str:
+    """One named block of text for the drafter prompt. Only repo-relative labels are used, never absolute paths."""
+    return f"=== {label} ===\n{path.read_text(encoding='utf-8', errors='replace')}\n"
+
+
+def fixture_repo_files() -> list[Path]:
+    """Every regular file of the fixture repo, sorted (symlinks are skipped). The drafter gets these inline and has no tools."""
+    root: Path = FIXTURE_REPO.resolve()
+    files: list[Path] = []
+    for p in FIXTURE_REPO.rglob("*"):
+        if p.is_symlink() or not p.is_file() or "__pycache__" in p.parts or p.suffix == ".pyc":
+            continue
+        if root not in p.resolve().parents:  # nothing that resolves outside the fixture repo is ever inlined
+            continue
+        files.append(p)
+    return sorted(files)
+
+
+def drafter_prompt(spec: RequestSpec) -> str:
+    """Everything the drafter may use, inline. It runs with no tools, so nothing outside this prompt is readable."""
+    parts: list[str] = [
+        "You are drafting Cicadas specs in a headless run. There is no human: never ask a question.\n",
+        "Follow these instruction modules exactly.\n",
+    ]
+    parts += [_inline(p.name, p) for p in emergence_files()]
+    parts.append("Use these templates and rubrics for the document shapes.\n")
+    for doc in (CLARIFY_DOC[spec.path], "approach.md", "tasks.md"):
+        parts += [_inline(f"template {doc}", TEMPLATES / doc), _inline(f"rubric {doc}", RUBRICS / doc)]
+    parts.append("The request follows.\n")
+    parts.append(_inline("request.md", FIXTURES / spec.request / "request.md"))
+    parts.append("The codebase follows, one block per file.\n")
+    parts += [_inline(f"repo {p.relative_to(FIXTURE_REPO).as_posix()}", p) for p in fixture_repo_files()]
+    parts.append(
+        f"Reply with exactly three documents, {CLARIFY_DOC[spec.path]}, approach.md and tasks.md. "
+        "Put each one between these lines, with no other text outside them:\n"
+        "<<<FILE name.md>>>\n"
+        "...the document...\n"
+        "<<<END>>>\n"
     )
-    templates += f"\n- {TEMPLATES / 'approach.md'} and {RUBRICS / 'approach.md'}\n- {TEMPLATES / 'tasks.md'} and {RUBRICS / 'tasks.md'}"
-    return (
-        "You are drafting Cicadas specs in a headless run. There is no human: never ask a question.\n"
-        "Read these instruction modules and follow them exactly:\n"
-        f"{modules}\n"
-        "Use these templates and rubrics for the document shapes:\n"
-        f"{templates}\n"
-        "The request is request.md in the current directory. The codebase is the current directory, read only.\n"
-        f"Write exactly three files into {out_dir}: {CLARIFY_DOC[spec.path]}, approach.md and tasks.md. "
-        "Write nothing else, and stop when the three files are written.\n"
-    )
+    return "\n".join(parts)
 
 
 def judge_prompt(texts: dict[str, str], facts: tuple[Fact, ...]) -> str:
@@ -141,9 +167,14 @@ def judge_prompt(texts: dict[str, str], facts: tuple[Fact, ...]) -> str:
 def _envelope(stdout: str, budget: float) -> tuple[float, str]:
     """Cost and result text from a JSON envelope. Unknown cost is charged at the full ceiling."""
     try:
-        obj: dict = json.loads(stdout)
+        obj: object = json.loads(stdout)
+    except json.JSONDecodeError:
+        return budget, stdout
+    if not isinstance(obj, dict):
+        return budget, stdout
+    try:
         return float(obj.get("total_cost_usd", budget)), str(obj.get("result", ""))
-    except (json.JSONDecodeError, TypeError, ValueError):
+    except (TypeError, ValueError):
         return budget, stdout
 
 
@@ -153,13 +184,9 @@ def _env_without_openrouter_key() -> dict[str, str]:
 
 
 def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) -> CallResult:
-    repo: Path = workdir / "repo"
+    """One drafter call with no tools: all context is inline in the prompt. The three documents come back in the reply
+    and are written here."""
     out_dir: Path = workdir / "out"
-    if repo.exists():
-        shutil.rmtree(repo)
-    shutil.copytree(FIXTURE_REPO, repo)
-    shutil.copy(FIXTURES / spec.request / "request.md", repo / "request.md")
-    out_dir.mkdir(parents=True, exist_ok=True)
     cmd: list[str] = [
         "claude",
         "-p",
@@ -172,24 +199,33 @@ def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) ->
         f"{budget:.2f}",
         "--output-format",
         "json",
-        "--permission-mode",
-        "dontAsk",
-        "--allowedTools",
-        "Read Write Edit Glob Grep",
-        "--add-dir",
-        str(out_dir),
+        "--tools",
+        "",
+        "--strict-mcp-config",  # no MCP servers: none of the user's connectors reach the drafter
+        "--disable-slash-commands",
     ]
-    proc = subprocess.run(
-        cmd,
-        cwd=repo,
-        input=drafter_prompt(spec, out_dir),
-        capture_output=True,
-        text=True,
-        timeout=1800,
-        env=_env_without_openrouter_key(),
-    )
+    # A neutral working directory: the drafter's system prompt names its cwd, and that goes to the model provider.
+    try:
+        with tempfile.TemporaryDirectory(prefix="drafter-") as neutral:
+            proc = subprocess.run(
+                cmd,
+                cwd=neutral,
+                input=drafter_prompt(spec),
+                capture_output=True,
+                text=True,
+                timeout=1800,
+                env=_env_without_openrouter_key(),
+            )
+    except (subprocess.TimeoutExpired, OSError):
+        return CallResult(False, budget, "")  # unknown cost: charged at the full ceiling
     cost, text = _envelope(proc.stdout, budget)
-    return CallResult(proc.returncode == 0, cost, text)
+    docs: dict[str, str] | None = parse_drafts(text, (CLARIFY_DOC[spec.path], *SUPPORT_DOCS))
+    if proc.returncode != 0 or docs is None:
+        return CallResult(False, cost, text)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, body in docs.items():
+        (out_dir / name).write_text(body)
+    return CallResult(True, cost, text)
 
 
 def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact, ...], budget: float) -> JudgeResult:
@@ -197,7 +233,10 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
     with a command that prints bare JSON (no cost), which is then charged at the full ceiling."""
     override: str | None = os.environ.get("CICADAS_EVAL_JUDGE_CMD")
     cmd: list[str] = override.split() if override else [sys.executable, "-I", str(JUDGE_ADAPTER), "--max-budget-usd", f"{budget:.2f}"]
-    proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
+    try:
+        proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
+    except (subprocess.TimeoutExpired, OSError):
+        return JudgeResult(False, budget)
     if override:
         cost, text = budget, proc.stdout
     else:
@@ -263,7 +302,6 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
                 rec.misses.append(f"{name} {fid}")
             elif s == "unconfirmed":
                 rec.unconfirmed.append(f"{name} {fid}")
-                rec.cap_stopped = True
         if first is None:
             first = (spec, texts)
 
@@ -282,25 +320,26 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
                     joined(mutated),
                     lambda fid: _single(judge_fn, spec, mutated, anchored, budget),
                 )
-                rec.controls["C1"] = st.get(anchored.id) == "miss"
+                c1: str | None = st.get(anchored.id)
+                rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
         if budget.can_afford(JUDGE_BUDGET):
             blurred, fr_id = blur_acceptance(texts, CLARIFY_DOC[spec.path])
             if fr_id is not None:
                 jr2 = judge_fn(spec, blurred, spec.facts, JUDGE_BUDGET)
                 budget.charge(jr2.cost_usd)
-                if jr2.ok:
-                    rec.controls["C2"] = jr2.acceptance.get(fr_id) == "restated"
+                verdict: str | None = jr2.acceptance.get(fr_id) if jr2.ok else None
+                rec.controls["C2"] = None if verdict is None else verdict == "restated"
     rec.spent_usd = budget.spent_usd
     return rec, statuses
 
 
 def _single(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], fact: Fact, budget: Budget) -> FactAnswer | None:
-    """One single-fact re-judge. None when the remaining budget cannot pay for it."""
+    """One single-fact re-judge. None when the budget cannot pay for it or the call failed."""
     if not budget.can_afford(REJUDGE_BUDGET):
         return None
     one: JudgeResult = judge_fn(spec, texts, (fact,), REJUDGE_BUDGET)
     budget.charge(one.cost_usd)
-    return one.facts.get(fact.id, FactAnswer("missing", "")) if one.ok else FactAnswer("missing", "")
+    return one.facts.get(fact.id, FactAnswer("missing", "")) if one.ok else None
 
 
 def judge_model() -> str:

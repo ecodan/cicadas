@@ -70,6 +70,18 @@ def texts_from_dir(folder: Path, spec: RequestSpec) -> dict[str, str] | None:
     return {n: (folder / n).read_text() for n in names}
 
 
+FILE_BLOCK: re.Pattern[str] = re.compile(r"<<<FILE ([\w.-]+)>>>\n(.*?)\n<<<END>>>", re.DOTALL)
+
+
+def parse_drafts(text: str, names: tuple[str, ...]) -> dict[str, str] | None:
+    """The three documents from a drafter's reply, or None unless every name appears exactly once."""
+    found: dict[str, str] = {}
+    for m in FILE_BLOCK.finditer(text):
+        if m.group(1) in names and m.group(1) not in found:
+            found[m.group(1)] = m.group(2) + "\n"
+    return found if set(found) == set(names) else None
+
+
 def joined(texts: dict[str, str]) -> str:
     return "\n".join(texts.values())
 
@@ -78,9 +90,12 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+MIN_QUOTE_CHARS: int = 20  # a short quote such as "2" would confirm almost any fact
+
+
 def quote_in_draft(quote: str, draft: str) -> bool:
     q: str = normalize(quote)
-    return bool(q) and q in normalize(draft)
+    return len(q) >= MIN_QUOTE_CHARS and q in normalize(draft)
 
 
 # --- deterministic checks ------------------------------------------------------------
@@ -158,31 +173,45 @@ def add_forbidden_line(texts: dict[str, str], line: str) -> dict[str, str]:
 
 
 def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str], str | None]:
-    """Replace the first acceptance bullets with a vague line. Returns the texts and the FR id changed."""
+    """Replace the first FR's acceptance bullets with one vague line. Returns the texts and that FR's id.
+
+    The acceptance label is a line that reads only "Acceptance criteria" (with optional bold, colon or heading marks),
+    so section headings that merely contain the words are not touched.
+    """
     lines: list[str] = texts[clarify].splitlines()
     out: list[str] = []
     fr_id: str | None = None
-    replaced: bool = False
+    changed: str | None = None
+    done: bool = False
     skipping: bool = False
+    prev_blank: bool = False
     for line in lines:
-        if not replaced and not skipping and "acceptance" in line.lower():
-            out.append(line)
-            out.append("- works correctly")
-            skipping = True
-            replaced = True
-            continue
+        stripped: str = line.strip()
+        label: str = stripped.strip("*#_: ").lower()
+        after_blank: bool = prev_blank
+        prev_blank = stripped == ""
         if skipping:
-            if line.startswith("- ") or line.strip() == "":
+            is_bullet: bool = re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None
+            # The old criteria: bullets, their continuation lines (indented, or lazy right after a bullet) and blank lines.
+            # A heading, or a plain paragraph after a blank line, ends the section.
+            continuing: bool = is_bullet or stripped == "" or line[:1].isspace() or (not after_blank and not stripped.startswith("#"))
+            if continuing:
                 continue
             skipping = False
-        if not replaced:
-            m = re.match(r"^#+\s*(FR-[\w.]+)", line)
-            if m:
-                fr_id = m.group(1)
+        if not done and label == "acceptance criteria" and fr_id is not None:
+            out.append(line)
+            out.append("- works correctly")
+            done = True
+            changed = fr_id
+            skipping = True
+            continue
+        m = re.match(r"^#+\s*(FR-[\w.]+)", line)
+        if m and not done:
+            fr_id = m.group(1)
         out.append(line)
     result: dict[str, str] = dict(texts)
     result[clarify] = "\n".join(out) + "\n"
-    return result, (fr_id if replaced else None)
+    return result, changed
 
 
 # --- judge answers, quote verification and resolution ---------------------------------
@@ -194,12 +223,17 @@ class FactAnswer:
     quote: str
 
 
-def parse_fact_answers(obj: dict, fact_ids: tuple[str, ...]) -> dict[str, FactAnswer]:
-    """Judge JSON to answers. Missing or unknown entries count as `missing`."""
+def parse_fact_answers(obj: object, fact_ids: tuple[str, ...]) -> dict[str, FactAnswer]:
+    """Judge JSON to answers. Anything malformed counts as `missing`; this never raises."""
+    items: list = []
+    if isinstance(obj, dict) and isinstance(obj.get("facts"), list):
+        items = obj["facts"]
     out: dict[str, FactAnswer] = {}
-    for item in obj.get("facts", []):
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         fid: str = str(item.get("id", ""))
-        if fid in fact_ids:
+        if fid in fact_ids and fid not in out:
             verdict: str = str(item.get("verdict", "missing"))
             out[fid] = FactAnswer(verdict if verdict in VERDICTS else "missing", str(item.get("quote", "")))
     for fid in fact_ids:

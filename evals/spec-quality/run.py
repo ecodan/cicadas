@@ -6,8 +6,8 @@
     python3 evals/spec-quality/run.py --dry-run             plan and worst-case cost (free)
     python3 evals/spec-quality/run.py --live --max-usd 10   live run (paid, capped)
 
-Exit codes: 0 pass (or offline pending with no examples), 1 fail, 2 configuration error,
-3 invalid (a planted control was not caught; the judge cannot be trusted).
+Exit codes: 0 pass, 1 fail, 2 configuration error, 3 invalid (a planted control was not caught; the judge
+cannot be trusted), and for the offline tier 3 also means pending (some requests have no saved examples).
 """
 
 from __future__ import annotations
@@ -70,9 +70,9 @@ def offline(requests: tuple[str, ...]) -> int:
             print(f"  - {p}")
         if problems:
             rc = 1
-    if seen == 0:
-        return 3
-    return rc
+    if rc:
+        return 1
+    return 0 if seen == len(requests) else 3
 
 
 def plan(requests: tuple[str, ...], cap: float) -> None:
@@ -86,7 +86,7 @@ def plan(requests: tuple[str, ...], cap: float) -> None:
 
 
 def live(requests: tuple[str, ...], cap: float) -> int:
-    if not os.environ.get("OPENROUTER_API_KEY"):
+    if not (os.environ.get("OPENROUTER_API_KEY") or "").strip():
         print("OPENROUTER_API_KEY is not set; the judge cannot run. Nothing was called.")
         return 2
     if cap <= 0:
