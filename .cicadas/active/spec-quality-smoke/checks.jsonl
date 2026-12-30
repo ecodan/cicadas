@@ -1,0 +1,2 @@
+{"type":"review","kind":"code","verdict":"notes","by":"separate","model":"unknown","branch":"initiative/spec-quality-smoke","timestamp":"2026-12-30T00:48:29.838385+00:00","commit":"f89b9bb32ecb9af03fb1f0f1511c7685df194abd","dirty":false,"base":"10fa04df548002ba01b997f78bcb971c71c8adb2"}
+{"type":"review","kind":"security","verdict":"notes","by":"separate","model":"unknown","branch":"initiative/spec-quality-smoke","timestamp":"2026-12-30T00:48:30.087722+00:00","commit":"f89b9bb32ecb9af03fb1f0f1511c7685df194abd","dirty":false,"base":"10fa04df548002ba01b997f78bcb971c71c8adb2"}

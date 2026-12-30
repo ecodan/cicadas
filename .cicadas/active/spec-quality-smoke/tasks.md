@@ -33,7 +33,7 @@ next_section: "## Partition: feat/spec-quality-live"
 - [x] Write the report and the pass rule function, constants in one block committed before the first live run (FR-5) <!-- id: 8 -->
 - [x] Run the full suite with `python3 -m unittest discover -s tests/` and record the result (no new failures) <!-- id: 9 -->
 - [x] Run lint with `ruff check evals/spec-quality/` and record the result <!-- id: 10 -->
-- [ ] Run Code Review on `feat/spec-quality-live` (separate reviewer) and record the verdict <!-- id: 11 -->
+- [x] Run Code Review on `feat/spec-quality-live` (separate reviewer) and record the verdict <!-- id: 11 -->
 - [ ] Stop and ask the Builder to approve one live run at `--max-usd 10` and to read the examples it produces (FR-4, FR-7) <!-- id: 12 -->
 
 ## Partition: feat/spec-quality-offline
@@ -44,7 +44,7 @@ next_section: "## Partition: feat/spec-quality-live"
 - [x] Add the README section with both commands, under 15 lines (FR-7) <!-- id: 16 -->
 - [x] Run the full suite with `python3 -m unittest discover -s tests/` and record the result <!-- id: 17 -->
 - [x] Run lint with `ruff check evals/spec-quality/ tests/test_spec_quality.py` and record the result <!-- id: 18 -->
-- [ ] Run Code Review on `feat/spec-quality-offline` (separate reviewer) and record the verdict <!-- id: 19 -->
+- [x] Run Code Review on `feat/spec-quality-offline` (separate reviewer) and record the verdict <!-- id: 19 -->
 
 ## Initiative Boundary
 
