@@ -76,7 +76,11 @@ Acceptance criteria: saved examples pass; a missing example or unreadable rubric
 
 ### FR-4 Live tier drafts with the real instructions and judges every fact
 
+<!-- amended: A27 -->
 `python3 evals/spec-quality/run.py --live --max-usd 10`:
+<!-- /amended: A27 -->
+> Amended: see [A27](#a27)
+
 - The drafter gets the emergence modules for the scored documents, read in place from `src/cicadas/emergence/`: `clarify.md` (which writes `prd.md` or `technical-brief.md` per profile), `approach.md`, `tasks.md`. It also gets the matching templates and rubrics and the fixture repo, read only. It runs non-interactively.
 - The judge, one call per request, checks every fact against its source sentence and returns `specified`, `blurred` or `missing`; for `specified`, a quote. The runner verifies the quote appears in the draft after whitespace normalization; otherwise it is unverified.
 <!-- amended: A6, A14 -->
@@ -97,16 +101,16 @@ Spend, worst case (the budget flags set each ceiling):
 <!-- /amended: A5, A16 -->
 > Amended: see [A5](#a5), [A16](#a16)
 
-<!-- amended: A2, A3, A9, A10, A12, A17 -->
+<!-- amended: A2, A3, A9, A10, A12, A17, A26 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
-<!-- /amended: A2, A3, A9, A10, A12, A17 -->
-> Amended: see [A2](#a2), [A3](#a3), [A9](#a9), [A10](#a10), [A12](#a12), [A17](#a17)
+<!-- /amended: A2, A3, A9, A10, A12, A17, A26 -->
+> Amended: see [A2](#a2), [A3](#a3), [A9](#a9), [A10](#a10), [A12](#a12), [A17](#a17), [A26](#a26)
 
 Acceptance criteria:
-<!-- amended: A8, A18 -->
+<!-- amended: A8, A18, A24 -->
 - `--dry-run` prints planned calls and the worst case with no model call.
-<!-- /amended: A8, A18 -->
-> Amended: see [A8](#a8), [A18](#a18)
+<!-- /amended: A8, A18, A24 -->
+> Amended: see [A8](#a8), [A18](#a18), [A24](#a24)
 
 - `--max-usd 0.01` exits before any call.
 - The report prints each call's cost and the total, which never exceeds `--max-usd`.
@@ -161,7 +165,10 @@ Acceptance criteria: every M case is caught by its target. If the judge passes C
 ### FR-7 Commands and when to run
 
 - Offline: `python3 -m unittest discover -s tests/` (automatic, free).
+<!-- amended: A28 -->
 - Live: `python3 evals/spec-quality/run.py --live --max-usd 10`, with `--dry-run` or `--request 04` as needed.
+<!-- /amended: A28 -->
+> Amended: see [A28](#a28)
 
 Run the live tier before a change to emergence instructions, templates, rubrics or SKILL.md, before a release that changes drafting, and on request. Not per commit, not in CI.
 
@@ -208,10 +215,10 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 
 1. **Fourth request.** Stay at three (recommended; fits $10), or raise the cap to $12.50 to add a fourth (not recommended).
 2. **Request mix.** Two PRD and one brief (recommended). Swapping 09 for spare 07 gives two briefs and one PRD.
-<!-- amended: A1 -->
+<!-- amended: A1, A23 -->
 3. **Judge model.** A Sonnet-class model, different from the drafter (recommended).
-<!-- /amended: A1 -->
-> Amended: see [A1](#a1)
+<!-- /amended: A1, A23 -->
+> Amended: see [A1](#a1), [A23](#a23)
 
 4. **Hand labels.** About 40 judgments before S5 and S6 gate (recommended; no cost).
 5. **Dialogue.** Accept that the live drafter has no owner dialogue (recommended), or add a scripted approval later.
@@ -487,6 +494,75 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
 - Now: Each live run writes `evals/spec-quality/runs/<timestamp>/`: drafts, judge JSON with quotes, the three votes per spec set, `report.md` and cost. Add `runs/` to `.gitignore`. Tests use real temp files.
 - Why: Wording follows the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a23"></a>
+### A23
+- Changes: Judge default: inkling-2-small
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now: 3. **Judge model.** OpenRouter `thinkingmachines/inkling-2-small` by default, set with `CICADAS_SPEC_QUALITY_JUDGE_MODEL`. It passed the control gate 10 of 10 on 2026-12-30. `z-ai/glm-5.3-flash` passed 8 of 10 the same day and is not the default. A new judge must pass `--judge-trial 10` before a live run. The key comes only from `OPENROUTER_API_KEY`.
+- Why: Approved by the owner on 2026-12-30. The judge that passed the 10-of-10 bar replaces GLM Flash as the default. Recorded by the builder agent (claude-haiku-5-5); the approval of this choice is the owner's.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: replaces
+- Replaces: A1
+
+<a id="a24"></a>
+### A24
+- Changes: Adds --judge-trial (command only)
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now:
+  - `--dry-run` prints planned calls and the worst case with no model call.
+  - `--controls-only` runs the control gate alone, with its own cap ($0.25 by default, set with `--max-usd`). It makes no drafter call. `--controls-only --dry-run` prints its plan.
+  - `--judge-trial N` runs the whole control gate N times for one judge model, with its own cap ($0.50 by default, set with `--max-usd`), and reports the pass count, every wrong vote, and whether the spend cap stopped it. `--judge-trial 10 --dry-run` prints its plan with no call.
+- Why: Command and cap of --judge-trial. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval. The 10-of-10 bar is recorded separately in A25.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A18
+
+<a id="a25"></a>
+### A25
+- Changes: Judge bar: all 10 of 10 gates
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now: A judge is usable only if all 10 of 10 gates pass in `--judge-trial 10`. A judge must pass before it is used for a live run.
+- Why: Approved by the owner on 2026-12-30. The 10-of-10 bar and using the judge that passed it. Recorded by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: adds
+- Replaces: none
+
+<a id="a26"></a>
+### A26
+- Changes: Default live cap $3 and measured cost
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now: The default `--live` cap is $3.00, set in code. The worst case is $2.61, so the cap covers it, and the $10 cap is not needed. Measured: the full live run (run folder 20261230T025458Z, judge inkling-2-small) spent $0.59, Claude $0.56 for the three drafters and OpenRouter $0.03 for the judge: about $0.60 a run, almost all drafting. The first live run (run folder 20261230T003213Z) spent $0.56.
+- Why: Design change made by the builder agent (claude-haiku-5-5). NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A17
+
+<a id="a27"></a>
+### A27
+- Changes: Live command: default cap $3
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now: `python3 evals/spec-quality/run.py --live`:
+- Why: The default `--live` cap is now $3, set in code. Design change made by the builder agent (claude-haiku-5-5). NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a28"></a>
+### A28
+- Changes: Live command: default cap $3
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 9aea35b
+- Now: - Live: `python3 evals/spec-quality/run.py --live`, with `--dry-run` or `--request 04` as needed.
+- Why: The default `--live` cap is now $3, set in code. Design change made by the builder agent (claude-haiku-5-5). NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
 - By: builder agent (claude-haiku-5-5)
 - Approved by: same agent that built it (claude-haiku-5-5)
 - Effect: replaces

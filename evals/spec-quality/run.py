@@ -4,7 +4,7 @@
 
     python3 evals/spec-quality/run.py                       offline tier over saved examples (free)
     python3 evals/spec-quality/run.py --dry-run             plan and worst-case cost (free)
-    python3 evals/spec-quality/run.py --live --max-usd 10   live run (paid, capped)
+    python3 evals/spec-quality/run.py --live                live run (paid, default cap $3)
     python3 evals/spec-quality/run.py --controls-only       the control gate alone (paid, default cap $0.25)
 
 Exit codes: 0 pass, 1 fail, 2 configuration error, 3 invalid (the control gate did not pass: the good copy was
@@ -31,9 +31,11 @@ from checks import (  # noqa: E402
     REQUESTS,
     RequestSpec,
     RunRecord,
+    control_state,
     forbid_hits,
     load_request,
     offline_fact_misses,
+    requirement_ids,
     structural_failures,
     texts_from_dir,
     verdict,
@@ -63,6 +65,7 @@ from live import (  # noqa: E402
 )
 
 RUNS_DIR: Path = HERE / "runs"
+LIVE_CAP: float = 3.0  # default --live cap: the worst case is $2.61 (three requests, every call at its ceiling, one retry each)
 
 
 def offline(requests: tuple[str, ...]) -> int:
@@ -112,7 +115,9 @@ def plan_controls(cap: float) -> None:
 def gate_lines(records: list[RunRecord], passes: list[bool]) -> list[str]:
     out: list[str] = []
     for i, (rec, ok) in enumerate(zip(records, passes, strict=True)):
-        reasons: list[str] = list(rec.gate_failures) + [f"{c} not caught or not run" for c in CONTROLS if rec.controls.get(c) is not True]
+        reasons: list[str] = list(rec.gate_failures) + [f"{c} {control_state(rec, c)}" for c in CONTROLS if rec.controls.get(c) is not True]
+        if rec.cap_stopped:
+            reasons.append("stopped by the spend cap")
         out.append(f"- gate {i + 1}: pass" if ok else f"- gate {i + 1}: fail ({'; '.join(reasons)})")
     return out
 
@@ -138,14 +143,18 @@ def judge_trial(gates: int, cap: float) -> int:
     records = run_trial(gates, cap, judge_fn, run_dir)
     good_body: str = checks.joined(control_texts(GOOD_COPY))
     passes: list[bool] = [gate_passed(r) for r in records]
-    wrong: list[tuple[int, str]] = [(i + 1, w) for i, r in enumerate(records) for w in wrong_votes(r.calls, good_body)]
-    usable: bool = gates >= 10 and all(passes)
+    good_texts: dict[str, str] = control_texts(GOOD_COPY)
+    reqs: list[str] = requirement_ids(good_texts.get("prd.md", good_texts.get("technical-brief.md", "")))
+    wrong: list[tuple[int, str]] = [(i + 1, w) for i, r in enumerate(records) for w in wrong_votes(r.calls, good_body, reqs)]
+    capped: bool = any(r.cap_stopped for r in records)
+    usable: bool = gates >= 10 and all(passes) and not capped
     spent: float = records[-1].spent_usd
     lines: list[str] = [
         f"# Judge trial {run_dir.name}",
         "",
         f"Judge `{judge_model()}` (OpenRouter). Gates {gates}, cap ${cap:.2f}. Spend ${spent:.4f}.",
         f"Gates passed: {sum(passes)} of {gates}. Usable: {'yes' if usable else 'no'} (the bar is all 10 of 10 gates).",
+        f"Stopped by the spend cap: {'yes, so the trial counts as not passing' if capped else 'no'}.",
         "",
         "## Gates",
         "",
@@ -269,7 +278,7 @@ def write_report(
         "",
         "## Controls",
         "",
-        *[f"- {c}: {'caught' if v else ('not caught' if v is False else 'not run')}" for c, v in rec.controls.items()],
+        *[f"- {c}: {control_state(rec, c)}" for c in rec.controls],
         "",
         "## Facts",
         "",
@@ -283,6 +292,8 @@ def write_report(
         "",
         *[f"- {c['request']} {c['call']} attempt {c['attempt']}: {c['reason']} (raw reply in calls.jsonl)" for c in rec.calls if not c["ok"]],
         "",
+        "## Votes that did not say specified",
+        "",
     ]
     for c in rec.calls:
         answers = c.get("answers")
@@ -291,6 +302,7 @@ def write_report(
         for fid, (v, q) in answers.items():
             if v != "specified":
                 lines.append(f"- {c['request']} {fid}: judge said `{v}`; quote: {q!r}")
+    lines.append("")
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
 
 
@@ -299,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--live", action="store_true", help="draft and judge live (paid)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and worst-case cost; no calls")
     ap.add_argument("--controls-only", action="store_true", help="run only the control gate (paid, default cap $0.25)")
-    ap.add_argument("--max-usd", type=float, default=None, help="total spend cap (default 10 for --live, 0.25 for --controls-only)")
+    ap.add_argument("--max-usd", type=float, default=None, help="total spend cap (default 3 for --live, 0.25 for --controls-only)")
     ap.add_argument("--request", action="append", choices=REQUESTS, help="run only this request (repeatable)")
     ap.add_argument("--judge-trial", type=int, metavar="N", help="run the whole control gate N times on the judge model (paid, default cap $0.50)")
     args = ap.parse_args(argv)
@@ -316,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
             plan_controls(cap)
             return 0
         return controls_only(cap)
-    cap = args.max_usd if args.max_usd is not None else 10.0
+    cap = args.max_usd if args.max_usd is not None else LIVE_CAP
     if args.dry_run:
         plan(requests, cap)
         return 0

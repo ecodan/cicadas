@@ -24,7 +24,7 @@ import urllib.request
 from typing import Any
 
 ENDPOINT: str = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL: str = "z-ai/glm-5.3-flash"
+DEFAULT_MODEL: str = "thinkingmachines/inkling-2-small"  # passed 10 of 10 gates on 2026-12-30; GLM Flash passed 8 of 10
 # Reasoning tokens count against max_tokens (OpenRouter's reasoning-tokens docs,
 # https://openrouter.ai/docs/use-cases/reasoning-tokens). At 4000 the model spent its whole allowance reasoning and
 # returned an empty reply, so the limit is 16000 (under half a cent at the listed price) and effort is "low".

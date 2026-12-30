@@ -443,7 +443,7 @@ class ControlGate(Harness):
         rec, _ = self.run_live(invents_f5)
         self.assertIsNot(rec.controls["C1"], True)
         self.assertEqual(self.draft_calls, 0)
-        self.assertIn("control C1 not run", checks.verdict(rec)[1])
+        self.assertIn("control C1 no majority", checks.verdict(rec)[1])
 
     def test_specified_votes_with_unverified_quotes_do_not_catch_c1(self) -> None:
         def unverified(spec, texts, facts, budget):
@@ -479,11 +479,34 @@ class ControlGate(Harness):
         self.assertIs(rec.controls["C1"], True)
         self.assertEqual(self.draft_calls, 1)
 
+    def test_split_c1_votes_with_no_majority_are_reported_as_no_majority(self) -> None:
+        # one missing, one verified specified, one specified with a quote that is not in the draft: no majority either way
+        replies = iter([("missing", ""), ("specified", "VERIFIED"), ("specified", "not in the draft at all")])
+
+        def judge(spec, texts, facts, budget):
+            if not (is_control(texts) and "email" not in checks.joined(texts).lower()):
+                return control_judge(spec, texts, facts, budget)
+            verdict_, quote = next(replies)
+            if quote == "VERIFIED":
+                quote = max(checks.joined(texts).splitlines(), key=len)
+            res = control_judge(spec, texts, facts, budget)
+            answers = dict(res.facts)
+            answers["F5"] = FactAnswer(verdict_, quote)
+            return JudgeResult(True, 0.01, answers, res.acceptance)
+
+        rec, _ = self.run_live(judge)
+        self.assertIsNone(rec.controls["C1"])
+        self.assertEqual(rec.no_majority, ["C1"])
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertIn("control C1 no majority", reasons)
+        self.assertEqual(self.draft_calls, 0)
+
     def test_c1_with_no_answer_for_f5_is_not_run_not_caught(self) -> None:
         def says_nothing_about_f5(spec, texts, facts, budget):
             res = control_judge(spec, texts, facts, budget)
             if is_control(texts) and "email" not in checks.joined(texts).lower():
-                return JudgeResult(True, 0.01, {}, res.acceptance)
+                return JudgeResult(False, 0.01, reason="reply does not answer every fact")
             return res
 
         rec, _ = self.run_live(says_nothing_about_f5)
@@ -654,11 +677,18 @@ class WrongVotesAndTrial(unittest.TestCase):
             {"call": "C2 vote 3", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "observable", "FR-1.2": "observable"}},
             {"call": "C2 vote 1", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "restated", "FR-1.2": "observable"}},
         ]
-        wrong = live.wrong_votes(calls, good_body)
-        self.assertEqual(len(wrong), 3, wrong)
+        wrong = live.wrong_votes(calls, good_body, ["FR-1.1", "FR-1.2"])
+        self.assertEqual(len(wrong), 4, wrong)
         self.assertTrue(any("good vote 1 F1" in w for w in wrong))
+        self.assertTrue(any("good vote 1 FR-1.2: not judged" in w for w in wrong))
         self.assertTrue(any("C1 vote 2 F5" in w for w in wrong))
         self.assertTrue(any("C2 vote 3 FR-1.1" in w for w in wrong))
+
+    def test_a_requirement_the_reply_leaves_out_is_listed_as_not_judged(self) -> None:
+        good_body = checks.joined(live.control_texts(live.GOOD_COPY))
+        calls = [{"call": "C2 vote 1", "ok": True, "answers": {}, "acceptance": {"FR-1.2": "observable"}}]
+        wrong = live.wrong_votes(calls, good_body, ["FR-1.1", "FR-1.2"])
+        self.assertEqual(wrong, ["C2 vote 1 FR-1.1: not judged"])
 
     def test_trial_runs_the_whole_gate_each_time(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -683,7 +713,7 @@ class ControlsOnly(Harness):
 
     def test_controls_only_cap_refuses_a_call_it_cannot_pay(self) -> None:
         rec = live.run_controls_only(0.03, control_judge, self.workroot)
-        self.assertEqual(len(rec.calls), 3)  # good, C1 and its re-judge; C2 is refused
+        self.assertEqual(len(rec.calls), 3)  # the good copy's three votes; C1 and C2 are refused
         self.assertIsNone(rec.controls["C2"])
         self.assertIn("control C2 not run", checks.verdict(rec)[1])
         self.assertLessEqual(rec.spent_usd, 0.03 + 1e-9)
@@ -766,7 +796,17 @@ class WorstCaseAndPlan(unittest.TestCase):
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run"])
         self.assertEqual(proc.returncode, 0)
         self.assertIn("$2.61", proc.stdout)
+        self.assertIn("cap: $3.00", proc.stdout)
         self.assertIn("the worst case is within the cap", proc.stdout)
+
+    def test_live_defaults_to_a_three_dollar_cap(self) -> None:
+        proc = self.run_cli([str(SPEC_DIR / "run.py"), "--live", "--dry-run"])
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("cap: $3.00", proc.stdout)
+
+    def test_default_judge_is_the_one_that_passed_ten_of_ten(self) -> None:
+        self.assertEqual(live.DEFAULT_JUDGE_MODEL, "thinkingmachines/inkling-2-small")
+        self.assertEqual(judge_openrouter.DEFAULT_MODEL, "thinkingmachines/inkling-2-small")
 
     def test_controls_only_dry_run_states_its_own_cap_and_worst_case(self) -> None:
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--controls-only", "--dry-run"])

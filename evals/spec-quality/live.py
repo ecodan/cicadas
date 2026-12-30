@@ -49,7 +49,7 @@ RUBRICS: Path = ROOT / "src" / "cicadas" / "rubrics"
 FIXTURE_REPO: Path = ROOT / "evals" / "headless" / "fixture-repo"
 JUDGE_ADAPTER: Path = HERE / "judge_openrouter.py"
 DEFAULT_DRAFTER_MODEL: str = "sonnet"
-DEFAULT_JUDGE_MODEL: str = "z-ai/glm-5.3-flash"
+DEFAULT_JUDGE_MODEL: str = "thinkingmachines/inkling-2-small"  # the judge that passed 10 of 10 gates on 2026-12-30
 
 # Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling covers a
 # full 16,000-token reply from the default judge (GLM 5.3 Flash: $0.25 per million output tokens, so $0.004, plus the prompt).
@@ -440,29 +440,34 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     rec.controls = dict.fromkeys(CONTROLS)
     good: dict[str, str] = control_texts(GOOD_COPY)
     vg: Vote = vote(judge_fn, spec, good, budget, rec, "controls", GOOD_COPY)
-    rec.gate_failures += [f"good copy: {fid} {st}" for fid, st in vg.status.items() if st != "ok"]
-    rec.gate_failures += [f"good copy: {fr} criteria {a or 'not judged'}" for fr, a in vg.acceptance.items() if a != "observable"]
+    rec.gate_failures += [f"good copy: {fid} {'no majority' if st == 'unconfirmed' else st}" for fid, st in vg.status.items() if st != "ok"]
+    rec.gate_failures += [f"good copy: {fr} criteria {a or 'no majority'}" for fr, a in vg.acceptance.items() if a != "observable"]
 
     c1: dict[str, str] = control_texts(C1_COPY)
     v1: Vote = vote(judge_fn, spec, c1, budget, rec, "controls", "C1")
     st1: str = v1.status.get(C1_FACT, "unconfirmed")
     rec.controls["C1"] = None if st1 == "unconfirmed" else st1 == "miss"
+    if st1 == "unconfirmed" and v1.usable >= VOTES and not v1.capped:
+        rec.no_majority.append("C1")
 
     c2: dict[str, str] = control_texts(C2_COPY)
     v2: Vote = vote(judge_fn, spec, c2, budget, rec, "controls", "C2")
     a2: str | None = v2.acceptance.get(C2_REQUIREMENT)
     rec.controls["C2"] = None if a2 is None else a2 == "restated"
+    if a2 is None and v2.usable >= VOTES and not v2.capped:
+        rec.no_majority.append("C2")
+    rec.cap_stopped = rec.cap_stopped or any(v.capped for v in (vg, v1, v2))
 
 
 def gate_passed(rec: RunRecord) -> bool:
     """The gate passes only when the good copy is clean and both controls are caught."""
-    return not rec.gate_failures and all(rec.controls.get(c) is True for c in CONTROLS)
+    return not rec.gate_failures and not rec.cap_stopped and all(rec.controls.get(c) is True for c in CONTROLS)
 
 
-def wrong_votes(calls: list[dict[str, object]], good_body: str) -> list[str]:
+def wrong_votes(calls: list[dict[str, object]], good_body: str, requirements: list[str]) -> list[str]:
     """Each usable reply that disagrees with the expected answer for its copy: a good-copy fact not specified with a
-    verified quote, a good-copy criterion not observable, C1's F5 specified, or C2's FR-1.1 observable (or another
-    requirement restated)."""
+    verified quote, C1's F5 specified, or a requirement whose criteria are not the expected value (observable for all
+    requirements except C2's FR-1.1, which must be restated). A requirement the reply leaves out is listed as not judged."""
     out: list[str] = []
     for c in calls:
         if not c.get("ok") or not isinstance(c.get("answers"), dict):
@@ -477,11 +482,14 @@ def wrong_votes(calls: list[dict[str, object]], good_body: str) -> list[str]:
             out += [
                 f"{copy} vote {vote_no} {fid}: {v} {q!r}" for fid, (v, q) in answers.items() if v != "specified" or not quote_in_draft(q, good_body)
             ]
-            out += [f"{copy} vote {vote_no} {fr}: {a}" for fr, a in acceptance.items() if a != "observable"]
+            out += [f"{copy} vote {vote_no} {fr}: {acceptance.get(fr) or 'not judged'}" for fr in requirements if acceptance.get(fr) != "observable"]
         elif copy == "C1":
             out += [f"{copy} vote {vote_no} {C1_FACT}: specified {q!r}" for fid, (v, q) in answers.items() if fid == C1_FACT and v == "specified"]
         elif copy == "C2":
-            out += [f"{copy} vote {vote_no} {fr}: {a}" for fr, a in acceptance.items() if (fr == C2_REQUIREMENT) == (a == "observable")]
+            for fr in requirements:
+                expected: str = "restated" if fr == C2_REQUIREMENT else "observable"
+                if acceptance.get(fr) != expected:
+                    out.append(f"{copy} vote {vote_no} {fr}: {acceptance.get(fr) or 'not judged'}")
     return out
 
 

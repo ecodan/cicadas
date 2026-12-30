@@ -234,6 +234,7 @@ class RunRecord:
     incomplete: list[str] = field(default_factory=list)
     cap_stopped: bool = False
     controls: dict[str, bool | None] = field(default_factory=dict)
+    no_majority: list[str] = field(default_factory=list)  # controls with usable votes but no majority (controls[c] stays None)
     # Every paid call, in order: request, call label, attempt, ok, cost, reason, and the raw reply (failed calls included).
     calls: list[dict[str, object]] = field(default_factory=list)
     journal: Path | None = None  # calls.jsonl, appended as each call finishes, so a crash keeps what was paid for
@@ -245,11 +246,21 @@ def requirement_ids(text: str) -> list[str]:
     return sorted(rubric._requirement_ids(text))
 
 
+def control_state(rec: RunRecord, control: str) -> str:
+    """caught, not caught, no majority (usable votes disagreed), or not run (the judge gave no usable answer, or the cap stopped it)."""
+    value: bool | None = rec.controls.get(control)
+    if value is True:
+        return "caught"
+    if value is False:
+        return "not caught"
+    return "no majority" if control in rec.no_majority else "not run"
+
+
 def verdict(rec: RunRecord) -> tuple[str, list[str]]:
     """pass, fail or invalid.
 
-    invalid: the run cannot be trusted. A control was not run or not caught (the judge missed a planted defect, or was never
-    tested), or a fact could not be re-judged (the judge gave no usable answer for it). The exit code is non-zero.
+    invalid: the run cannot be trusted. A control was not caught, had no majority or was not run (the judge missed a planted
+    defect, or was never tested), or a fact has no majority of votes. The exit code is non-zero.
     fail: the drafts broke a rule (confirmed miss, forbidden line, structure, incomplete draft, cap).
     """
     invalid: list[str] = list(rec.gate_failures)
@@ -257,7 +268,7 @@ def verdict(rec: RunRecord) -> tuple[str, list[str]]:
         if rec.controls.get(c) is False:
             invalid.append(f"control {c} not caught by the judge")
         elif rec.controls.get(c) is None:
-            invalid.append(f"control {c} not run")
+            invalid.append(f"control {c} {control_state(rec, c)}")
     invalid += [f"fact not confirmed by a majority of the judge's votes: {m}" for m in rec.unconfirmed]
     reasons: list[str] = []
     reasons += [f"structural: {m}" for m in rec.structural]
