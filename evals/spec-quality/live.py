@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -103,12 +104,20 @@ def emergence_files() -> list[Path]:
 
 def _inline(label: str, path: Path) -> str:
     """One named block of text for the drafter prompt. Only repo-relative labels are used, never absolute paths."""
-    return f"=== {label} ===\n{path.read_text(encoding='utf-8')}\n"
+    return f"=== {label} ===\n{path.read_text(encoding='utf-8', errors='replace')}\n"
 
 
 def fixture_repo_files() -> list[Path]:
     """Every file of the fixture repo, sorted. The drafter gets these inline and has no tools."""
-    return sorted(p for p in FIXTURE_REPO.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
+    root: Path = FIXTURE_REPO.resolve()
+    files: list[Path] = []
+    for p in FIXTURE_REPO.rglob("*"):
+        if p.is_symlink() or not p.is_file() or "__pycache__" in p.parts or p.suffix == ".pyc":
+            continue
+        if root not in p.resolve().parents:  # nothing that resolves outside the fixture repo is ever inlined
+            continue
+        files.append(p)
+    return sorted(files)
 
 
 def drafter_prompt(spec: RequestSpec) -> str:
@@ -192,17 +201,21 @@ def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) ->
         "json",
         "--tools",
         "",
+        "--strict-mcp-config",  # no MCP servers: none of the user's connectors reach the drafter
+        "--disable-slash-commands",
     ]
+    # A neutral working directory: the drafter's system prompt names its cwd, and that goes to the model provider.
     try:
-        proc = subprocess.run(
-            cmd,
-            cwd=workdir,
-            input=drafter_prompt(spec),
-            capture_output=True,
-            text=True,
-            timeout=1800,
-            env=_env_without_openrouter_key(),
-        )
+        with tempfile.TemporaryDirectory(prefix="drafter-") as neutral:
+            proc = subprocess.run(
+                cmd,
+                cwd=neutral,
+                input=drafter_prompt(spec),
+                capture_output=True,
+                text=True,
+                timeout=1800,
+                env=_env_without_openrouter_key(),
+            )
     except (subprocess.TimeoutExpired, OSError):
         return CallResult(False, budget, "")  # unknown cost: charged at the full ceiling
     cost, text = _envelope(proc.stdout, budget)

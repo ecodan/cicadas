@@ -375,8 +375,6 @@ class ReviewFixes(unittest.TestCase):
         fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
         fake.setUp()
         self.addCleanup(fake.tearDown)
-        fake.setUp()
-        self.addCleanup(fake.tearDown)
         try:
 
             def judge(spec, texts, facts, budget):
@@ -442,7 +440,9 @@ class RoundTwoFixes(unittest.TestCase):
         self.assertEqual(cmd[cmd.index("--tools") + 1], "")
         self.assertNotIn("--allowedTools", cmd)
         self.assertNotIn("--permission-mode", cmd)
-        self.assertEqual(seen["cwd"], self.workroot)
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertIn("--disable-slash-commands", cmd)
+        self.assertNotIn(str(Path.home()), str(seen["cwd"]))  # the neutral directory, not the repo or home
 
     def test_envelope_with_non_object_json_is_charged_at_the_ceiling(self) -> None:
         for raw in ("[1, 2]", "null", "3", '"text"'):
@@ -457,6 +457,26 @@ class RoundTwoFixes(unittest.TestCase):
         self.assertNotIn("continued line", out)
         self.assertIn("- works correctly", out)
         self.assertIn("keep me", out)
+
+    def test_lazy_continuation_is_blurred_but_a_paragraph_after_a_blank_line_is_kept(self) -> None:
+        text = "## FR-1 Store\n\nAcceptance criteria\n- first bullet\nlazy unindented continuation\n\nA paragraph after a blank.\n"
+        blurred, _ = checks.blur_acceptance({"technical-brief.md": text}, "technical-brief.md")
+        out = blurred["technical-brief.md"]
+        self.assertNotIn("lazy unindented continuation", out)
+        self.assertNotIn("first bullet", out)
+        self.assertIn("A paragraph after a blank.", out)
+
+    def test_symlink_in_the_fixture_repo_is_never_inlined(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            repo.mkdir()
+            secret = Path(td) / "outside.txt"
+            secret.write_text("do not inline")
+            (repo / "README.md").write_text("inside")
+            (repo / "leak.txt").symlink_to(secret)
+            with mock.patch.object(live, "FIXTURE_REPO", repo):
+                names = [p.name for p in live.fixture_repo_files()]
+            self.assertEqual(names, ["README.md"])
 
     def test_c2_is_not_run_when_the_judge_omits_the_requirement(self) -> None:
         fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
@@ -474,7 +494,9 @@ class RoundTwoFixes(unittest.TestCase):
             self.workroot,
         )
         self.assertIsNone(rec.controls["C2"])
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        verdict, reasons = checks.verdict(rec)
+        self.assertEqual(verdict, "fail")
+        self.assertIn("control C2 not run", reasons)
 
     def test_unconfirmed_fact_fails_without_claiming_the_cap_stopped(self) -> None:
         fake = FakeRun("test_clean_stub_run_passes_under_the_cap")

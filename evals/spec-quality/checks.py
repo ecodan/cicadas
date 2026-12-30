@@ -184,12 +184,20 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     changed: str | None = None
     done: bool = False
     skipping: bool = False
+    prev_blank: bool = False
     for line in lines:
-        label: str = line.strip().strip("*#_: ").lower()
-        # Skip the old bullets, their indented continuation lines and blank lines; any other line ends the section.
-        if skipping and (re.match(r"^\s*([-*+]|\d+[.)])\s", line) or line.strip() == "" or line[:1].isspace()):
-            continue
-        skipping = False
+        stripped: str = line.strip()
+        label: str = stripped.strip("*#_: ").lower()
+        after_blank: bool = prev_blank
+        prev_blank = stripped == ""
+        if skipping:
+            is_bullet: bool = re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None
+            # The old criteria: bullets, their continuation lines (indented, or lazy right after a bullet) and blank lines.
+            # A heading, or a plain paragraph after a blank line, ends the section.
+            continuing: bool = is_bullet or stripped == "" or line[:1].isspace() or (not after_blank and not stripped.startswith("#"))
+            if continuing:
+                continue
+            skipping = False
         if not done and label == "acceptance criteria" and fr_id is not None:
             out.append(line)
             out.append("- works correctly")
