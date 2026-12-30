@@ -8,6 +8,7 @@ approved live run and are tested in test_saved_examples_pass.
 from __future__ import annotations
 
 import io
+import json
 import os
 import re
 import shutil
@@ -155,9 +156,17 @@ class PassRule(unittest.TestCase):
         self.assertEqual(status, "fail")
         self.assertTrue(any("F3" in r for r in reasons))
 
-    def test_unconfirmed_fact_fails(self) -> None:
+    def test_unconfirmed_fact_is_invalid_not_a_miss(self) -> None:
         rec = RunRecord(cap_usd=10, spent_usd=5, unconfirmed=["04-tech-sqlite F2"], controls={"C1": True, "C2": True})
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertTrue(any("could not be re-judged" in r for r in reasons))
+
+    def test_control_not_run_is_invalid_even_with_a_clean_draft(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": None})
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertIn("control C2 not run", reasons)
 
     def test_uncaught_control_makes_the_run_invalid(self) -> None:
         rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": False})
@@ -165,13 +174,15 @@ class PassRule(unittest.TestCase):
         self.assertEqual(status, "invalid")
         self.assertIn("C2", " ".join(reasons))
 
-    def test_control_not_run_fails(self) -> None:
+    def test_control_not_run_is_invalid(self) -> None:
         rec = RunRecord(cap_usd=10, spent_usd=0, controls={"C1": None, "C2": None})
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
 
-    def test_cap_stop_fails(self) -> None:
+    def test_cap_stop_with_controls_not_run_is_invalid(self) -> None:
         rec = RunRecord(cap_usd=1, spent_usd=1, cap_stopped=True, controls={"C1": None, "C2": None})
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertIn("stopped by the spend cap before every call ran", reasons)
 
     def test_judge_answers_default_to_missing(self) -> None:
         answers = checks.parse_fact_answers({"facts": [{"id": "F1", "verdict": "specified", "quote": "x"}]}, ("F1", "F2"))
@@ -247,13 +258,13 @@ class FakeRun(unittest.TestCase):
         self.assertEqual(self.draft_calls, 1)
         self.assertTrue(rec.cap_stopped)
         self.assertLessEqual(rec.spent_usd, 2.6)
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
 
     def test_cap_too_small_for_any_call_makes_no_call(self) -> None:
         rec, _ = live.run_live(self.cfg(0.01), self.draft_stub, self.judge_all_specified, self.workroot)
         self.assertEqual(self.draft_calls, 0)
         self.assertEqual(rec.spent_usd, 0.0)
-        self.assertEqual(checks.verdict(rec)[0], "fail")
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
 
     def test_judge_that_quotes_unrelated_text_is_caught_by_control(self) -> None:
         # A judge that returns a real sentence for every fact, even for the dropped one, passes the
@@ -387,7 +398,7 @@ class ReviewFixes(unittest.TestCase):
             self.assertTrue(statuses, "the request was not judged")
             self.assertTrue(all(s == "unconfirmed" for s in statuses.values()), statuses)
             self.assertFalse(rec.misses)
-            self.assertEqual(checks.verdict(rec)[0], "fail")
+            self.assertEqual(checks.verdict(rec)[0], "invalid")
         finally:
             fake.tearDown()
 
@@ -450,7 +461,7 @@ class RoundTwoFixes(unittest.TestCase):
                 self.assertEqual(live._envelope(raw, 2.0), (2.0, raw))
 
     def test_blur_skips_indented_continuation_lines_of_a_wrapped_bullet(self) -> None:
-        text = "# Spec\n\n## FR-1 Store\n\nAcceptance criteria\n- first bullet\n  continued line\n\n## Next\nkeep me\n"
+        text = "# Spec\n\n### FR-1 Store\n\nAcceptance criteria\n- first bullet\n  continued line\n\n## Next\nkeep me\n"
         blurred, fr_id = checks.blur_acceptance({"technical-brief.md": text}, "technical-brief.md")
         self.assertEqual(fr_id, "FR-1")
         out = blurred["technical-brief.md"]
@@ -459,7 +470,7 @@ class RoundTwoFixes(unittest.TestCase):
         self.assertIn("keep me", out)
 
     def test_lazy_continuation_is_blurred_but_a_paragraph_after_a_blank_line_is_kept(self) -> None:
-        text = "## FR-1 Store\n\nAcceptance criteria\n- first bullet\nlazy unindented continuation\n\nA paragraph after a blank.\n"
+        text = "### FR-1 Store\n\nAcceptance criteria\n- first bullet\nlazy unindented continuation\n\nA paragraph after a blank.\n"
         blurred, _ = checks.blur_acceptance({"technical-brief.md": text}, "technical-brief.md")
         out = blurred["technical-brief.md"]
         self.assertNotIn("lazy unindented continuation", out)
@@ -495,7 +506,7 @@ class RoundTwoFixes(unittest.TestCase):
         )
         self.assertIsNone(rec.controls["C2"])
         verdict, reasons = checks.verdict(rec)
-        self.assertEqual(verdict, "fail")
+        self.assertEqual(verdict, "invalid")
         self.assertIn("control C2 not run", reasons)
 
     def test_unconfirmed_fact_fails_without_claiming_the_cap_stopped(self) -> None:
@@ -520,7 +531,7 @@ class RoundTwoFixes(unittest.TestCase):
         self.assertIn("04-tech-sqlite F1", rec.unconfirmed)
         self.assertFalse(rec.cap_stopped)
         verdict, reasons = checks.verdict(rec)
-        self.assertEqual(verdict, "fail")
+        self.assertEqual(verdict, "invalid")
         self.assertFalse(any("spend cap" in r for r in reasons))
 
     def test_adapter_reply_without_choices_is_charged_and_exits_1(self) -> None:
@@ -536,6 +547,136 @@ class RoundTwoFixes(unittest.TestCase):
             judge_openrouter.main(["--max-budget-usd", "0.5"])
         self.assertEqual(exc.exception.code, 1)
         self.assertIn('"total_cost_usd": 0.5', out.getvalue())
+
+
+PRD_EXCERPT = """## Functional Requirements
+
+### 1. Reminders
+
+**FR-1.1:** `tt remind` prints open tasks due in the window.
+- N defaults to 3.
+- A task due today is upcoming, not overdue.
+
+**FR-1.2**: `--days N` sets the window.
+- `--days 0` shows overdue tasks and tasks due today.
+"""
+
+BRIEF_EXCERPT = """## Functional Requirements and Acceptance Criteria
+
+### FR-1: SQLite storage behind the existing interface
+
+- **Requirement:** `Storage` persists tasks with `sqlite3`.
+- **Acceptance criteria:**
+  - A saved task loaded by a new instance equals the original.
+  - `load` on a new install returns an empty list.
+
+### FR-2: Safe concurrent writes
+
+- **Requirement:** writes do not corrupt the file.
+- **Acceptance criteria:**
+  - Two writers never lose a row.
+"""
+
+
+class RealRequirementLayouts(unittest.TestCase):
+    """Trimmed excerpts of the two real layouts (templates/prd.md and templates/technical-brief.md)."""
+
+    def test_prd_bold_lines_with_colon_inside_or_outside_the_bold_are_blurred(self) -> None:
+        blurred, fr_id = checks.blur_acceptance({"prd.md": PRD_EXCERPT}, "prd.md")
+        self.assertEqual(fr_id, "FR-1.1")
+        out = blurred["prd.md"]
+        self.assertNotIn("- N defaults to 3.", out)
+        self.assertNotIn("- A task due today", out)
+        self.assertIn("- works correctly", out)
+        self.assertIn("**FR-1.2**: `--days N` sets the window.", out)  # the next requirement is not touched
+        self.assertIn("- `--days 0` shows overdue tasks", out)
+
+    def test_technical_brief_list_marked_bold_acceptance_label_is_blurred(self) -> None:
+        blurred, fr_id = checks.blur_acceptance({"technical-brief.md": BRIEF_EXCERPT}, "technical-brief.md")
+        self.assertEqual(fr_id, "FR-1")
+        out = blurred["technical-brief.md"]
+        self.assertNotIn("A saved task loaded", out)
+        self.assertNotIn("returns an empty list", out)
+        self.assertIn("- **Requirement:** `Storage` persists tasks", out)  # the requirement line stays
+        self.assertIn("Two writers never lose a row.", out)  # FR-2's criteria are untouched
+
+    def test_both_layouts_are_read_by_the_rubric_engine_the_eval_uses(self) -> None:
+        from rubric import _requirement_ids
+
+        self.assertEqual(_requirement_ids(PRD_EXCERPT), {"FR-1.1", "FR-1.2"})
+        self.assertEqual(_requirement_ids(BRIEF_EXCERPT), {"FR-1", "FR-2"})
+
+    def test_no_requirement_means_no_blur_and_no_control(self) -> None:
+        text = "# Notes\n- a bullet\n"
+        blurred, fr_id = checks.blur_acceptance({"prd.md": text}, "prd.md")
+        self.assertIsNone(fr_id)
+        self.assertEqual(blurred["prd.md"], text)
+
+
+class LiveCallLog(FakeRun):
+    """Unusable replies are retried once within the cap, logged with their reason, and never leak the key."""
+
+    def unusable(self, facts: tuple, budget: float, cost: float = 0.05, reason: str = "reply has no JSON object") -> JudgeResult:
+        return JudgeResult(False, cost, reason=reason, raw="[finish_reason=length]\nnot json")
+
+    def test_unusable_judge_reply_is_retried_once_and_logged_with_its_reason(self) -> None:
+        state = {"n": 0}
+
+        def judge(spec, texts, facts, budget):
+            state["n"] += 1
+            if state["n"] == 1:
+                return self.unusable(facts, budget)
+            return self.judge_all_specified(spec, texts, facts, budget)
+
+        rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge, self.workroot)
+        judge_calls = [c for c in rec.calls if c["call"] == "judge"]
+        self.assertEqual([(c["attempt"], c["ok"]) for c in judge_calls], [(1, False), (2, True)])
+        self.assertEqual(judge_calls[0]["reason"], "reply has no JSON object")
+        self.assertIn("finish_reason=length", str(judge_calls[0]["raw"]))
+
+    def test_retry_is_refused_when_it_would_eat_the_money_left_for_the_controls(self) -> None:
+        def judge(spec, texts, facts, budget):
+            return self.unusable(facts, budget, cost=0.5)
+
+        # drafter 2.00 + first judge 0.50 leaves 0.50: a retry needs 0.50 plus the 1.00 kept for the two controls.
+        rec, _ = live.run_live(self.cfg(3.0), self.draft_stub, judge, self.workroot)
+        judge_calls = [c for c in rec.calls if c["call"] == "judge"]
+        self.assertEqual(len(judge_calls), 1)
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
+    def test_control_whose_retry_also_fails_counts_as_not_run(self) -> None:
+        state = {"main_done": False}
+
+        def judge(spec, texts, facts, budget):
+            if not state["main_done"]:
+                state["main_done"] = True
+                return self.judge_all_specified(spec, texts, facts, budget)
+            return self.unusable(facts, budget)
+
+        rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge, self.workroot)
+        self.assertIsNone(rec.controls["C1"])
+        self.assertIsNone(rec.controls["C2"])
+        self.assertEqual([c["attempt"] for c in rec.calls if c["call"] == "C1"], [1, 2])
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertIn("control C1 not run", reasons)
+
+    def test_adapter_reply_without_json_gives_a_reason_and_keeps_the_raw_reply(self) -> None:
+        spec = checks.load_request("04-tech-sqlite")
+        envelope = json.dumps({"result": "I cannot comply", "total_cost_usd": 0.002, "finish_reason": "length", "completion_tokens": 4000})
+        with mock.patch.object(live.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=envelope, stderr="")):
+            res = live.openrouter_judge(spec, stub_texts(), spec.facts, 0.5)
+        self.assertFalse(res.ok)
+        self.assertEqual(res.reason, "reply has no JSON object")
+        self.assertAlmostEqual(res.cost_usd, 0.002)
+        self.assertIn("finish_reason=length", res.raw)
+        self.assertIn("I cannot comply", res.raw)
+
+    def test_redaction_removes_the_key_value_from_anything_kept(self) -> None:
+        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "sk-or-test-0123456789"}):
+            self.assertEqual(live.redact("a sk-or-test-0123456789 b"), "a [redacted] b")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(live.redact("a sk-or-test-0123456789 b"), "a sk-or-test-0123456789 b")
 
 
 if __name__ == "__main__":

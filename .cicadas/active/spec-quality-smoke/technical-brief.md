@@ -91,10 +91,10 @@ Spend, worst case (the budget flags set each ceiling):
 | Re-judge reserve | 3 | $0.50 | $1.50 |
 | **Worst case** | | | **$10.00** |
 
-<!-- amended: A2 -->
+<!-- amended: A2, A3 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
-<!-- /amended: A2 -->
-> Amended: see [A2](#a2)
+<!-- /amended: A2, A3 -->
+> Amended: see [A2](#a2), [A3](#a3)
 
 Acceptance criteria:
 - `--dry-run` prints planned calls and the worst case with no model call.
@@ -155,7 +155,10 @@ Acceptance criteria: the three reports are committed before the worktree is dele
 - **Spend overrun:** per-call budgets, a running total, refusal of unaffordable calls. Rollback: delete `evals/spec-quality/runs/`.
 - **Judge drift:** controls run every time; each report records the judge model.
 - **Drafter ignores instructions:** shows as fact or structural failures, the signal wanted. Fix the instructions, not the rubric, unless the owner decides.
+<!-- amended: A4 -->
 - **Estimate wrong:** the $4 to $6 holds only until the first approved run measures it.
+<!-- /amended: A4 -->
+> Amended: see [A4](#a4)
 
 ## Observability and Testing Expectations
 
@@ -209,6 +212,28 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Now: Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the drafter calls dominate at about $1.00 to $1.50 each through Claude Code, so the expected total is about $3 to $5. Judge calls through OpenRouter at the public GLM 5.3 Flash price ($0.075 per million input tokens, $0.25 per million output) cost under $0.01 each, and the ceilings above are unchanged. The first approved run measures it.
 - Why: Owner decision: judge calls move to OpenRouter, and the judge price is now known from the public model list (2026-12-29).
 - By: human
+- Approved by: human
+- Effect: replaces
+- Replaces: none
+
+<a id="a3"></a>
+### A3
+- Changes: Four requests would need a fourth drafter and judge call, making the worst case…
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 3a5bcf6
+- Now: Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, measured: the first live run (run folder 20261230T003213Z, three drafts and one control judge call) spent $0.56 in total: $0.56 through Claude Code and $0.0049 through OpenRouter. Drafter calls cost $0.16 to $0.20 each and judge calls about $0.001 each, so a full run with both controls is expected to cost about $0.60 to $1.00; this is an estimate until a run with both controls finishes. Judge calls at the public GLM 5.3 Flash price ($0.075 per million input tokens, $0.25 per million output) cost under $0.01 each, and the ceilings above are unchanged.
+- Why: Owner direction: correct the expected cost to the measured figure. The first live run spent $0.56 against the $10 cap, far below the earlier $3 to $5 estimate.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: replaces
+- Replaces: A2
+
+<a id="a4"></a>
+### A4
+- Changes: Estimate wrong: the $4 to $6 holds only until the first approved run measures i…
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 3a5bcf6
+- Now: - **Estimate wrong:** the expected cost was $4 to $6; the first live run measured $0.56 for three drafts and one control judge call (A3). The estimate of about $0.60 to $1.00 per full run holds until a run with both controls finishes.
+- Why: Owner direction: the risk line repeats the old $4 to $6 estimate. It is replaced with the measured figure, as A3 does for the cost paragraph.
+- By: builder agent (claude-haiku-5-5)
 - Approved by: human
 - Effect: replaces
 - Replaces: none

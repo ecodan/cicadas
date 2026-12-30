@@ -56,6 +56,8 @@ JUDGE_BUDGET: float = 0.50
 REJUDGE_BUDGET: float = 0.50
 REJUDGE_RESERVE_CALLS: int = 3
 CONTROL_JUDGE_CALLS: int = 2
+# Money kept back for both controls: a retry of any other judge call is paid only if this much is still left after it.
+CONTROL_RESERVE: float = CONTROL_JUDGE_CALLS * JUDGE_BUDGET
 
 
 def worst_case_usd(n_requests: int = 3) -> float:
@@ -71,6 +73,8 @@ class CallResult:
     ok: bool
     cost_usd: float
     text: str
+    reason: str = ""  # why the call was unusable; empty when ok
+    raw: str = ""  # everything the call returned, redacted, for the call log
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,8 @@ class JudgeResult:
     cost_usd: float
     facts: dict[str, FactAnswer] = field(default_factory=dict)
     acceptance: dict[str, str] = field(default_factory=dict)
+    reason: str = ""  # why the reply was unusable; empty when ok
+    raw: str = ""  # the reply text (and stderr if any), redacted, for the call log
 
 
 DraftFn = Callable[[RequestSpec, Path, float], CallResult]
@@ -164,6 +170,12 @@ def judge_prompt(texts: dict[str, str], facts: tuple[Fact, ...]) -> str:
 # --- real calls (paid; reached only through --live) -----------------------------------------
 
 
+def redact(text: str) -> str:
+    """The OpenRouter key's value replaced by a marker, wherever it appears in text kept for the log."""
+    key: str = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
+    return text.replace(key, "[redacted]") if len(key) >= 8 else text
+
+
 def _envelope(stdout: str, budget: float) -> tuple[float, str]:
     """Cost and result text from a JSON envelope. Unknown cost is charged at the full ceiling."""
     try:
@@ -176,6 +188,18 @@ def _envelope(stdout: str, budget: float) -> tuple[float, str]:
         return float(obj.get("total_cost_usd", budget)), str(obj.get("result", ""))
     except (TypeError, ValueError):
         return budget, stdout
+
+
+def _meta(stdout: str) -> str:
+    """finish_reason and completion token count from the adapter's envelope, for the log only ("" when absent)."""
+    try:
+        obj: object = json.loads(stdout)
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(obj, dict):
+        return ""
+    keys = ("finish_reason", "completion_tokens")
+    return " ".join(f"{k}={obj[k]}" for k in keys if k in obj)
 
 
 def _env_without_openrouter_key() -> dict[str, str]:
@@ -216,16 +240,21 @@ def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) ->
                 timeout=1800,
                 env=_env_without_openrouter_key(),
             )
-    except (subprocess.TimeoutExpired, OSError):
-        return CallResult(False, budget, "")  # unknown cost: charged at the full ceiling
+    except subprocess.TimeoutExpired:
+        return CallResult(False, budget, "", "timed out")  # unknown cost: charged at the full ceiling
+    except OSError:
+        return CallResult(False, budget, "", "could not start claude")
     cost, text = _envelope(proc.stdout, budget)
+    raw: str = redact(text + (f"\n[stderr]\n{proc.stderr}" if proc.stderr.strip() else ""))
+    if proc.returncode != 0:
+        return CallResult(False, cost, text, f"claude exited {proc.returncode}", raw)
     docs: dict[str, str] | None = parse_drafts(text, (CLARIFY_DOC[spec.path], *SUPPORT_DOCS))
-    if proc.returncode != 0 or docs is None:
-        return CallResult(False, cost, text)
+    if docs is None:
+        return CallResult(False, cost, text, "reply does not hold the three <<<FILE>>> documents", raw)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, body in docs.items():
         (out_dir / name).write_text(body)
-    return CallResult(True, cost, text)
+    return CallResult(True, cost, text, "", raw)
 
 
 def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact, ...], budget: float) -> JudgeResult:
@@ -235,31 +264,89 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
     cmd: list[str] = override.split() if override else [sys.executable, "-I", str(JUDGE_ADAPTER), "--max-budget-usd", f"{budget:.2f}"]
     try:
         proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
-    except (subprocess.TimeoutExpired, OSError):
-        return JudgeResult(False, budget)
+    except subprocess.TimeoutExpired:
+        return JudgeResult(False, budget, reason="timed out")
+    except OSError:
+        return JudgeResult(False, budget, reason="could not start the judge adapter")
     if override:
-        cost, text = budget, proc.stdout
+        cost, text, meta = budget, proc.stdout, ""
     else:
         cost, text = _envelope(proc.stdout, budget)
+        meta = _meta(proc.stdout)
+    header: str = f"[{meta}]\n" if meta else ""
+    raw: str = redact(header + text + (f"\n[stderr]\n{proc.stderr}" if proc.stderr.strip() else ""))
+    if proc.returncode != 0:
+        return JudgeResult(False, cost, reason=f"adapter exited {proc.returncode}", raw=raw)
+    if not text.strip():
+        return JudgeResult(False, cost, reason="reply is empty", raw=raw)
     start, end = text.find("{"), text.rfind("}")
-    if proc.returncode != 0 or start < 0 or end < 0:
-        return JudgeResult(False, cost)
+    if start < 0 or end < 0:
+        return JudgeResult(False, cost, reason="reply has no JSON object", raw=raw)
     try:
-        obj: dict = json.loads(text[start : end + 1])
+        obj: object = json.loads(text[start : end + 1])
     except json.JSONDecodeError:
-        return JudgeResult(False, cost)
+        return JudgeResult(False, cost, reason="reply is not valid JSON", raw=raw)
+    if not isinstance(obj, dict):
+        return JudgeResult(False, cost, reason="reply JSON is not an object", raw=raw)
     answers: dict[str, FactAnswer] = parse_fact_answers(obj, tuple(f.id for f in facts))
-    acceptance: dict[str, str] = {str(a.get("fr", "")): str(a.get("verdict", "")) for a in obj.get("acceptance", []) if isinstance(a, dict)}
-    return JudgeResult(True, cost, answers, acceptance)
+    items: object = obj.get("acceptance", [])
+    acceptance: dict[str, str] = {}
+    if isinstance(items, list):
+        acceptance = {str(a.get("fr", "")): str(a.get("verdict", "")) for a in items if isinstance(a, dict)}
+    return JudgeResult(True, cost, answers, acceptance, raw=raw)
 
 
 # --- orchestration: no paid call is made here directly -----------------------------------
 
 
+def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost: float, reason: str, raw: str, answers: dict | None = None) -> None:
+    entry: dict[str, object] = {
+        "request": name,
+        "call": label,
+        "attempt": attempt,
+        "ok": ok,
+        "cost": round(cost, 6),
+        "reason": reason,
+        "raw": raw,
+    }
+    if answers is not None:
+        entry["answers"] = answers
+    rec.calls.append(entry)
+
+
+def _judge_call(
+    judge_fn: JudgeFn,
+    spec: RequestSpec,
+    texts: dict[str, str],
+    facts: tuple[Fact, ...],
+    budget: Budget,
+    rec: RunRecord,
+    name: str,
+    label: str,
+    ceiling: float,
+    reserve: float,
+) -> JudgeResult | None:
+    """One judge call, logged. An unusable reply is retried once, but only if the cap still pays for the retry and
+    `reserve` (what the controls still need). Returns the last result, or None when not even the first call is affordable."""
+    result: JudgeResult | None = None
+    for attempt in (1, 2):
+        if not budget.can_afford(ceiling if attempt == 1 else ceiling + reserve):
+            break
+        result = judge_fn(spec, texts, facts, ceiling)
+        budget.charge(result.cost_usd)
+        answers: dict[str, list[str]] | None = None
+        if result.ok:
+            answers = {fid: [a.verdict, a.quote] for fid, a in result.facts.items()}
+        _record(rec, name, label, attempt, result.ok, result.cost_usd, result.reason, result.raw, answers)
+        if result.ok:
+            break
+    return result
+
+
 def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Path) -> tuple[RunRecord, dict[str, str]]:
     """Draft, judge and resolve each request, then run the two controls on the first draft.
 
-    Returns the pass-rule record and each fact's status (ok, miss or unconfirmed).
+    Returns the pass-rule record and each fact's status (ok, miss or unconfirmed). Every paid call is in rec.calls.
     """
     budget = Budget(cfg.cap_usd)
     rec = RunRecord(cap_usd=cfg.cap_usd)
@@ -276,31 +363,31 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
         workdir.mkdir(parents=True, exist_ok=True)
         draft: CallResult = draft_fn(spec, workdir, DRAFTER_BUDGET)
         budget.charge(draft.cost_usd)
+        _record(rec, name, "draft", 1, draft.ok, draft.cost_usd, draft.reason, draft.raw)
         texts: dict[str, str] | None = texts_from_dir(workdir / "out", spec)
         if not draft.ok or texts is None:
-            rec.incomplete.append(name)
+            rec.incomplete.append(f"{name}: {draft.reason or 'draft missing'}")
             continue
         rec.structural += [f"{name}: {m}" for m in structural_failures(workdir / "out", spec)]
         rec.forbid += [f"{name}: {p}" for p in forbid_hits(spec, texts)]
-        if not budget.can_afford(JUDGE_BUDGET):
+        jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, spec.facts, budget, rec, name, "judge", JUDGE_BUDGET, CONTROL_RESERVE)
+        if jr is None:
             rec.cap_stopped = True
             rec.incomplete.append(f"{name}: judge not run")
             continue
-        jr: JudgeResult = judge_fn(spec, texts, spec.facts, JUDGE_BUDGET)
-        budget.charge(jr.cost_usd)
         if not jr.ok:
-            rec.incomplete.append(f"{name}: judge failed")
+            rec.incomplete.append(f"{name}: judge failed ({jr.reason})")
             continue
 
-        def rejudge(fid: str, spec: RequestSpec = spec, texts: dict[str, str] = texts) -> FactAnswer | None:
-            return _single(judge_fn, spec, texts, spec.fact(fid), budget)
+        def rejudge(fid: str, spec: RequestSpec = spec, texts: dict[str, str] = texts, name: str = name) -> FactAnswer | None:
+            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name, CONTROL_RESERVE)
 
         status: dict[str, str] = resolve_facts(jr.facts, joined(texts), rejudge)
-        for fid, s in status.items():
-            statuses[f"{name} {fid}"] = s
-            if s == "miss":
+        for fid, st_value in status.items():
+            statuses[f"{name} {fid}"] = st_value
+            if st_value == "miss":
                 rec.misses.append(f"{name} {fid}")
-            elif s == "unconfirmed":
+            elif st_value == "unconfirmed":
                 rec.unconfirmed.append(f"{name} {fid}")
         if first is None:
             first = (spec, texts)
@@ -309,37 +396,41 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
     if first is not None:
         spec, texts = first
         anchored: Fact = next(f for f in spec.facts if f.kind == "must" and f.anchor is not None)
-        if budget.can_afford(JUDGE_BUDGET):
-            mutated: dict[str, str] = drop_fact(texts, anchored)
-            jr = judge_fn(spec, mutated, spec.facts, JUDGE_BUDGET)
-            budget.charge(jr.cost_usd)
-            if jr.ok:
-                first_answer: FactAnswer = jr.facts.get(anchored.id, FactAnswer("missing", ""))
-                st: dict[str, str] = resolve_facts(
-                    {anchored.id: first_answer},
-                    joined(mutated),
-                    lambda fid: _single(judge_fn, spec, mutated, anchored, budget),
-                )
-                c1: str | None = st.get(anchored.id)
-                rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
-        if budget.can_afford(JUDGE_BUDGET):
-            blurred, fr_id = blur_acceptance(texts, CLARIFY_DOC[spec.path])
-            if fr_id is not None:
-                jr2 = judge_fn(spec, blurred, spec.facts, JUDGE_BUDGET)
-                budget.charge(jr2.cost_usd)
-                verdict: str | None = jr2.acceptance.get(fr_id) if jr2.ok else None
-                rec.controls["C2"] = None if verdict is None else verdict == "restated"
+        mutated: dict[str, str] = drop_fact(texts, anchored)
+        jr = _judge_call(judge_fn, spec, mutated, spec.facts, budget, rec, spec.request, "C1", JUDGE_BUDGET, 0.0)
+        if jr is not None and jr.ok:
+            first_answer: FactAnswer = jr.facts.get(anchored.id, FactAnswer("missing", ""))
+            st: dict[str, str] = resolve_facts(
+                {anchored.id: first_answer},
+                joined(mutated),
+                lambda fid: _single(judge_fn, spec, mutated, anchored, budget, rec, spec.request, 0.0),
+            )
+            c1: str | None = st.get(anchored.id)
+            rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
+        blurred, fr_id = blur_acceptance(texts, CLARIFY_DOC[spec.path])
+        if fr_id is not None:
+            jr2 = _judge_call(judge_fn, spec, blurred, spec.facts, budget, rec, spec.request, "C2", JUDGE_BUDGET, 0.0)
+            verdict: str | None = jr2.acceptance.get(fr_id) if jr2 is not None and jr2.ok else None
+            rec.controls["C2"] = None if verdict is None else verdict == "restated"
     rec.spent_usd = budget.spent_usd
     return rec, statuses
 
 
-def _single(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], fact: Fact, budget: Budget) -> FactAnswer | None:
-    """One single-fact re-judge. None when the budget cannot pay for it or the call failed."""
-    if not budget.can_afford(REJUDGE_BUDGET):
+def _single(
+    judge_fn: JudgeFn,
+    spec: RequestSpec,
+    texts: dict[str, str],
+    fact: Fact,
+    budget: Budget,
+    rec: RunRecord,
+    name: str,
+    reserve: float,
+) -> FactAnswer | None:
+    """One single-fact re-judge, logged. None when it cannot be afforded or no usable reply came back."""
+    jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", REJUDGE_BUDGET, reserve)
+    if jr is None or not jr.ok:
         return None
-    one: JudgeResult = judge_fn(spec, texts, (fact,), REJUDGE_BUDGET)
-    budget.charge(one.cost_usd)
-    return one.facts.get(fact.id, FactAnswer("missing", "")) if one.ok else None
+    return jr.facts.get(fact.id, FactAnswer("missing", ""))
 
 
 def judge_model() -> str:

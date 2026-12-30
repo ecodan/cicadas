@@ -39,8 +39,9 @@ def fail(message: str, code: int) -> None:
     sys.exit(code)
 
 
-def envelope(text: str, cost: float) -> None:
-    print(json.dumps({"result": text, "total_cost_usd": round(cost, 8)}))
+def envelope(text: str, cost: float, finish_reason: str = "", completion_tokens: int | None = None) -> None:
+    """The envelope the caller reads. finish_reason and completion_tokens are diagnostics for the call log only."""
+    print(json.dumps({"result": text, "total_cost_usd": round(cost, 8), "finish_reason": finish_reason, "completion_tokens": completion_tokens}))
 
 
 def plan(prompt: str, budget: float, price: tuple[float, float]) -> int:
@@ -91,8 +92,11 @@ def main(argv: list[str] | None = None) -> None:
     max_tokens: int = plan(prompt, args.max_budget_usd, PRICES[model])
     try:
         parsed: dict[str, Any] = call(model, key, prompt, max_tokens)
-        text: str = str(parsed["choices"][0]["message"].get("content") or "")
+        choice: dict[str, Any] = parsed["choices"][0]
+        text: str = str(choice["message"].get("content") or "")
+        finish_reason: str = str(choice.get("finish_reason") or "")
         usage: dict[str, Any] = parsed.get("usage", {}) or {}
+        tokens: int | None = usage.get("completion_tokens") if isinstance(usage.get("completion_tokens"), int) else None
         if isinstance(usage.get("cost"), (int, float)):
             cost: float = float(usage["cost"])
         else:
@@ -106,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"OpenRouter call failed: {type(e).__name__}", file=sys.stderr)
         envelope("", args.max_budget_usd)
         sys.exit(1)
-    envelope(text, cost)
+    envelope(text, cost, finish_reason, tokens)
 
 
 if __name__ == "__main__":

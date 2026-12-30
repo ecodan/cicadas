@@ -29,7 +29,6 @@ SUPPORT_DOCS: tuple[str, ...] = ("approach.md", "tasks.md")
 VERDICTS: tuple[str, ...] = ("specified", "blurred", "missing")
 
 # Fixed in advance (technical brief, FR-5). Changing any of these needs an amendment.
-MAX_CONFIRMED_MISSES: int = 0
 CONTROLS: tuple[str, ...] = ("C1", "C2")
 
 
@@ -172,11 +171,19 @@ def add_forbidden_line(texts: dict[str, str], line: str) -> dict[str, str]:
     return out
 
 
-def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str], str | None]:
-    """Replace the first FR's acceptance bullets with one vague line. Returns the texts and that FR's id.
+def _label(stripped: str) -> str:
+    """The line's text without a list marker, bold, heading or colon marks, lower-cased."""
+    return re.sub(r"^([-*+]|\d+[.)])\s+", "", stripped).strip("*#_: ").lower()
 
-    The acceptance label is a line that reads only "Acceptance criteria" (with optional bold, colon or heading marks),
-    so section headings that merely contain the words are not touched.
+
+def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str], str | None]:
+    """Blur the first requirement's criteria to one vague line. Returns the texts and that requirement's id.
+
+    The two real layouts (templates/prd.md and templates/technical-brief.md) are both read, with the rubric engine's patterns:
+    - PRD: a `**FR-1.1:**` line (colon inside or after the bold). Its bullets are the criteria, blurred directly under it.
+    - technical brief: a `### FR-1: ...` heading, then a line reading "Acceptance criteria" (optional list marker, bold or
+      colon), then its bullets.
+    A criteria section ends at the next requirement or heading, or at a plain paragraph after a blank line.
     """
     lines: list[str] = texts[clarify].splitlines()
     out: list[str] = []
@@ -187,27 +194,28 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     prev_blank: bool = False
     for line in lines:
         stripped: str = line.strip()
-        label: str = stripped.strip("*#_: ").lower()
         after_blank: bool = prev_blank
         prev_blank = stripped == ""
         if skipping:
             is_bullet: bool = re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None
-            # The old criteria: bullets, their continuation lines (indented, or lazy right after a bullet) and blank lines.
-            # A heading, or a plain paragraph after a blank line, ends the section.
             continuing: bool = is_bullet or stripped == "" or line[:1].isspace() or (not after_blank and not stripped.startswith("#"))
             if continuing:
                 continue
             skipping = False
-        if not done and label == "acceptance criteria" and fr_id is not None:
-            out.append(line)
-            out.append("- works correctly")
-            done = True
-            changed = fr_id
-            skipping = True
+        heading = re.match(rubric.FR_HEADING, line)
+        bold = re.match(rubric.FR_BOLD_LINE, line)
+        if heading is not None:
+            fr_id = heading.group(1)
+        elif bold is not None:
+            fr_id = bold.group(1)
+            if not done:
+                out += [line, "- works correctly"]
+                done, changed, skipping = True, fr_id, True
+                continue
+        elif not done and fr_id is not None and _label(stripped) == "acceptance criteria":
+            out += [line, "- works correctly"]
+            done, changed, skipping = True, fr_id, True
             continue
-        m = re.match(r"^#+\s*(FR-[\w.]+)", line)
-        if m and not done:
-            fr_id = m.group(1)
         out.append(line)
     result: dict[str, str] = dict(texts)
     result[clarify] = "\n".join(out) + "\n"
@@ -302,23 +310,33 @@ class RunRecord:
     incomplete: list[str] = field(default_factory=list)
     cap_stopped: bool = False
     controls: dict[str, bool | None] = field(default_factory=dict)
+    # Every paid call, in order: request, call label, attempt, ok, cost, reason, and the raw reply (failed calls included).
+    calls: list[dict[str, object]] = field(default_factory=list)
 
 
 def verdict(rec: RunRecord) -> tuple[str, list[str]]:
-    """pass, fail, or invalid (a control was not caught: the judge cannot be trusted)."""
-    not_caught: list[str] = [c for c in CONTROLS if rec.controls.get(c) is False]
-    if not_caught:
-        return "invalid", [f"control {c} not caught by the judge" for c in not_caught]
+    """pass, fail or invalid.
+
+    invalid: the run cannot be trusted. A control was not run or not caught (the judge missed a planted defect, or was never
+    tested), or a fact could not be re-judged (the judge gave no usable answer for it). The exit code is non-zero.
+    fail: the drafts broke a rule (confirmed miss, forbidden line, structure, incomplete draft, cap).
+    """
+    invalid: list[str] = []
+    for c in CONTROLS:
+        if rec.controls.get(c) is False:
+            invalid.append(f"control {c} not caught by the judge")
+        elif rec.controls.get(c) is None:
+            invalid.append(f"control {c} not run")
+    invalid += [f"fact could not be re-judged: {m}" for m in rec.unconfirmed]
     reasons: list[str] = []
     reasons += [f"structural: {m}" for m in rec.structural]
     reasons += [f"forbidden: {m}" for m in rec.forbid]
-    if len(rec.misses) + len(rec.unconfirmed) > MAX_CONFIRMED_MISSES:
-        reasons += [f"lost or blurred fact: {m}" for m in rec.misses]
-        reasons += [f"fact could not be re-judged: {m}" for m in rec.unconfirmed]
+    reasons += [f"lost or blurred fact: {m}" for m in rec.misses]
     reasons += [f"incomplete draft: {m}" for m in rec.incomplete]
     if rec.cap_stopped:
         reasons.append("stopped by the spend cap before every call ran")
-    reasons += [f"control {c} not run" for c in CONTROLS if rec.controls.get(c) is None]
     if rec.spent_usd > rec.cap_usd + 1e-9:
         reasons.append(f"spend {rec.spent_usd:.2f} exceeds cap {rec.cap_usd:.2f}")
+    if invalid:
+        return "invalid", invalid + reasons
     return ("fail", reasons) if reasons else ("pass", [])

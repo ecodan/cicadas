@@ -13,6 +13,7 @@ cannot be trusted), and for the offline tier 3 also means pending (some requests
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from datetime import UTC, datetime
@@ -44,6 +45,7 @@ from live import (  # noqa: E402
     drafter_model,
     judge_model,
     openrouter_judge,
+    redact,
     run_live,
     worst_case_usd,
 )
@@ -80,6 +82,8 @@ def plan(requests: tuple[str, ...], cap: float) -> None:
     for name in requests:
         print(f"  {name}: 1 drafter call (<= ${DRAFTER_BUDGET:.2f}, Claude Code), 1 judge call (<= ${JUDGE_BUDGET:.2f}, OpenRouter)")
     print("  controls C1, C2: 2 judge calls, plus re-judges drawn from the same pool")
+    print("  an unusable judge reply is retried once from the same cap, only while both controls stay affordable;")
+    print("  the worst case above counts first attempts, and the cap refuses anything past $" + f"{cap:.2f}")
     print(f"  drafter model: {drafter_model()}   judge model: {judge_model()}")
     wc: float = worst_case_usd(len(requests))
     print(f"  worst case: ${wc:.2f}   cap: ${cap:.2f}   {'within cap' if wc <= cap + 1e-9 else 'EXCEEDS cap'}")
@@ -98,38 +102,34 @@ def live(requests: tuple[str, ...], cap: float) -> int:
     cfg: LiveConfig = LiveConfig(cap, drafter_model(), judge_model(), requests, run_dir)
 
     spend: dict[str, float] = {"claude": 0.0, "openrouter": 0.0}
-    log: list[dict[str, Any]] = []
 
     def draft_fn(spec: RequestSpec, workdir: Path, budget: float) -> CallResult:
         res: CallResult = claude_draft(spec, workdir, budget, cfg.drafter_model)
         spend["claude"] += res.cost_usd
-        log.append({"request": spec.request, "call": "draft", "ok": res.ok, "cost": res.cost_usd})
         return res
 
     def judge_fn(spec: RequestSpec, texts: dict[str, str], facts: tuple[Any, ...], budget: float) -> JudgeResult:
         res: JudgeResult = openrouter_judge(spec, texts, facts, budget)
         spend["openrouter"] += res.cost_usd
-        log.append(
-            {
-                "request": spec.request,
-                "call": "judge" if len(facts) > 1 else "rejudge",
-                "ok": res.ok,
-                "cost": res.cost_usd,
-                "answers": {fid: (a.verdict, a.quote) for fid, a in res.facts.items()},
-                "acceptance": res.acceptance,
-            }
-        )
         return res
 
     rec, statuses = run_live(cfg, draft_fn, judge_fn, run_dir)
     status, reasons = verdict(rec)
-    write_report(run_dir, cfg, rec, statuses, status, reasons, spend, log)
+    write_calls(run_dir, rec.calls)
+    write_report(run_dir, cfg, rec, statuses, status, reasons, spend)
     print(f"verdict: {status}")
     for r in reasons:
         print(f"  - {r}")
     print(f"spend: Claude ${spend['claude']:.2f}, OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.2f} of ${cap:.2f}")
     print(f"report: {run_dir / 'report.md'}")
     return {"pass": 0, "fail": 1, "invalid": 3}[status]
+
+
+def write_calls(run_dir: Path, calls: list[dict[str, object]]) -> None:
+    """Every paid call with its raw reply, one JSON object per line. The key is redacted again here as a last check."""
+    with (run_dir / "calls.jsonl").open("w") as out:
+        for call in calls:
+            out.write(redact(json.dumps(call, ensure_ascii=False)) + "\n")
 
 
 def write_report(
@@ -140,7 +140,6 @@ def write_report(
     status: str,
     reasons: list[str],
     spend: dict[str, float],
-    log: list[dict[str, Any]],
 ) -> None:
     lines: list[str] = [
         f"# Spec-quality live run {run_dir.name}",
@@ -162,12 +161,18 @@ def write_report(
         "",
         "## Calls",
         "",
-        *[f"- {c['request']} {c['call']}: ok={c['ok']} cost=${c['cost']:.4f}" for c in log],
+        *[f"- {c['request']} {c['call']} attempt {c['attempt']}: ok={c['ok']} cost=${float(str(c['cost'])):.4f}" for c in rec.calls],
+        "",
+        "## Unusable replies",
+        "",
+        *[f"- {c['request']} {c['call']} attempt {c['attempt']}: {c['reason']} (raw reply in calls.jsonl)" for c in rec.calls if not c["ok"]],
         "",
     ]
-    misses: list[dict[str, Any]] = [c for c in log if c.get("answers")]
-    for c in misses:
-        for fid, (v, q) in c["answers"].items():
+    for c in rec.calls:
+        answers = c.get("answers")
+        if not isinstance(answers, dict):
+            continue
+        for fid, (v, q) in answers.items():
             if v != "specified":
                 lines.append(f"- {c['request']} {fid}: judge said `{v}`; quote: {q!r}")
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
