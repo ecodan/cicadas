@@ -166,7 +166,8 @@ def judge_prompt(texts: dict[str, str], facts: tuple[Fact, ...]) -> str:
     return (
         "You are checking whether a set of specs keeps the facts of a request. Return JSON only.\n"
         "For each fact decide one verdict:\n"
-        "- specified: the spec states the fact in substance. Quote the exact sentence or phrase from the specs, copied verbatim.\n"
+        "- specified: the spec states the fact in substance. Quote one continuous passage from the specs, copied verbatim: "
+        "a whole sentence or bullet, or a contiguous phrase. Do not join passages and do not use '...' in a quote.\n"
         "- blurred: the spec mentions it but weakens it (a vague phrase, a missing value or condition).\n"
         "- missing: the spec does not state it.\n"
         'Return {"facts": [{"id": "...", "verdict": "specified|blurred|missing", "quote": "..."}], '

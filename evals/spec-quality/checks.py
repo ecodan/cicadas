@@ -89,12 +89,17 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
-MIN_QUOTE_CHARS: int = 20  # a short quote such as "2" would confirm almost any fact
+MIN_QUOTE_WORDS: int = 3  # a complete statement: "N defaults to 3." has four; "2" and "days N" are fragments
+MIN_QUOTE_CHARS: int = 10
+ELLIPSES: tuple[str, ...] = ("...", "\u2026")  # a quote with an ellipsis joins passages and cannot be checked
 
 
 def quote_in_draft(quote: str, draft: str) -> bool:
+    """The quote must be one continuous passage of the draft, verbatim after whitespace normalisation."""
     q: str = normalize(quote)
-    return len(q) >= MIN_QUOTE_CHARS and q in normalize(draft)
+    if any(e in q for e in ELLIPSES):
+        return False
+    return len(q.split()) >= MIN_QUOTE_WORDS and len(q) >= MIN_QUOTE_CHARS and q in normalize(draft)
 
 
 # --- deterministic checks ------------------------------------------------------------

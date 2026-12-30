@@ -270,6 +270,26 @@ class QuoteVerificationAndResolution(unittest.TestCase):
         self.assertFalse(checks.quote_in_draft("2", "Tasks due 2 hours from now."))
         self.assertFalse(checks.quote_in_draft("the", "the store uses sqlite3"))
 
+    def test_complete_short_statement_is_a_quote(self) -> None:
+        draft = "- N defaults to 3.\n- A task due today is upcoming."
+        self.assertTrue(checks.quote_in_draft("N defaults to 3.", draft))
+
+    def test_fragments_and_absent_quotes_are_not_quotes(self) -> None:
+        draft = "- N defaults to 3.\n- `--days N` sets the window."
+        self.assertFalse(checks.quote_in_draft("2", draft))
+        self.assertFalse(checks.quote_in_draft("days N", draft))
+        self.assertFalse(checks.quote_in_draft("N defaults to 4.", draft))
+
+    def test_stitched_quote_with_an_ellipsis_is_not_verified(self) -> None:
+        draft = "- N defaults to 3.\n- `--days N` sets the window."
+        self.assertFalse(checks.quote_in_draft("N defaults to 3. ... `--days N` sets the window.", draft))
+        self.assertFalse(checks.quote_in_draft("N defaults to 3. \u2026 `--days N` sets the window.", draft))
+
+    def test_judge_is_told_to_quote_one_continuous_passage(self) -> None:
+        prompt = live.judge_prompt({"prd.md": "x"}, SPEC_01.facts)
+        self.assertIn("one continuous passage", prompt)
+        self.assertIn("Do not join passages", prompt)
+
     def test_specified_without_a_real_quote_is_not_confirmed(self) -> None:
         answer = FactAnswer("specified", "uses postgres")
         self.assertEqual(checks.resolve_facts({"F1": answer}, "The store uses sqlite3.", lambda fid: None), {"F1": "unconfirmed"})
