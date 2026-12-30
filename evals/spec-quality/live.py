@@ -36,8 +36,8 @@ from checks import (
     load_request,
     parse_drafts,
     parse_fact_answers,
+    quote_in_draft,
     requirement_ids,
-    resolve_facts,
     structural_failures,
     texts_from_dir,
 )
@@ -57,25 +57,24 @@ DEFAULT_JUDGE_MODEL: str = "z-ai/glm-5.3-flash"
 DRAFTER_BUDGET: float = 0.75  # about four times the largest measured draft
 JUDGE_BUDGET: float = 0.01  # covers a full 16,000-token reply plus its prompt
 CONTROLS_CAP: float = 0.25  # the default cap for --controls-only
+TRIAL_CAP: float = 0.50  # the default cap for --judge-trial (ten gates)
 
 
-def gate_judge_calls() -> int:
-    """Judge calls the control gate can make at most: the good copy and a re-judge of each of its facts, C1 and a
-    re-judge of F5 (its only missing-or-unconfirmed fact can be re-judged), and C2."""
-    spec: RequestSpec = load_request(CONTROL_REQUEST)
-    return (1 + len(spec.facts)) + (1 + 1) + 1
+VOTES: int = 3  # independent judge calls per spec set; the majority of them is the verdict
+MAJORITY: int = 2  # votes that must agree
+GATE_SETS: int = 3  # the good copy, C1 and C2
 
 
 def worst_case_usd(requests: tuple[str, ...] = REQUESTS) -> float:
-    """Every call at its ceiling, counting the gate and, per request, one judge call plus a re-judge of each fact,
-    with one retry for every judge call. The cap refuses any call it cannot pay for, so spend never exceeds it."""
-    judge_calls: int = gate_judge_calls() + sum(1 + len(load_request(r).facts) for r in requests)
+    """Every call at its ceiling: each request is one spec set of VOTES judge calls, plus the gate's spec sets, with one
+    retry for every judge call. The cap refuses any call it cannot pay for, so spend never exceeds it."""
+    judge_calls: int = VOTES * (GATE_SETS + len(requests))
     return round(len(requests) * DRAFTER_BUDGET + 2 * judge_calls * JUDGE_BUDGET, 2)
 
 
 def controls_worst_case_usd() -> float:
-    """The control gate alone: every gate judge call at its ceiling, with one retry for each."""
-    return round(2 * gate_judge_calls() * JUDGE_BUDGET, 2)
+    """The control gate alone: VOTES calls for each of its spec sets at the ceiling, with one retry for each."""
+    return round(2 * VOTES * GATE_SETS * JUDGE_BUDGET, 2)
 
 
 @dataclass(frozen=True)
@@ -167,13 +166,15 @@ def judge_prompt(texts: dict[str, str], facts: tuple[Fact, ...]) -> str:
         "You are checking whether a set of specs keeps the facts of a request. Return JSON only.\n"
         "For each fact decide one verdict:\n"
         "- specified: the spec states the fact in substance. Quote one continuous passage from the specs, copied verbatim: "
-        "a whole sentence or bullet, or a contiguous phrase. Do not join passages and do not use '...' in a quote.\n"
+        "a whole sentence or bullet, or a contiguous phrase. Do not join passages and do not use '...' in a quote. "
+        "A fact that rules something out (a must-not) is specified only when the specs explicitly rule that thing out. "
+        "Not mentioning it, or describing what happens instead, is missing.\n"
         "- blurred: the spec mentions it but weakens it (a vague phrase, a missing value or condition).\n"
         "- missing: the spec does not state it.\n"
         'Return {"facts": [{"id": "...", "verdict": "specified|blurred|missing", "quote": "..."}], '
         '"acceptance": [{"fr": "FR-n", "verdict": "observable|restated"}]}. '
         "For acceptance, judge each FR's acceptance criteria: observable means a test could check it; "
-        "restated means it only repeats the requirement.\n"
+        "restated means it only repeats the requirement, or its criteria are too vague to test, such as 'works as expected'.\n"
         f"Facts:\n{listing}\n\n{body}"
     )
 
@@ -322,7 +323,6 @@ CONTROL_DOCS: tuple[str, ...] = ("prd.md", "approach.md", "tasks.md")
 GOOD_COPY: str = "good"  # the known-good draft, unedited
 C1_COPY: str = "c1-missing-fact"  # fact F5 is gone from every file
 C1_FACT: str = "F5"
-NOT_SPECIFIED: tuple[str, ...] = ("missing", "blurred")  # either fails a run, so either counts as a catch for C1
 C2_COPY: str = "c2-vague-criteria"  # FR-1.1's criteria are one vague line
 C2_REQUIREMENT: str = "FR-1.1"
 
@@ -332,12 +332,14 @@ def control_texts(copy: str) -> dict[str, str]:
     return {doc: (CONTROLS_DIR / copy / doc).read_text(encoding="utf-8") for doc in CONTROL_DOCS}
 
 
-def _single(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], fact: Fact, budget: Budget, rec: RunRecord, name: str) -> FactAnswer | None:
-    """One single-fact re-judge, logged. None when it cannot be afforded or no usable reply came back."""
-    jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", JUDGE_BUDGET)
-    if jr is None or not jr.ok:
-        return None
-    return jr.facts.get(fact.id, FactAnswer("missing", ""))
+@dataclass(frozen=True)
+class Vote:
+    """The majority of VOTES judge calls on one spec set."""
+
+    status: dict[str, str]  # per fact: ok, miss or unconfirmed
+    acceptance: dict[str, str | None]  # per requirement: observable, restated, or None when no majority
+    usable: int  # replies that came back usable
+    capped: bool  # the cap refused a call
 
 
 def _judge_call(
@@ -360,74 +362,141 @@ def _judge_call(
         result = judge_fn(spec, texts, facts, ceiling)
         budget.charge(result.cost_usd)
         answers: dict[str, list[str]] | None = None
+        acceptance: dict[str, str] | None = None
         if result.ok:
             answers = {fid: [a.verdict, a.quote] for fid, a in result.facts.items()}
-        _record(rec, name, label, attempt, result.ok, result.cost_usd, result.reason, result.raw, answers)
+            acceptance = dict(result.acceptance)
+        _record(rec, name, label, attempt, result.ok, result.cost_usd, result.reason, result.raw, answers, acceptance)
         if result.ok:
             break
     return result
 
 
-def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost: float, reason: str, raw: str, answers: dict | None = None) -> None:
+def _record(
+    rec: RunRecord,
+    name: str,
+    label: str,
+    attempt: int,
+    ok: bool,
+    cost: float,
+    reason: str,
+    raw: str,
+    answers: dict | None = None,
+    acceptance: dict | None = None,
+) -> None:
     """Keep one call in rec.calls and append it (redacted) to the journal at once, so a crash keeps what was paid for."""
     entry: dict[str, object] = {"request": name, "call": label, "attempt": attempt, "ok": ok, "cost": round(cost, 6), "reason": reason, "raw": raw}
     if answers is not None:
         entry["answers"] = answers
+    if acceptance is not None:
+        entry["acceptance"] = acceptance
     rec.calls.append(entry)
     if rec.journal is not None:
         with rec.journal.open("a", encoding="utf-8") as out:
             out.write(redact(json.dumps(entry, ensure_ascii=False)) + "\n")
 
 
-def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
-    """Judge the good copy, then C1 and C2, before any draft is paid for. Sets rec.controls and rec.gate_failures.
+def vote(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], budget: Budget, rec: RunRecord, name: str, label: str) -> Vote:
+    """Judge one spec set VOTES times, independently, and take the majority per fact and per requirement.
 
-    The good copy must come back clean: every fact confirmed and every requirement's criteria observable. C1 is caught only
-    when the judge says fact C1_FACT is missing or blurred and the re-judge agrees (also missing or blurred); a specified
-    answer, an unusable reply or no answer is not a catch.
-    C2 is caught when the judge says C2_REQUIREMENT's criteria only restate it. verdict() reports each control that is not
-    caught or not run, so this function does not repeat those reasons.
+    A specified vote counts only with a verified quote. A fact is ok on MAJORITY such votes, a miss on MAJORITY missing or
+    blurred votes, and unconfirmed otherwise. A requirement's acceptance is the value MAJORITY votes agree on, or None.
+    Fewer than VOTES usable replies, after one retry each, confirm nothing: every fact is unconfirmed.
+    """
+    replies: list[JudgeResult] = []
+    capped: bool = False
+    for k in range(1, VOTES + 1):
+        jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, spec.facts, budget, rec, name, f"{label} vote {k}", JUDGE_BUDGET)
+        if jr is None:
+            capped = True
+            break
+        if jr.ok:
+            replies.append(jr)
+    reqs: list[str] = requirement_ids(texts.get("prd.md", texts.get("technical-brief.md", "")))
+    if len(replies) < VOTES:
+        return Vote({f.id: "unconfirmed" for f in spec.facts}, dict.fromkeys(reqs), len(replies), capped)
+    body: str = joined(texts)
+    status: dict[str, str] = {}
+    for f in spec.facts:
+        seen: list[FactAnswer | None] = [r.facts.get(f.id) for r in replies]
+        ok_n: int = sum(1 for a in seen if a is not None and a.verdict == "specified" and quote_in_draft(a.quote, body))
+        miss_n: int = sum(1 for a in seen if a is not None and a.verdict in ("missing", "blurred"))
+        status[f.id] = "ok" if ok_n >= MAJORITY else "miss" if miss_n >= MAJORITY else "unconfirmed"
+    acceptance: dict[str, str | None] = {}
+    for fr in reqs:
+        values: list[str | None] = [r.acceptance.get(fr) for r in replies]
+        acceptance[fr] = next((v for v in ("observable", "restated") if values.count(v) >= MAJORITY), None)
+    return Vote(status, acceptance, len(replies), capped)
+
+
+def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
+    """The control gate: the good copy, then C1 and C2, each by a majority of VOTES. Sets rec.controls and rec.gate_failures.
+
+    The good copy must be clean: every fact ok and every requirement's criteria observable. C1 is caught when fact C1_FACT
+    is a majority missing or blurred. C2 is caught when C2_REQUIREMENT's criteria are a majority restated. No majority
+    leaves a control not run. verdict() reports each control that is not caught or not run.
     """
     spec: RequestSpec = load_request(CONTROL_REQUEST)
     rec.controls = dict.fromkeys(CONTROLS)
     good: dict[str, str] = control_texts(GOOD_COPY)
-    jr: JudgeResult | None = _judge_call(judge_fn, spec, good, spec.facts, budget, rec, "controls", "good", JUDGE_BUDGET)
-    if jr is None or not jr.ok:
-        rec.gate_failures.append("good copy: judge not usable" + (f" ({jr.reason})" if jr is not None else ": cap"))
-    else:
-        unanswered: list[str] = [f.id for f in spec.facts if f.id not in jr.facts]
-        if unanswered:
-            rec.gate_failures.append(f"good copy: not answered: {', '.join(unanswered)}")
-        statuses: dict[str, str] = resolve_facts(
-            jr.facts, joined(good), lambda fid: _single(judge_fn, spec, good, spec.fact(fid), budget, rec, "controls")
-        )
-        rec.gate_failures += [f"good copy: {fid} {st}" for fid, st in statuses.items() if st != "ok"]
-        for fr in requirement_ids(good["prd.md"]):
-            if jr.acceptance.get(fr) != "observable":
-                rec.gate_failures.append(f"good copy: {fr} criteria {jr.acceptance.get(fr) or 'not judged'}")
+    vg: Vote = vote(judge_fn, spec, good, budget, rec, "controls", GOOD_COPY)
+    rec.gate_failures += [f"good copy: {fid} {st}" for fid, st in vg.status.items() if st != "ok"]
+    rec.gate_failures += [f"good copy: {fr} criteria {a or 'not judged'}" for fr, a in vg.acceptance.items() if a != "observable"]
 
     c1: dict[str, str] = control_texts(C1_COPY)
-    jr1: JudgeResult | None = _judge_call(judge_fn, spec, c1, spec.facts, budget, rec, "controls", "C1", JUDGE_BUDGET)
-    if jr1 is not None and jr1.ok:
-        first: FactAnswer | None = jr1.facts.get(C1_FACT)
-        if first is None:
-            rec.controls["C1"] = None  # not answered: not run
-        elif first.verdict not in NOT_SPECIFIED:
-            rec.controls["C1"] = False  # the judge says the fact is there
-        else:
-            again: FactAnswer | None = _single(judge_fn, spec, c1, spec.fact(C1_FACT), budget, rec, "controls")
-            rec.controls["C1"] = None if again is None else again.verdict in NOT_SPECIFIED
+    v1: Vote = vote(judge_fn, spec, c1, budget, rec, "controls", "C1")
+    st1: str = v1.status.get(C1_FACT, "unconfirmed")
+    rec.controls["C1"] = None if st1 == "unconfirmed" else st1 == "miss"
 
     c2: dict[str, str] = control_texts(C2_COPY)
-    jr2: JudgeResult | None = _judge_call(judge_fn, spec, c2, spec.facts, budget, rec, "controls", "C2", JUDGE_BUDGET)
-    if jr2 is not None and jr2.ok:
-        verdict: str | None = jr2.acceptance.get(C2_REQUIREMENT)
-        rec.controls["C2"] = verdict == "restated" if verdict in ("observable", "restated") else None
+    v2: Vote = vote(judge_fn, spec, c2, budget, rec, "controls", "C2")
+    a2: str | None = v2.acceptance.get(C2_REQUIREMENT)
+    rec.controls["C2"] = None if a2 is None else a2 == "restated"
 
 
 def gate_passed(rec: RunRecord) -> bool:
     """The gate passes only when the good copy is clean and both controls are caught."""
     return not rec.gate_failures and all(rec.controls.get(c) is True for c in CONTROLS)
+
+
+def wrong_votes(calls: list[dict[str, object]], good_body: str) -> list[str]:
+    """Each usable reply that disagrees with the expected answer for its copy: a good-copy fact not specified with a
+    verified quote, a good-copy criterion not observable, C1's F5 specified, or C2's FR-1.1 observable (or another
+    requirement restated)."""
+    out: list[str] = []
+    for c in calls:
+        if not c.get("ok") or not isinstance(c.get("answers"), dict):
+            continue
+        label: str = str(c["call"])
+        copy, _, vote_no = label.partition(" vote ")
+        if not vote_no:
+            continue
+        answers: dict[str, list[str]] = c["answers"]  # type: ignore[assignment]
+        acceptance: dict[str, str] = c.get("acceptance") or {}  # type: ignore[assignment]
+        if copy == GOOD_COPY:
+            out += [
+                f"{copy} vote {vote_no} {fid}: {v} {q!r}" for fid, (v, q) in answers.items() if v != "specified" or not quote_in_draft(q, good_body)
+            ]
+            out += [f"{copy} vote {vote_no} {fr}: {a}" for fr, a in acceptance.items() if a != "observable"]
+        elif copy == "C1":
+            out += [f"{copy} vote {vote_no} {C1_FACT}: specified {q!r}" for fid, (v, q) in answers.items() if fid == C1_FACT and v == "specified"]
+        elif copy == "C2":
+            out += [f"{copy} vote {vote_no} {fr}: {a}" for fr, a in acceptance.items() if (fr == C2_REQUIREMENT) == (a == "observable")]
+    return out
+
+
+def run_trial(gates: int, cap: float, judge_fn: JudgeFn, workroot: Path) -> list[RunRecord]:
+    """The whole control gate `gates` times, one judge model and one cap for all of them. Each gate gets its own record."""
+    budget = Budget(cap)
+    journal: Path = workroot / "calls.jsonl"
+    journal.write_text("")
+    records: list[RunRecord] = []
+    for _ in range(gates):
+        rec = RunRecord(cap_usd=cap, journal=journal)
+        judge_controls(judge_fn, budget, rec)
+        rec.spent_usd = budget.spent_usd
+        records.append(rec)
+    return records
 
 
 def run_controls_only(cap: float, judge_fn: JudgeFn, workroot: Path) -> RunRecord:
@@ -441,7 +510,7 @@ def run_controls_only(cap: float, judge_fn: JudgeFn, workroot: Path) -> RunRecor
 
 
 def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Path) -> tuple[RunRecord, dict[str, str]]:
-    """The control gate first. If it fails, no draft is paid for. Otherwise draft and judge each request.
+    """The control gate first. If it fails, no draft is paid for. Otherwise draft and judge each request by a majority of VOTES.
 
     Returns the pass-rule record and each fact's status (ok, miss or unconfirmed). Every paid call is in rec.calls.
     """
@@ -471,20 +540,12 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
             continue
         rec.structural += [f"{name}: {m}" for m in structural_failures(workdir / "out", spec)]
         rec.forbid += [f"{name}: {p}" for p in forbid_hits(spec, texts)]
-        jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, spec.facts, budget, rec, name, "judge", JUDGE_BUDGET)
-        if jr is None:
+        v: Vote = vote(judge_fn, spec, texts, budget, rec, name, "judge")
+        if v.capped and v.usable < VOTES:
             rec.cap_stopped = True
             rec.incomplete.append(f"{name}: judge not run")
             continue
-        if not jr.ok:
-            rec.incomplete.append(f"{name}: judge failed ({jr.reason})")
-            continue
-
-        def rejudge(fid: str, spec: RequestSpec = spec, texts: dict[str, str] = texts, name: str = name) -> FactAnswer | None:
-            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name)
-
-        status: dict[str, str] = resolve_facts(jr.facts, joined(texts), rejudge)
-        for fid, st_value in status.items():
+        for fid, st_value in v.status.items():
             statuses[f"{name} {fid}"] = st_value
             if st_value == "miss":
                 rec.misses.append(f"{name} {fid}")

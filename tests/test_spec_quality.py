@@ -31,8 +31,8 @@ sys.path.insert(0, str(ROOT / "src" / "cicadas" / "scripts"))
 import checks  # noqa: E402
 import judge_openrouter  # noqa: E402
 import live  # noqa: E402
-from checks import FactAnswer, RunRecord  # noqa: E402
-from live import CallResult, JudgeResult, LiveConfig  # noqa: E402
+from checks import Budget, FactAnswer, RunRecord  # noqa: E402
+from live import CallResult, JudgeFn, JudgeResult, LiveConfig  # noqa: E402
 
 SPEC_04: checks.RequestSpec = checks.load_request("04-tech-sqlite")
 SPEC_01: checks.RequestSpec = checks.load_request("01-product-reminders")
@@ -290,24 +290,6 @@ class QuoteVerificationAndResolution(unittest.TestCase):
         self.assertIn("one continuous passage", prompt)
         self.assertIn("Do not join passages", prompt)
 
-    def test_specified_without_a_real_quote_is_not_confirmed(self) -> None:
-        answer = FactAnswer("specified", "uses postgres")
-        self.assertEqual(checks.resolve_facts({"F1": answer}, "The store uses sqlite3.", lambda fid: None), {"F1": "unconfirmed"})
-
-    def test_failed_first_answer_then_confirming_rejudge_is_ok(self) -> None:
-        draft = "Rows are skipped and reported by line number."
-        first = {"F3": FactAnswer("blurred", "")}
-        status = checks.resolve_facts(first, draft, lambda fid: FactAnswer("specified", "reported by line number"))
-        self.assertEqual(status, {"F3": "ok"})
-
-    def test_missing_fact_that_stays_missing_is_a_miss(self) -> None:
-        status = checks.resolve_facts({"F1": FactAnswer("missing", "")}, "nothing here", lambda fid: FactAnswer("missing", ""))
-        self.assertEqual(status, {"F1": "miss"})
-
-    def test_no_budget_for_rejudge_leaves_fact_unconfirmed(self) -> None:
-        status = checks.resolve_facts({"F1": FactAnswer("missing", "")}, "x", lambda fid: None)
-        self.assertEqual(status, {"F1": "unconfirmed"})
-
     def test_malformed_judge_json_never_raises(self) -> None:
         for bad in ({"facts": ["F1"]}, {"facts": None}, ["not", "a", "dict"], None, {"facts": [None]}):
             with self.subTest(bad=bad):
@@ -340,7 +322,7 @@ class PassRule(unittest.TestCase):
         rec = RunRecord(cap_usd=10, spent_usd=5, unconfirmed=["04-tech-sqlite F2"], controls={"C1": True, "C2": True})
         status, reasons = checks.verdict(rec)
         self.assertEqual(status, "invalid")
-        self.assertTrue(any("could not be re-judged" in r for r in reasons))
+        self.assertTrue(any("not confirmed by a majority" in r for r in reasons))
 
     def test_control_not_run_is_invalid_even_with_a_clean_draft(self) -> None:
         rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": None})
@@ -365,7 +347,7 @@ class PassRule(unittest.TestCase):
         self.assertIn("stopped by the spend cap before every call ran", reasons)
 
 
-class Budget(unittest.TestCase):
+class BudgetRefusal(unittest.TestCase):
     def test_budget_refuses_what_it_cannot_pay(self) -> None:
         b = checks.Budget(cap_usd=1.0)
         self.assertTrue(b.can_afford(1.0))
@@ -373,10 +355,9 @@ class Budget(unittest.TestCase):
         self.assertFalse(b.can_afford(0.5))
 
     def test_worst_case_figures_from_the_per_call_ceilings(self) -> None:
-        # gate: good (1 + 6 facts), C1 (1 + F5), C2 = 10 calls. Requests: 1 + facts each: 7 + 6 + 7 = 20 more, 30 calls in all.
-        self.assertEqual(live.gate_judge_calls(), 10)
-        self.assertEqual(live.controls_worst_case_usd(), 0.20)  # 10 calls at 0.01, each with one retry
-        self.assertEqual(live.worst_case_usd(checks.REQUESTS), 2.85)  # 3 drafts at 0.75, and 30 judge calls at 0.01 with a retry each
+        # each spec set is judged VOTES=3 times: gate sets 3 and requests 3, so 18 judge calls; a retry doubles the ceiling
+        self.assertEqual(live.controls_worst_case_usd(), 0.18)  # 9 votes at 0.01, each with one retry
+        self.assertEqual(live.worst_case_usd(checks.REQUESTS), 2.61)  # 3 drafts at 0.75, and 18 judge calls at 0.01 with a retry each
 
 
 class Harness(unittest.TestCase):
@@ -460,20 +441,19 @@ class ControlGate(Harness):
             return res
 
         rec, _ = self.run_live(invents_f5)
-        self.assertIs(rec.controls["C1"], False)
+        self.assertIsNot(rec.controls["C1"], True)
         self.assertEqual(self.draft_calls, 0)
-        self.assertIn("control C1 not caught by the judge", checks.verdict(rec)[1])
-        self.assertEqual(len(checks.verdict(rec)[1]), len(set(checks.verdict(rec)[1])))
+        self.assertIn("control C1 not run", checks.verdict(rec)[1])
 
-    def test_c1_re_judge_that_disagrees_is_not_a_catch(self) -> None:
-        def first_missing_then_present(spec, texts, facts, budget):
+    def test_specified_votes_with_unverified_quotes_do_not_catch_c1(self) -> None:
+        def unverified(spec, texts, facts, budget):
             res = control_judge(spec, texts, facts, budget)
-            if not is_control(texts) or "email" in checks.joined(texts).lower() or len(facts) > 1:
-                return res
-            return JudgeResult(True, 0.01, {"F5": FactAnswer("specified", "x" * 25)}, res.acceptance)
+            if is_control(texts) and "email" not in checks.joined(texts).lower():
+                return JudgeResult(True, 0.01, {f.id: FactAnswer("specified", "not in the draft at all") for f in facts}, res.acceptance)
+            return res
 
-        rec, _ = self.run_live(first_missing_then_present)
-        self.assertIs(rec.controls["C1"], False)
+        rec, _ = self.run_live(unverified)
+        self.assertIsNot(rec.controls["C1"], True)
         self.assertEqual(self.draft_calls, 0)
 
     def test_c1_blurred_and_re_judged_missing_is_caught(self) -> None:
@@ -489,20 +469,15 @@ class ControlGate(Harness):
         self.assertIs(rec.controls["C1"], True)
         self.assertEqual(self.draft_calls, 1)
 
-    def test_c1_blurred_then_re_judged_specified_is_not_caught(self) -> None:
-        def blurred_then_specified(spec, texts, facts, budget):
-            res = control_judge(spec, texts, facts, budget)
-            if is_control(texts) and "email" not in checks.joined(texts).lower():
-                if len(facts) == 1:
-                    return JudgeResult(True, 0.01, {"F5": FactAnswer("specified", "x" * 25)}, res.acceptance)
-                answers = dict(res.facts)
-                answers["F5"] = FactAnswer("blurred", "")
-                return JudgeResult(True, 0.01, answers, res.acceptance)
-            return res
-
-        rec, _ = self.run_live(blurred_then_specified)
+    def test_two_specified_votes_outvote_one_missing_so_c1_is_not_caught(self) -> None:
+        rec, _ = self.run_live(c1_votes(["specified", "specified", "missing"]))
         self.assertIs(rec.controls["C1"], False)
         self.assertEqual(self.draft_calls, 0)
+
+    def test_two_missing_or_blurred_votes_catch_c1(self) -> None:
+        rec, _ = self.run_live(c1_votes(["blurred", "missing", "specified"]), requests=("04-tech-sqlite",))
+        self.assertIs(rec.controls["C1"], True)
+        self.assertEqual(self.draft_calls, 1)
 
     def test_c1_with_no_answer_for_f5_is_not_run_not_caught(self) -> None:
         def says_nothing_about_f5(spec, texts, facts, budget):
@@ -537,7 +512,7 @@ class ControlGate(Harness):
 
         rec, _ = self.run_live(c1_unusable)
         self.assertIsNone(rec.controls["C1"])
-        self.assertEqual([c["attempt"] for c in rec.calls if c["call"] == "C1"], [1, 2])
+        self.assertEqual(len([c for c in rec.calls if c["call"].startswith("C1 vote")]), 6)  # three votes, each retried once
         status, reasons = checks.verdict(rec)
         self.assertEqual(status, "invalid")
         self.assertIn("control C1 not run", reasons)
@@ -553,7 +528,7 @@ class ControlGate(Harness):
             return control_judge(spec, texts, facts, budget)
 
         rec, _ = self.run_live(first_unusable)
-        good = [c for c in rec.calls if c["call"] == "good"]
+        good = [c for c in rec.calls if c["call"] == "good vote 1"]
         self.assertEqual([(c["attempt"], c["ok"]) for c in good], [(1, False), (2, True)])
         self.assertEqual(good[0]["reason"], "reply has no JSON object")
         self.assertIn("finish_reason=length", str(good[0]["raw"]))
@@ -564,9 +539,9 @@ class ControlGate(Harness):
             return JudgeResult(False, 0.5, reason="reply has no JSON object")
 
         rec, _ = self.run_live(unusable_and_dear, cap=0.5)
-        good = [c for c in rec.calls if c["call"] == "good"]
+        good = [c for c in rec.calls if c["call"].startswith("good vote")]
         self.assertEqual(len(good), 1)
-        self.assertIn("good copy: judge not usable (reply has no JSON object)", rec.gate_failures)
+        self.assertTrue(any(g.startswith("good copy:") for g in rec.gate_failures), rec.gate_failures)
         self.assertEqual(self.draft_calls, 0)
         self.assertEqual(checks.verdict(rec)[0], "invalid")
 
@@ -577,11 +552,131 @@ class ControlGate(Harness):
         self.assertEqual(checks.verdict(rec)[0], "invalid")
 
 
+def c1_votes(verdicts: list[str | None]) -> JudgeFn:
+    """A judge whose F5 answer on the C1 copy follows `verdicts` in order: a verdict with a verified quote, or None for an
+    unusable reply. Every other call is the control judge."""
+    seq = iter(verdicts)
+
+    def judge(spec, texts, facts, budget):
+        if not (is_control(texts) and "email" not in checks.joined(texts).lower()):
+            return control_judge(spec, texts, facts, budget)
+        v = next(seq)
+        if v is None:
+            return JudgeResult(False, 0.01, reason="reply has no JSON object")
+        res = control_judge(spec, texts, facts, budget)
+        answers = dict(res.facts)
+        answers["F5"] = FactAnswer(v, max(checks.joined(texts).splitlines(), key=len)) if v == "specified" else FactAnswer(v, "")
+        return JudgeResult(True, 0.01, answers, res.acceptance)
+
+    return judge
+
+
+def feeder(replies: list[JudgeResult]) -> JudgeFn:
+    seq = iter(replies)
+    return lambda spec, texts, facts, budget: next(seq)
+
+
+class MajorityVote(unittest.TestCase):
+    """live.vote: three independent votes, the majority per fact and per requirement, and no majority confirms nothing."""
+
+    def vote(self, replies: list[JudgeResult]) -> live.Vote:
+        return live.vote(feeder(replies), SPEC_04, stub_texts(), Budget(10.0), RunRecord(cap_usd=10.0), "t", "x")
+
+    def reply(self, verdict: str, quote: str = "", acceptance: dict[str, str] | None = None) -> JudgeResult:
+        facts = {f.id: FactAnswer(verdict, quote) for f in SPEC_04.facts}
+        return JudgeResult(True, 0.01, facts, acceptance or {})
+
+    def setUp(self) -> None:
+        self.verified = max(checks.joined(stub_texts()).splitlines(), key=len)
+
+    def test_two_verified_specified_votes_make_a_fact_ok(self) -> None:
+        v = self.vote([self.reply("specified", self.verified), self.reply("specified", self.verified), self.reply("missing")])
+        self.assertTrue(all(s == "ok" for s in v.status.values()), v.status)
+
+    def test_two_missing_or_blurred_votes_make_a_miss(self) -> None:
+        v = self.vote([self.reply("missing"), self.reply("blurred"), self.reply("specified", self.verified)])
+        self.assertTrue(all(s == "miss" for s in v.status.values()), v.status)
+
+    def test_specified_without_a_verified_quote_is_not_a_vote_for_ok(self) -> None:
+        v = self.vote([self.reply("specified", "not in the draft at all"), self.reply("specified", "not in the draft"), self.reply("missing")])
+        self.assertTrue(all(s == "unconfirmed" for s in v.status.values()), v.status)
+
+    def test_no_majority_is_unconfirmed(self) -> None:
+        v = self.vote([self.reply("specified", self.verified), self.reply("blurred"), self.reply("specified", "not in the draft at all")])
+        self.assertTrue(all(s == "unconfirmed" for s in v.status.values()), v.status)
+
+    def test_fewer_than_three_usable_replies_after_one_retry_each_confirm_nothing(self) -> None:
+        unusable = JudgeResult(False, 0.01, reason="reply has no JSON object")
+        v = self.vote([self.reply("specified", self.verified), self.reply("specified", self.verified), unusable, unusable])
+        self.assertEqual(v.usable, 2)
+        self.assertTrue(all(s == "unconfirmed" for s in v.status.values()), v.status)
+
+    def test_acceptance_is_the_majority_value_or_none(self) -> None:
+        reqs = {"FR-1": "restated", "FR-2": "observable"}
+        v = self.vote(
+            [
+                self.reply("missing", acceptance=reqs),
+                self.reply("missing", acceptance=reqs),
+                self.reply("missing", acceptance={"FR-1": "observable", "FR-2": "observable"}),
+            ]
+        )
+        self.assertEqual(v.acceptance["FR-1"], "restated")
+        self.assertEqual(v.acceptance["FR-2"], "observable")
+        v2 = self.vote(
+            [
+                self.reply("missing", acceptance={"FR-1": "restated"}),
+                self.reply("missing", acceptance={"FR-1": "observable"}),
+                self.reply("missing", acceptance={"FR-1": "restated"}),
+            ]
+        )
+        self.assertEqual(v2.acceptance["FR-1"], "restated")
+        v3 = self.vote(
+            [self.reply("missing", acceptance={"FR-1": "restated"}), self.reply("missing", acceptance={"FR-1": "observable"}), self.reply("missing")]
+        )
+        self.assertIsNone(v3.acceptance["FR-1"])
+
+
+class VoteWording(unittest.TestCase):
+    def test_prompt_defines_a_must_not_fact_and_a_vague_criterion(self) -> None:
+        prompt = live.judge_prompt({"prd.md": "x"}, SPEC_01.facts)
+        self.assertIn("explicitly rule that thing out", prompt)
+        self.assertIn("Not mentioning it, or describing what happens instead, is missing", prompt)
+        self.assertIn("too vague to test", prompt)
+        self.assertNotIn("works correctly", prompt)
+
+
+class WrongVotesAndTrial(unittest.TestCase):
+    def test_wrong_votes_list_each_reply_that_disagrees_with_its_copy(self) -> None:
+        good_body = checks.joined(live.control_texts(live.GOOD_COPY))
+        calls = [
+            {"call": "good vote 1", "ok": True, "answers": {"F1": ["missing", ""]}, "acceptance": {"FR-1.1": "observable"}},
+            {"call": "C1 vote 2", "ok": True, "answers": {"F5": ["specified", "No email or push is sent."]}, "acceptance": {}},
+            {"call": "C2 vote 3", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "observable", "FR-1.2": "observable"}},
+            {"call": "C2 vote 1", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "restated", "FR-1.2": "observable"}},
+        ]
+        wrong = live.wrong_votes(calls, good_body)
+        self.assertEqual(len(wrong), 3, wrong)
+        self.assertTrue(any("good vote 1 F1" in w for w in wrong))
+        self.assertTrue(any("C1 vote 2 F5" in w for w in wrong))
+        self.assertTrue(any("C2 vote 3 FR-1.1" in w for w in wrong))
+
+    def test_trial_runs_the_whole_gate_each_time(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            records = live.run_trial(2, 10.0, control_judge, Path(tmp))
+        self.assertEqual([live.gate_passed(r) for r in records], [True, True])
+
+    def test_trial_stops_spending_at_its_cap(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            records = live.run_trial(10, 0.05, control_judge, Path(tmp))
+        self.assertFalse(any(live.gate_passed(r) for r in records))
+        self.assertLessEqual(records[-1].spent_usd, 0.05 + 1e-9)
+
+
 class ControlsOnly(Harness):
     def test_controls_only_makes_three_calls_and_stays_under_its_cap(self) -> None:
         rec = live.run_controls_only(0.25, control_judge, self.workroot)
-        self.assertEqual(len(rec.calls), 4)  # good, C1, the re-judge of F5, C2
-        self.assertAlmostEqual(rec.spent_usd, 0.04)
+        self.assertEqual(len(rec.calls), 9)  # three spec sets, each judged three times
+        self.assertAlmostEqual(rec.spent_usd, 0.09)
         self.assertEqual(rec.gate_failures, [])
         self.assertEqual(self.draft_calls, 0)
         self.assertEqual(checks.verdict(rec)[0], "pass")
@@ -616,15 +711,13 @@ class DraftRun(Harness):
         self.assertEqual(statuses["04-tech-sqlite F1"], "miss")
         self.assertEqual(checks.verdict(rec)[0], "fail")
 
-    def test_failed_rejudge_of_a_draft_fact_is_unconfirmed_not_a_miss(self) -> None:
-        def draft_judge_fails_single_facts(spec, texts, facts, budget):
+    def test_unusable_draft_judge_leaves_every_fact_unconfirmed(self) -> None:
+        def draft_judge_unusable(spec, texts, facts, budget):
             if is_control(texts):
                 return control_judge(spec, texts, facts, budget)
-            if len(facts) == 1:
-                return JudgeResult(False, 0.01, reason="reply has no JSON object")
-            return JudgeResult(True, 0.01, {f.id: FactAnswer("missing", "") for f in facts}, {})
+            return JudgeResult(False, 0.01, reason="reply has no JSON object")
 
-        rec, statuses = self.run_live(draft_judge_fails_single_facts)
+        rec, statuses = self.run_live(draft_judge_unusable)
         self.assertTrue(statuses, "the request was not judged")
         self.assertTrue(all(s == "unconfirmed" for s in statuses.values()), statuses)
         self.assertFalse(rec.misses)
@@ -660,7 +753,7 @@ class DraftRun(Harness):
         with self.assertRaises(RuntimeError):
             self.run_live(dies_on_second_call)
         lines = (self.workroot / "calls.jsonl").read_text().splitlines()
-        self.assertEqual(json.loads(lines[0])["call"], "good")
+        self.assertEqual(json.loads(lines[0])["call"], "good vote 1")
         self.assertEqual(len(lines), 1)
 
 
@@ -672,15 +765,21 @@ class WorstCaseAndPlan(unittest.TestCase):
     def test_full_dry_run_states_the_worst_case(self) -> None:
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run"])
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("$2.85", proc.stdout)
+        self.assertIn("$2.61", proc.stdout)
         self.assertIn("the worst case is within the cap", proc.stdout)
 
     def test_controls_only_dry_run_states_its_own_cap_and_worst_case(self) -> None:
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--controls-only", "--dry-run"])
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("first attempts at the ceiling: $0.10", proc.stdout)
-        self.assertIn("with one retry per judge call: $0.20", proc.stdout)
+        self.assertIn("first attempts at the ceiling: $0.09", proc.stdout)
+        self.assertIn("with one retry per judge call: $0.18", proc.stdout)
         self.assertIn("cap: $0.25", proc.stdout)
+
+    def test_judge_trial_dry_run_plans_ten_gates_without_calls(self) -> None:
+        proc = self.run_cli([str(SPEC_DIR / "run.py"), "--judge-trial", "10", "--dry-run"])
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("10 control gates", proc.stdout)
+        self.assertIn("cap $0.50", proc.stdout)
 
     def test_controls_only_without_key_refuses_and_calls_nothing(self) -> None:
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--controls-only"])

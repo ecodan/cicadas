@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -203,35 +202,6 @@ def parse_fact_answers(obj: object, fact_ids: tuple[str, ...]) -> dict[str, Fact
     return out
 
 
-def confirmed(answer: FactAnswer, draft: str) -> bool:
-    return answer.verdict == "specified" and quote_in_draft(answer.quote, draft)
-
-
-def resolve_facts(
-    first: dict[str, FactAnswer],
-    draft: str,
-    rejudge: Callable[[str], FactAnswer | None],
-) -> dict[str, str]:
-    """Status per fact: ok, miss or unconfirmed.
-
-    A fact not confirmed on the first answer gets one single-fact re-judge. `rejudge`
-    returns None when the budget cannot pay for it, which leaves the fact unconfirmed.
-    """
-    status: dict[str, str] = {}
-    for fid, answer in first.items():
-        if confirmed(answer, draft):
-            status[fid] = "ok"
-            continue
-        again: FactAnswer | None = rejudge(fid)
-        if again is None:
-            status[fid] = "unconfirmed"
-        elif confirmed(again, draft):
-            status[fid] = "ok"
-        else:
-            status[fid] = "miss"
-    return status
-
-
 # --- spend ledger ----------------------------------------------------------------------
 
 
@@ -288,7 +258,7 @@ def verdict(rec: RunRecord) -> tuple[str, list[str]]:
             invalid.append(f"control {c} not caught by the judge")
         elif rec.controls.get(c) is None:
             invalid.append(f"control {c} not run")
-    invalid += [f"fact could not be re-judged: {m}" for m in rec.unconfirmed]
+    invalid += [f"fact not confirmed by a majority of the judge's votes: {m}" for m in rec.unconfirmed]
     reasons: list[str] = []
     reasons += [f"structural: {m}" for m in rec.structural]
     reasons += [f"forbidden: {m}" for m in rec.forbid]

@@ -79,14 +79,14 @@ Acceptance criteria: saved examples pass; a missing example or unreadable rubric
 `python3 evals/spec-quality/run.py --live --max-usd 10`:
 - The drafter gets the emergence modules for the scored documents, read in place from `src/cicadas/emergence/`: `clarify.md` (which writes `prd.md` or `technical-brief.md` per profile), `approach.md`, `tasks.md`. It also gets the matching templates and rubrics and the fixture repo, read only. It runs non-interactively.
 - The judge, one call per request, checks every fact against its source sentence and returns `specified`, `blurred` or `missing`; for `specified`, a quote. The runner verifies the quote appears in the draft after whitespace normalization; otherwise it is unverified.
-<!-- amended: A6 -->
+<!-- amended: A6, A14 -->
 - Each `blurred`, `missing` or unverified fact is re-judged once, alone. Still not `specified` with a verified quote is a confirmed miss. When the reserve is spent, an unre-judged fact is a confirmed miss. The run never exceeds the cap.
-<!-- /amended: A6 -->
-> Amended: see [A6](#a6)
+<!-- /amended: A6, A14 -->
+> Amended: see [A6](#a6), [A14](#a14)
 
 Spend, worst case (the budget flags set each ceiling):
 
-<!-- amended: A5 -->
+<!-- amended: A5, A16 -->
 | Item | Calls | Per call | Total |
 |---|---|---|---|
 | Drafter | 3 | $2.00 | $6.00 |
@@ -94,19 +94,19 @@ Spend, worst case (the budget flags set each ceiling):
 | Controls C1, C2 | 2 | $0.50 | $1.00 |
 | Re-judge reserve | 3 | $0.50 | $1.50 |
 | **Worst case** | | | **$10.00** |
-<!-- /amended: A5 -->
-> Amended: see [A5](#a5)
+<!-- /amended: A5, A16 -->
+> Amended: see [A5](#a5), [A16](#a16)
 
-<!-- amended: A2, A3, A9, A10, A12 -->
+<!-- amended: A2, A3, A9, A10, A12, A17 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
-<!-- /amended: A2, A3, A9, A10, A12 -->
-> Amended: see [A2](#a2), [A3](#a3), [A9](#a9), [A10](#a10), [A12](#a12)
+<!-- /amended: A2, A3, A9, A10, A12, A17 -->
+> Amended: see [A2](#a2), [A3](#a3), [A9](#a9), [A10](#a10), [A12](#a12), [A17](#a17)
 
 Acceptance criteria:
-<!-- amended: A8 -->
+<!-- amended: A8, A18 -->
 - `--dry-run` prints planned calls and the worst case with no model call.
-<!-- /amended: A8 -->
-> Amended: see [A8](#a8)
+<!-- /amended: A8, A18 -->
+> Amended: see [A8](#a8), [A18](#a18)
 
 - `--max-usd 0.01` exits before any call.
 - The report prints each call's cost and the total, which never exceeds `--max-usd`.
@@ -118,15 +118,25 @@ A live run passes only if all hold. Constants sit in one block in `run.py`, comm
 1. Zero blocking S1 failures on every draft.
 2. Zero S4 failures on every draft.
 3. Zero `forbid` hits.
+<!-- amended: A19 -->
 4. Zero confirmed misses across all S2 facts and judged must-nots, after re-judge.
+<!-- /amended: A19 -->
+> Amended: see [A19](#a19)
+
 5. Both controls (FR-6) caught.
 6. Spend within `--max-usd`, and no incomplete draft.
 
 S5 and S6 are reported and gate only after the hand labels exist.
 
+<!-- amended: A20 -->
 Noise: one sample per request, with no rerun, since a rerun after failure picks the better of two draws. The single re-judge absorbs one judge flip; a fact flagged twice is a real miss. The residual risk is a judge that accepts a blurred fact; quotes shown in the report and the hand labels are the defence.
+<!-- /amended: A20 -->
+> Amended: see [A20](#a20)
 
+<!-- amended: A21 -->
 Acceptance criteria: the rule is a pure function over recorded verdicts, unit-tested. A confirmed miss fails; an unre-judged fact fails; a re-judge confirming `specified` with a verified quote passes.
+<!-- /amended: A21 -->
+> Amended: see [A21](#a21)
 
 ### FR-6 Seeded defects prove the eval can fail
 
@@ -139,12 +149,12 @@ Offline, each applied to a copy of a clean example in a temp directory:
 - M6 add `pip install` to the SQLite spec: `forbid` reports it.
 - M7 blur one fact to a vague phrase: the anchor misses it.
 
-<!-- amended: A7, A13 -->
+<!-- amended: A7, A13, A15 -->
 Live, once per run, on the first accepted draft:
 - C1 delete one fact's sentence: the judge must return `missing`, and the re-judge must confirm it.
 - C2 replace one requirement's acceptance with "works correctly": S5 must fail.
-<!-- /amended: A7, A13 -->
-> Amended: see [A7](#a7), [A13](#a13)
+<!-- /amended: A7, A13, A15 -->
+> Amended: see [A7](#a7), [A13](#a13), [A15](#a15)
 
 Acceptance criteria: every M case is caught by its target. If the judge passes C1 or C2, the run is invalid, not passed.
 
@@ -175,7 +185,10 @@ Acceptance criteria: the three reports are committed before the worktree is dele
 
 ## Observability and Testing Expectations
 
+<!-- amended: A22 -->
 Each live run writes `evals/spec-quality/runs/<timestamp>/`: drafts, judge JSON with quotes, re-judge records, `report.md` and cost. Add `runs/` to `.gitignore`. Tests use real temp files.
+<!-- /amended: A22 -->
+> Amended: see [A22](#a22)
 
 ## Salvage from Long-Specs
 
@@ -366,4 +379,116 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: same agent that built it (claude-haiku-5-5)
 - Effect: replaces
 - Replaces: A7
+
+<a id="a14"></a>
+### A14
+- Changes: Majority of three replaces the re-judge bullet
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: - Each spec set is judged three times, independently. The majority decides per fact and per requirement. A `specified` vote counts only with a verified quote. A fact is ok on a majority of such votes and a miss on a majority of `missing` or `blurred`. No majority, or fewer than three usable replies after one retry each, counts as not confirmed, and an unconfirmed fact is invalid. There is no re-judge and no reserve.
+- Why: Correction: the majority of three replaces the single re-judge. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A6
+
+<a id="a15"></a>
+### A15
+- Changes: Control gate on the majority of three votes
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now:
+  Live, before any draft is paid for (the control gate, run first):
+  - The good copy: the unedited known-good draft of 01 (`evals/spec-quality/controls/01-product-reminders/good`). Every fact must come back `specified` with a verified quote on a majority of three votes, and every requirement's criteria `observable` on a majority. Otherwise the run is invalid and no draft is paid for.
+  - C1: the copy with fact F5 removed from every file. A majority of three votes must return `missing` or `blurred` for F5. A `specified` majority, or no majority, is not a catch.
+  - C2: the copy whose FR-1.1 criteria are one line, "works correctly". A majority of three votes must return FR-1.1 as `restated`, not `observable`.
+- Why: Correction: the control gate uses the majority of three votes, not a re-judge. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A13
+
+<a id="a16"></a>
+### A16
+- Changes: Spend table: majority of three, worst case $2.61
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now:
+  | Item | Calls | Per call | Total |
+  |---|---|---|---|
+  | Drafter | 3 | $0.75 | $2.25 |
+  | Judge, control gate (good copy, C1, C2: three votes each, 9 calls, 18 with one retry each) | 18 | $0.01 | $0.18 |
+  | Judge, requests (three votes each, 9 calls, 18 with one retry each) | 18 | $0.01 | $0.18 |
+  | **Worst case** | | | **$2.61** |
+- Why: Spend table for the majority of three and no re-judge. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A5
+
+<a id="a17"></a>
+### A17
+- Changes: Worst case restated as $2.61
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: Four requests would need a fourth drafter and its judge calls, so the run keeps three requests. At the per-call ceilings the worst case is $2.61, and a suggested cap of $3.00 covers it; the $10 cap is not needed. The suggested cap is a proposal and is not approved. Measured: the first live run (run folder 20261230T003213Z) spent $0.56, with drafter calls at $0.16 to $0.20 each and judge calls at about $0.001 to $0.003 each. A judge call at its $0.01 ceiling covers a full 16,000-token reply, which costs $0.004 at the listed output price.
+- Why: Correction: the worst case is $2.61 after the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A12
+
+<a id="a18"></a>
+### A18
+- Changes: Adds --judge-trial
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now:
+  - `--dry-run` prints planned calls and the worst case with no model call.
+  - `--controls-only` runs the control gate alone, with its own cap ($0.25 by default, set with `--max-usd`). It makes no drafter call. `--controls-only --dry-run` prints its plan.
+  - `--judge-trial N` runs the whole control gate N times for one judge model, with its own cap ($0.50 by default, set with `--max-usd`), and reports the pass count and every wrong vote. A judge is usable only if all 10 of 10 gates pass. `--judge-trial 10 --dry-run` prints its plan with no call.
+- Why: Adds --judge-trial. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A8
+
+<a id="a19"></a>
+### A19
+- Changes: Re-judge wording in the approved test list
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: 4. Zero confirmed misses across all S2 facts and judged must-nots, after the majority of three votes.
+- Why: Wording follows the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a20"></a>
+### A20
+- Changes: Re-judge wording in the noise note
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: Noise: one sample per request, with no rerun, since a rerun after failure picks the better of two draws. The majority of three votes absorbs one judge flip; a fact flagged on a majority is a real miss. The residual risk is a judge that accepts a blurred fact; quotes shown in the report and the hand labels are the defence.
+- Why: Wording follows the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a21"></a>
+### A21
+- Changes: Re-judge wording in the acceptance criteria
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: Acceptance criteria: the rule is a pure function over recorded verdicts, unit-tested. A confirmed miss fails; an unconfirmed fact fails; a majority of `specified` votes with verified quotes passes.
+- Why: Wording follows the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
+
+<a id="a22"></a>
+### A22
+- Changes: Re-judge wording in the run output
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at a68152e
+- Now: Each live run writes `evals/spec-quality/runs/<timestamp>/`: drafts, judge JSON with quotes, the three votes per spec set, `report.md` and cost. Add `runs/` to `.gitignore`. Tests use real temp files.
+- Why: Wording follows the majority of three. NOT approved by the owner: the owner has not reviewed this change. Recorded as the builder agent's own approval.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: none
 <!-- amendments:end -->

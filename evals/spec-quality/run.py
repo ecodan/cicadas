@@ -24,7 +24,9 @@ from typing import Any
 HERE: Path = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import checks  # noqa: E402
 from checks import (  # noqa: E402
+    CONTROLS,
     FIXTURES,
     REQUESTS,
     RequestSpec,
@@ -39,19 +41,25 @@ from checks import (  # noqa: E402
 from live import (  # noqa: E402
     CONTROLS_CAP,
     DRAFTER_BUDGET,
+    GOOD_COPY,
     JUDGE_BUDGET,
+    TRIAL_CAP,
+    VOTES,
     CallResult,
     JudgeResult,
     LiveConfig,
     claude_draft,
+    control_texts,
     controls_worst_case_usd,
     drafter_model,
-    gate_judge_calls,
+    gate_passed,
     judge_model,
     openrouter_judge,
     run_controls_only,
     run_live,
+    run_trial,
     worst_case_usd,
+    wrong_votes,
 )
 
 RUNS_DIR: Path = HERE / "runs"
@@ -86,8 +94,8 @@ def plan(requests: tuple[str, ...], cap: float) -> None:
     print("  gate first: the good copy, control C1 (fact F5 removed) and control C2 (FR-1.1 criteria vague)")
     print("  any gate failure stops the run as invalid before a draft is paid for")
     for name in requests:
-        print(f"  {name}: 1 drafter call (<= ${DRAFTER_BUDGET:.2f}, Claude Code), 1 judge call (<= ${JUDGE_BUDGET:.2f}, OpenRouter)")
-    print("  re-judges of single facts and one retry of an unusable judge reply are drawn from the same cap")
+        print(f"  {name}: 1 drafter call (<= ${DRAFTER_BUDGET:.2f}, Claude Code), {VOTES} judge calls (<= ${JUDGE_BUDGET:.2f} each, OpenRouter)")
+    print(f"  each spec set is judged {VOTES} times and the majority decides; an unusable reply is retried once; all draw from the same cap")
     print(f"  drafter model: {drafter_model()}   judge model: {judge_model()}")
     wc: float = worst_case_usd(requests)
     print(f"  worst case (every call at its ceiling, one retry per judge call): ${wc:.2f}")
@@ -96,10 +104,63 @@ def plan(requests: tuple[str, ...], cap: float) -> None:
 
 def plan_controls(cap: float) -> None:
     print("Plan (no model call is made):")
-    calls: int = gate_judge_calls()
-    print(f"  control gate only: good copy, C1, C2 and re-judges; up to {calls} judge calls (<= ${JUDGE_BUDGET:.2f} each, OpenRouter)")
+    print(f"  control gate only: good copy, C1, C2, each judged {VOTES} times (<= ${JUDGE_BUDGET:.2f} each, OpenRouter)")
     print(f"  first attempts at the ceiling: ${controls_worst_case_usd() / 2:.2f}; with one retry per judge call: ${controls_worst_case_usd():.2f}")
     print(f"  cap: ${cap:.2f}   the cap refuses any call it cannot pay for, so a retry is paid only if it fits")
+
+
+def gate_lines(records: list[RunRecord], passes: list[bool]) -> list[str]:
+    out: list[str] = []
+    for i, (rec, ok) in enumerate(zip(records, passes, strict=True)):
+        reasons: list[str] = list(rec.gate_failures) + [f"{c} not caught or not run" for c in CONTROLS if rec.controls.get(c) is not True]
+        out.append(f"- gate {i + 1}: pass" if ok else f"- gate {i + 1}: fail ({'; '.join(reasons)})")
+    return out
+
+
+def judge_trial(gates: int, cap: float) -> int:
+    """The whole control gate `gates` times on the judge model from the environment. A judge is usable only if every
+    one of ten gates passes. Every wrong vote is written to the report."""
+    if not _judge_key_set():
+        return 2
+    if cap <= 0 or gates < 1:
+        print("--judge-trial needs a positive number of gates and a positive cap.")
+        return 2
+    stamp: str = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_dir: Path = RUNS_DIR / f"{stamp}-trial"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    spend: dict[str, float] = {"openrouter": 0.0}
+
+    def judge_fn(spec: RequestSpec, texts: dict[str, str], facts: tuple[Any, ...], budget: float) -> JudgeResult:
+        res: JudgeResult = openrouter_judge(spec, texts, facts, budget)
+        spend["openrouter"] += res.cost_usd
+        return res
+
+    records = run_trial(gates, cap, judge_fn, run_dir)
+    good_body: str = checks.joined(control_texts(GOOD_COPY))
+    passes: list[bool] = [gate_passed(r) for r in records]
+    wrong: list[tuple[int, str]] = [(i + 1, w) for i, r in enumerate(records) for w in wrong_votes(r.calls, good_body)]
+    usable: bool = gates >= 10 and all(passes)
+    spent: float = records[-1].spent_usd
+    lines: list[str] = [
+        f"# Judge trial {run_dir.name}",
+        "",
+        f"Judge `{judge_model()}` (OpenRouter). Gates {gates}, cap ${cap:.2f}. Spend ${spent:.4f}.",
+        f"Gates passed: {sum(passes)} of {gates}. Usable: {'yes' if usable else 'no'} (the bar is all 10 of 10 gates).",
+        "",
+        "## Gates",
+        "",
+        *gate_lines(records, passes),
+        "",
+        "## Wrong votes",
+        "",
+        *[f"- gate {g}: {w}" for g, w in wrong],
+        "",
+    ]
+    (run_dir / "report.md").write_text("\n".join(lines) + "\n")
+    print(f"gates passed: {sum(passes)} of {gates}; wrong votes: {len(wrong)}; usable: {'yes' if usable else 'no'}")
+    print(f"spend: OpenRouter ${spend['openrouter']:.4f} of ${cap:.2f}")
+    print(f"report: {run_dir / 'report.md'}")
+    return 0 if usable else 1
 
 
 def _judge_key_set() -> bool:
@@ -240,8 +301,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--controls-only", action="store_true", help="run only the control gate (paid, default cap $0.25)")
     ap.add_argument("--max-usd", type=float, default=None, help="total spend cap (default 10 for --live, 0.25 for --controls-only)")
     ap.add_argument("--request", action="append", choices=REQUESTS, help="run only this request (repeatable)")
+    ap.add_argument("--judge-trial", type=int, metavar="N", help="run the whole control gate N times on the judge model (paid, default cap $0.50)")
     args = ap.parse_args(argv)
     requests: tuple[str, ...] = tuple(args.request) if args.request else REQUESTS
+    if args.judge_trial is not None:
+        trial_cap: float = args.max_usd if args.max_usd is not None else TRIAL_CAP
+        if args.dry_run:
+            print(f"Plan: {args.judge_trial} control gates on {judge_model()}; {VOTES} judge calls per spec set; cap ${trial_cap:.2f}; no call made")
+            return 0
+        return judge_trial(args.judge_trial, trial_cap)
     if args.controls_only:
         cap: float = args.max_usd if args.max_usd is not None else CONTROLS_CAP
         if args.dry_run:
