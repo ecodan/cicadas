@@ -25,6 +25,7 @@ from checks import (
     REQUESTS,
     ROOT,
     SUPPORT_DOCS,
+    VERDICTS,
     Budget,
     Fact,
     FactAnswer,
@@ -298,10 +299,12 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
     if not isinstance(obj, dict):
         return JudgeResult(False, cost, reason="reply JSON is not an object", raw=raw)
     listed: object = obj.get("facts", [])
-    answered: set[str] = {str(a.get("id", "")) for a in listed if isinstance(a, dict)} if isinstance(listed, list) else set()
-    unanswered: list[str] = [f.id for f in facts if f.id not in answered]
+    answered: set[str] = (
+        {str(a.get("id", "")) for a in listed if isinstance(a, dict) and a.get("verdict") in VERDICTS} if isinstance(listed, list) else set()
+    )
+    unanswered: list[str] = [f.id for f in facts if f.id not in answered]  # no known verdict counts as no answer
     if unanswered:
-        return JudgeResult(False, cost, reason=f"reply does not answer {', '.join(unanswered)}", raw=raw)
+        return JudgeResult(False, cost, reason=f"reply does not answer {', '.join(unanswered)} with a known verdict", raw=raw)
     answers: dict[str, FactAnswer] = parse_fact_answers(obj, tuple(f.id for f in facts))
     items: object = obj.get("acceptance", [])
     acceptance: dict[str, str] = {}

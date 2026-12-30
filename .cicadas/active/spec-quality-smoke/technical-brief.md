@@ -139,12 +139,12 @@ Offline, each applied to a copy of a clean example in a temp directory:
 - M6 add `pip install` to the SQLite spec: `forbid` reports it.
 - M7 blur one fact to a vague phrase: the anchor misses it.
 
-<!-- amended: A7 -->
+<!-- amended: A7, A13 -->
 Live, once per run, on the first accepted draft:
 - C1 delete one fact's sentence: the judge must return `missing`, and the re-judge must confirm it.
 - C2 replace one requirement's acceptance with "works correctly": S5 must fail.
-<!-- /amended: A7 -->
-> Amended: see [A7](#a7)
+<!-- /amended: A7, A13 -->
+> Amended: see [A7](#a7), [A13](#a13)
 
 Acceptance criteria: every M case is caught by its target. If the judge passes C1 or C2, the run is invalid, not passed.
 
@@ -351,4 +351,19 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: same agent that built it (claude-haiku-5-5)
 - Effect: replaces
 - Replaces: A10
+
+<a id="a13"></a>
+### A13
+- Changes: C1 accepts missing or blurred, confirmed by the re-judge
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 087977d
+- Now:
+  Live, before any draft is paid for (the control gate, run first):
+  - The good copy: the unedited known-good draft of 01 (`evals/spec-quality/controls/01-product-reminders/good`). Every fact must come back `specified` with a quote, and every requirement's criteria `observable`. Otherwise the run is invalid and no draft is paid for.
+  - C1: the copy with fact F5 removed from every file. The judge must return `missing` or `blurred` for F5, and the re-judge must also return `missing` or `blurred`. A `specified` answer, an unverified quote or no answer is not a catch.
+  - C2: the copy whose FR-1.1 criteria are one line, "works correctly". The judge must return FR-1.1 as `restated`, not `observable`.
+- Why: Correction, proposed by the builder agent (claude-haiku-5-5). The C1 rule now accepts blurred as well as missing, and A7 still said missing only. The owner has not approved this change.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A7
 <!-- amendments:end -->

@@ -9,7 +9,7 @@ Checks whether Cicadas drafts keep the facts of three fixed requests. The offlin
     python3 evals/spec-quality/run.py --live --max-usd 3   # live run, paid, needs OPENROUTER_API_KEY
 
 The live run judges the control gate first: the good copy (`controls/01-product-reminders/good`, must come back clean),
-then C1 (fact F5 removed from every file, must be caught as missing) and C2 (FR-1.1 criteria replaced by "works correctly",
+then C1 (fact F5 removed from every file, must be caught as missing or blurred, and the re-judge must agree) and C2 (FR-1.1 criteria replaced by "works correctly",
 must be caught as restated). Any gate failure stops the run as invalid before a draft is paid for.
 
 Exit codes: 0 pass, 1 fail (confirmed miss, structural, forbidden line, incomplete draft, or cap stop), 3 invalid (the control gate

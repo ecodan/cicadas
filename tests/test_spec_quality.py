@@ -248,6 +248,8 @@ class Forbid(unittest.TestCase):
             "pip install -e ./vendored",
             "pip install . sqlite-utils",
             "pip install -e . requests",
+            "pip install ../sqlite-utils",
+            "pip install ., sqlite-utils",
         ):
             with self.subTest(line=line):
                 self.assertTrue(self.hits(line))
@@ -759,6 +761,17 @@ class Redaction(unittest.TestCase):
         self.assertFalse(res.ok)
         self.assertIn("does not answer", res.reason)
         self.assertIn("F2", res.reason)
+
+    def test_reply_with_an_unknown_verdict_is_unusable(self) -> None:
+        spec = checks.load_request("04-tech-sqlite")
+        for verdict in (None, "Specified", "unclear"):
+            with self.subTest(verdict=verdict):
+                reply = json.dumps({"facts": [{"id": f.id, "verdict": verdict, "quote": ""} for f in spec.facts], "acceptance": []})
+                envelope = json.dumps({"result": reply, "total_cost_usd": 0.002, "finish_reason": "stop", "completion_tokens": 50})
+                with mock.patch.object(live.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=envelope, stderr="")):
+                    res = live.openrouter_judge(spec, stub_texts(), spec.facts, 0.5)
+                self.assertFalse(res.ok)
+                self.assertIn("known verdict", res.reason)
 
     def test_redaction_removes_the_key_value_from_anything_kept(self) -> None:
         with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "sk-or-test-0123456789"}):
