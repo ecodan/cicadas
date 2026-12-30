@@ -55,7 +55,7 @@ class TestSkillContract(unittest.TestCase):
         self.assertLess(self.core.index("`{cicadas-dir}` refers to"), self.core.index("{cicadas-dir}/"))
 
     def test_directive_checkpoints_are_named(self) -> None:
-        line: str = next(l for l in self.core.splitlines() if "directive checkpoints" in l)
+        line: str = next(ln for ln in self.core.splitlines() if "directive checkpoints" in ln)
         for boundary in ("Approach and Tasks", "kickoff", "partition completes", "initiative completes"):
             self.assertIn(boundary, line)
 
