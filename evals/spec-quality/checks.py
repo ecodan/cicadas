@@ -158,31 +158,36 @@ def add_forbidden_line(texts: dict[str, str], line: str) -> dict[str, str]:
 
 
 def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str], str | None]:
-    """Replace the first acceptance bullets with a vague line. Returns the texts and the FR id changed."""
+    """Replace the first FR's acceptance bullets with one vague line. Returns the texts and that FR's id.
+
+    The acceptance label is a line that reads only "Acceptance criteria" (with optional bold, colon or heading marks),
+    so section headings that merely contain the words are not touched.
+    """
     lines: list[str] = texts[clarify].splitlines()
     out: list[str] = []
     fr_id: str | None = None
-    replaced: bool = False
+    changed: str | None = None
+    done: bool = False
     skipping: bool = False
     for line in lines:
-        if not replaced and not skipping and "acceptance" in line.lower():
+        label: str = line.strip().strip("*#_: ").lower()
+        if skipping and (line.startswith("- ") or line.strip() == ""):
+            continue
+        skipping = False
+        if not done and label == "acceptance criteria" and fr_id is not None:
             out.append(line)
             out.append("- works correctly")
+            done = True
+            changed = fr_id
             skipping = True
-            replaced = True
             continue
-        if skipping:
-            if line.startswith("- ") or line.strip() == "":
-                continue
-            skipping = False
-        if not replaced:
-            m = re.match(r"^#+\s*(FR-[\w.]+)", line)
-            if m:
-                fr_id = m.group(1)
+        m = re.match(r"^#+\s*(FR-[\w.]+)", line)
+        if m and not done:
+            fr_id = m.group(1)
         out.append(line)
     result: dict[str, str] = dict(texts)
     result[clarify] = "\n".join(out) + "\n"
-    return result, (fr_id if replaced else None)
+    return result, changed
 
 
 # --- judge answers, quote verification and resolution ---------------------------------

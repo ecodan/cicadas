@@ -1,0 +1,343 @@
+"""Offline tier of the spec-quality smoke check: harness proof with stubs, no model calls.
+
+The stub spec set (tests/fixtures/spec_quality_stub) is hand-written for request 04 to prove
+the checks and the pass rule. It is not a saved example. Saved examples come from an
+approved live run and are tested in test_saved_examples_pass.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT: Path = Path(__file__).resolve().parent.parent
+SPEC_DIR: Path = ROOT / "evals" / "spec-quality"
+STUB: Path = ROOT / "tests" / "fixtures" / "spec_quality_stub"
+sys.path.insert(0, str(SPEC_DIR))
+sys.path.insert(0, str(ROOT / "src" / "cicadas" / "scripts"))
+
+import checks  # noqa: E402
+import live  # noqa: E402
+from checks import FactAnswer, RunRecord  # noqa: E402
+from live import CallResult, JudgeResult, LiveConfig  # noqa: E402
+
+SPEC_04: checks.RequestSpec = checks.load_request("04-tech-sqlite")
+
+
+def stub_copy(tmp: Path) -> Path:
+    dest: Path = tmp / "stub"
+    shutil.copytree(STUB, dest)
+    return dest
+
+
+def stub_texts() -> dict[str, str]:
+    return checks.texts_from_dir(STUB, SPEC_04) or {}
+
+
+class FactsAndFixtures(unittest.TestCase):
+    def test_seventeen_facts_over_three_requests(self) -> None:
+        specs = [checks.load_request(r) for r in checks.REQUESTS]
+        self.assertEqual(sum(len(s.facts) for s in specs), 17)
+        self.assertEqual({s.path for s in specs}, {"prd", "technical-brief"})
+
+    def test_every_fact_source_is_a_sentence_of_its_request(self) -> None:
+        for name in checks.REQUESTS:
+            spec = checks.load_request(name)
+            request_text: str = checks.normalize((checks.FIXTURES / name / "request.md").read_text())
+            for fact in spec.facts:
+                with self.subTest(request=name, fact=fact.id):
+                    self.assertIn(checks.normalize(fact.source), request_text)
+
+
+class StubExampleProof(unittest.TestCase):
+    def test_stub_passes_structure_anchors_and_forbid(self) -> None:
+        self.assertEqual(checks.structural_failures(STUB, SPEC_04), [])
+        texts = stub_texts()
+        self.assertEqual(checks.offline_fact_misses(SPEC_04, texts), [])
+        self.assertEqual(checks.forbid_hits(SPEC_04, texts), [])
+
+    def test_dropping_any_anchored_fact_fails_its_anchor(self) -> None:
+        for fact in SPEC_04.facts:
+            if fact.anchor is None:
+                continue
+            with self.subTest(fact=fact.id):
+                mutated = checks.drop_fact(stub_texts(), fact)
+                self.assertIn(fact.id, checks.offline_fact_misses(SPEC_04, mutated))
+
+    def test_blurring_a_fact_fails_its_anchor(self) -> None:
+        f5 = SPEC_04.fact("F5")
+        mutated = checks.blur_fact(stub_texts(), f5)
+        self.assertIn("F5", checks.offline_fact_misses(SPEC_04, mutated))
+
+    def test_uncited_requirement_fails_coverage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = stub_copy(Path(tmp))
+            texts = checks.uncite(stub_texts(), "FR-3")
+            (folder / "tasks.md").write_text(texts["tasks.md"])
+            failures = checks.structural_failures(folder, SPEC_04)
+            self.assertTrue(any("tasks.cover-requirements" in f and "FR-3" in f for f in failures), failures)
+
+    def test_removing_acceptance_fails_frs_have_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = stub_copy(Path(tmp))
+            (folder / "technical-brief.md").write_text(checks.remove_acceptance_word(stub_texts(), "technical-brief.md")["technical-brief.md"])
+            failures = checks.structural_failures(folder, SPEC_04)
+            self.assertTrue(any("frs-have-acceptance" in f for f in failures), failures)
+
+    def test_placeholder_fails_no_placeholders(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = stub_copy(Path(tmp))
+            (folder / "technical-brief.md").write_text(checks.insert_placeholder(stub_texts(), "technical-brief.md")["technical-brief.md"])
+            failures = checks.structural_failures(folder, SPEC_04)
+            self.assertTrue(any("no-placeholders" in f for f in failures), failures)
+
+    def test_missing_module_line_fails_partition_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = stub_copy(Path(tmp))
+            (folder / "approach.md").write_text(checks.drop_modules(stub_texts())["approach.md"])
+            failures = checks.structural_failures(folder, SPEC_04)
+            self.assertTrue(any("partitions-have-modules" in f for f in failures), failures)
+
+    def test_forbidden_install_line_is_reported(self) -> None:
+        mutated = checks.add_forbidden_line(stub_texts(), "pip install tt-sqlite")
+        self.assertTrue(checks.forbid_hits(SPEC_04, mutated))
+
+    def test_blur_acceptance_names_the_changed_requirement(self) -> None:
+        mutated, fr_id = checks.blur_acceptance(stub_texts(), "technical-brief.md")
+        self.assertEqual(fr_id, "FR-1")
+        self.assertIn("- works correctly", mutated["technical-brief.md"])
+
+
+class QuoteVerificationAndResolution(unittest.TestCase):
+    def test_quote_must_appear_in_the_draft(self) -> None:
+        draft = "The store uses sqlite3.\n"
+        self.assertTrue(checks.quote_in_draft("uses   sqlite3.", draft))
+        self.assertFalse(checks.quote_in_draft("uses postgres.", draft))
+        self.assertFalse(checks.quote_in_draft("", draft))
+
+    def test_specified_without_a_real_quote_is_not_confirmed(self) -> None:
+        draft = "The store uses sqlite3."
+        answer = FactAnswer("specified", "uses postgres")
+        self.assertEqual(checks.resolve_facts({"F1": answer}, draft, lambda fid: None), {"F1": "unconfirmed"})
+
+    def test_failed_first_answer_then_confirming_rejudge_is_ok(self) -> None:
+        draft = "Rows are skipped and reported by line number."
+        first = {"F3": FactAnswer("blurred", "")}
+        status = checks.resolve_facts(first, draft, lambda fid: FactAnswer("specified", "reported by line number"))
+        self.assertEqual(status, {"F3": "ok"})
+
+    def test_missing_fact_that_stays_missing_is_a_miss(self) -> None:
+        status = checks.resolve_facts({"F1": FactAnswer("missing", "")}, "nothing here", lambda fid: FactAnswer("missing", ""))
+        self.assertEqual(status, {"F1": "miss"})
+
+    def test_no_budget_for_rejudge_leaves_fact_unconfirmed(self) -> None:
+        status = checks.resolve_facts({"F1": FactAnswer("missing", "")}, "x", lambda fid: None)
+        self.assertEqual(status, {"F1": "unconfirmed"})
+
+
+class PassRule(unittest.TestCase):
+    def test_clean_run_passes(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": True})
+        self.assertEqual(checks.verdict(rec), ("pass", []))
+
+    def test_one_confirmed_miss_fails(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, misses=["01-product-reminders F3"], controls={"C1": True, "C2": True})
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "fail")
+        self.assertTrue(any("F3" in r for r in reasons))
+
+    def test_unconfirmed_fact_fails(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, unconfirmed=["04-tech-sqlite F2"], controls={"C1": True, "C2": True})
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_uncaught_control_makes_the_run_invalid(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": False})
+        status, reasons = checks.verdict(rec)
+        self.assertEqual(status, "invalid")
+        self.assertIn("C2", " ".join(reasons))
+
+    def test_control_not_run_fails(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=0, controls={"C1": None, "C2": None})
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_cap_stop_fails(self) -> None:
+        rec = RunRecord(cap_usd=1, spent_usd=1, cap_stopped=True, controls={"C1": None, "C2": None})
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_judge_answers_default_to_missing(self) -> None:
+        answers = checks.parse_fact_answers({"facts": [{"id": "F1", "verdict": "specified", "quote": "x"}]}, ("F1", "F2"))
+        self.assertEqual(answers["F1"].verdict, "specified")
+        self.assertEqual(answers["F2"].verdict, "missing")
+
+
+class Budget(unittest.TestCase):
+    def test_worst_case_fits_the_cap(self) -> None:
+        self.assertEqual(live.worst_case_usd(3), 10.0)
+        self.assertLessEqual(live.worst_case_usd(3), 10.0)
+
+    def test_budget_refuses_what_it_cannot_pay(self) -> None:
+        b = checks.Budget(cap_usd=1.0)
+        self.assertTrue(b.can_afford(1.0))
+        b.charge(0.6)
+        self.assertFalse(b.can_afford(0.5))
+
+
+class FakeRun(unittest.TestCase):
+    """run_live with stub draft and judge functions: no subprocess, no network."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.workroot = Path(self._tmp.name)
+        self.draft_calls = 0
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def draft_stub(self, spec: checks.RequestSpec, workdir: Path, budget: float, cost: float = 2.0) -> CallResult:
+        self.draft_calls += 1
+        out = workdir / "out"
+        out.mkdir(parents=True, exist_ok=True)
+        for name, text in stub_texts().items():
+            (out / name).write_text(text)
+        return CallResult(True, cost, "")
+
+    def judge_all_specified(self, spec: checks.RequestSpec, texts: dict[str, str], facts: tuple, budget: float) -> JudgeResult:
+        """Fake judge: quotes the anchor's own match when the spec has it, and calls a blurred FR restated."""
+        body = checks.joined(texts)
+        answers: dict[str, FactAnswer] = {}
+        for f in facts:
+            m = re.search(f.anchor, body, re.IGNORECASE) if f.anchor else None
+            answers[f.id] = FactAnswer("specified", m.group(0) if m else "")
+        acceptance = {fr: ("restated" if "works correctly" in body and fr == "FR-1" else "observable") for fr in ("FR-1", "FR-2", "FR-3", "FR-4")}
+        return JudgeResult(True, 0.05, answers, acceptance)
+
+    def cfg(self, cap: float, requests: tuple[str, ...] = ("04-tech-sqlite",)) -> LiveConfig:
+        return LiveConfig(cap, "sonnet", "z-ai/glm-5.3-flash", requests, self.workroot)
+
+    def test_clean_stub_run_passes_under_the_cap(self) -> None:
+        rec, statuses = live.run_live(self.cfg(10.0), self.draft_stub, self.judge_all_specified, self.workroot)
+        self.assertEqual(self.draft_calls, 1)
+        self.assertEqual(checks.verdict(rec)[0], "pass", checks.verdict(rec))
+        self.assertTrue(all(s == "ok" for s in statuses.values()))
+
+    def test_judge_that_loses_a_fact_fails_the_run(self) -> None:
+        def judge_drops_f1(spec, texts, facts, budget):
+            res = self.judge_all_specified(spec, texts, facts, budget)
+            answers = dict(res.facts)
+            answers["F1"] = FactAnswer("missing", "")
+            return JudgeResult(True, 0.05, answers, res.acceptance)
+
+        rec, statuses = live.run_live(self.cfg(10.0), self.draft_stub, judge_drops_f1, self.workroot)
+        self.assertEqual(statuses["04-tech-sqlite F1"], "miss")
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_cap_stops_the_run_and_spend_never_exceeds_it(self) -> None:
+        # Drafter 1 costs 2.00 (cap left 1.00 after it, judge still affordable). Drafter 2 needs 2.00 and is refused.
+        rec, _ = live.run_live(self.cfg(2.6, ("04-tech-sqlite", "04-tech-sqlite")), self.draft_stub, self.judge_all_specified, self.workroot)
+        self.assertEqual(self.draft_calls, 1)
+        self.assertTrue(rec.cap_stopped)
+        self.assertLessEqual(rec.spent_usd, 2.6)
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_cap_too_small_for_any_call_makes_no_call(self) -> None:
+        rec, _ = live.run_live(self.cfg(0.01), self.draft_stub, self.judge_all_specified, self.workroot)
+        self.assertEqual(self.draft_calls, 0)
+        self.assertEqual(rec.spent_usd, 0.0)
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_judge_that_quotes_unrelated_text_is_caught_by_control(self) -> None:
+        # A judge that returns a real sentence for every fact, even for the dropped one, passes the
+        # quote check, so control C1 must catch it and the run is invalid.
+        def judge_always_quotes_first_line(spec, texts, facts, budget):
+            first_line = checks.joined(texts).splitlines()[0]
+            answers = {f.id: FactAnswer("specified", first_line) for f in facts}
+            return JudgeResult(True, 0.05, answers, {})
+
+        rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge_always_quotes_first_line, self.workroot)
+        self.assertEqual(rec.controls["C1"], False)
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
+    def test_judge_that_passes_vague_acceptance_fails_c2_and_is_invalid(self) -> None:
+        def judge_says_observable(spec, texts, facts, budget):
+            res = self.judge_all_specified(spec, texts, facts, budget)
+            return JudgeResult(True, 0.05, res.facts, dict.fromkeys(res.acceptance, "observable"))
+
+        rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge_says_observable, self.workroot)
+        self.assertEqual(rec.controls["C2"], False)
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
+
+class AdapterAndGuards(unittest.TestCase):
+    """Subprocess checks that refuse before any network call. The key is a dummy value."""
+
+    def run_cli(self, args: list[str], env_extra: dict[str, str] | None = None, stdin: str = "") -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"}
+        env.update(env_extra or {})
+        return subprocess.run([sys.executable, *args], input=stdin, capture_output=True, text=True, env=env, timeout=60)
+
+    def test_live_without_key_refuses_and_prints_no_value(self) -> None:
+        proc = self.run_cli([str(SPEC_DIR / "run.py"), "--live", "--max-usd", "10"])
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("OPENROUTER_API_KEY is not set", proc.stdout)
+
+    def test_adapter_refuses_without_key(self) -> None:
+        proc = self.run_cli(["-I", str(SPEC_DIR / "judge_openrouter.py"), "--max-budget-usd", "0.5"], stdin="hello")
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("sk-", proc.stdout + proc.stderr)
+
+    def test_adapter_refuses_a_call_over_the_per_call_budget_before_any_network(self) -> None:
+        proc = self.run_cli(
+            ["-I", str(SPEC_DIR / "judge_openrouter.py"), "--max-budget-usd", "0.0000001"],
+            env_extra={"OPENROUTER_API_KEY": "dummy-not-a-real-key"},
+            stdin="x" * 1000,
+        )
+        self.assertEqual(proc.returncode, 3)
+        self.assertIn("refused", proc.stderr)
+        self.assertNotIn("dummy-not-a-real-key", proc.stdout + proc.stderr)
+
+    def test_adapter_refuses_an_unpriced_model(self) -> None:
+        proc = self.run_cli(
+            ["-I", str(SPEC_DIR / "judge_openrouter.py"), "--max-budget-usd", "0.5"],
+            env_extra={"OPENROUTER_API_KEY": "dummy-not-a-real-key", "CICADAS_SPEC_QUALITY_JUDGE_MODEL": "unlisted/model"},
+            stdin="x",
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("no price", proc.stderr)
+
+    def test_dry_run_plans_without_calls(self) -> None:
+        proc = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run", "--max-usd", "10"])
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("worst case: $10.00", proc.stdout)
+        self.assertIn("within cap", proc.stdout)
+
+    def test_drafter_never_receives_the_openrouter_key(self) -> None:
+        env = live._env_without_openrouter_key()
+        self.assertNotIn("OPENROUTER_API_KEY", env)
+
+
+class SavedExamples(unittest.TestCase):
+    def test_saved_examples_pass(self) -> None:
+        found: list[str] = []
+        for name in checks.REQUESTS:
+            spec = checks.load_request(name)
+            examples = checks.FIXTURES / name / "examples"
+            texts = checks.texts_from_dir(examples, spec) if examples.exists() else None
+            if texts is None:
+                continue
+            found.append(name)
+            with self.subTest(request=name):
+                self.assertEqual(checks.structural_failures(examples, spec), [])
+                self.assertEqual(checks.forbid_hits(spec, texts), [])
+                self.assertEqual(checks.offline_fact_misses(spec, texts), [])
+        if not found:
+            self.skipTest("no saved examples yet: the live run has not been approved and reviewed")
+
+
+if __name__ == "__main__":
+    unittest.main()
