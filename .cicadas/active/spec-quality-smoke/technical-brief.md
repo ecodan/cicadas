@@ -83,10 +83,10 @@ Acceptance criteria: saved examples pass; a missing example or unreadable rubric
 
 - The drafter gets the emergence modules for the scored documents, read in place from `src/cicadas/emergence/`: `clarify.md` (which writes `prd.md` or `technical-brief.md` per profile), `approach.md`, `tasks.md`. It also gets the matching templates and rubrics and the fixture repo, read only. It runs non-interactively.
 - The judge, one call per request, checks every fact against its source sentence and returns `specified`, `blurred` or `missing`; for `specified`, a quote. The runner verifies the quote appears in the draft after whitespace normalization; otherwise it is unverified.
-<!-- amended: A6, A14 -->
+<!-- amended: A6, A14, A29 -->
 - Each `blurred`, `missing` or unverified fact is re-judged once, alone. Still not `specified` with a verified quote is a confirmed miss. When the reserve is spent, an unre-judged fact is a confirmed miss. The run never exceeds the cap.
-<!-- /amended: A6, A14 -->
-> Amended: see [A6](#a6), [A14](#a14)
+<!-- /amended: A6, A14, A29 -->
+> Amended: see [A6](#a6), [A14](#a14), [A29](#a29)
 
 Spend, worst case (the budget flags set each ceiling):
 
@@ -153,12 +153,12 @@ Offline, each applied to a copy of a clean example in a temp directory:
 - M6 add `pip install` to the SQLite spec: `forbid` reports it.
 - M7 blur one fact to a vague phrase: the anchor misses it.
 
-<!-- amended: A7, A13, A15 -->
+<!-- amended: A7, A13, A15, A30 -->
 Live, once per run, on the first accepted draft:
 - C1 delete one fact's sentence: the judge must return `missing`, and the re-judge must confirm it.
 - C2 replace one requirement's acceptance with "works correctly": S5 must fail.
-<!-- /amended: A7, A13, A15 -->
-> Amended: see [A7](#a7), [A13](#a13), [A15](#a15)
+<!-- /amended: A7, A13, A15, A30 -->
+> Amended: see [A7](#a7), [A13](#a13), [A15](#a15), [A30](#a30)
 
 Acceptance criteria: every M case is caught by its target. If the judge passes C1 or C2, the run is invalid, not passed.
 
@@ -567,4 +567,30 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: same agent that built it (claude-haiku-5-5)
 - Effect: replaces
 - Replaces: none
+
+<a id="a29"></a>
+### A29
+- Changes: Majority of three: owner-approved
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 10e4921
+- Now: - Each spec set is judged three times, independently. The majority decides per fact and per requirement. A `specified` vote counts only with a verified quote. A fact is ok on a majority of such votes and a miss on a majority of `missing` or `blurred`. No majority, or fewer than three usable replies after one retry each, counts as not confirmed, and an unconfirmed fact is invalid. There is no re-judge and no reserve.
+- Why: Approved by the owner in chat on 2026-12-29: the owner said yes to finishing the spec test, which names this design change (fixed control specs with planted errors, a majority of three answers, and testing the evaluator before anything is drafted). Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: replaces
+- Replaces: A14
+
+<a id="a30"></a>
+### A30
+- Changes: Fixed control specs and the gate before drafting: owner-approved
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 10e4921
+- Now:
+  Live, before any draft is paid for (the control gate, run first):
+  - The good copy: the unedited known-good draft of 01 (`evals/spec-quality/controls/01-product-reminders/good`). Every fact must come back `specified` with a verified quote on a majority of three votes, and every requirement's criteria `observable` on a majority. Otherwise the run is invalid and no draft is paid for.
+  - C1: the copy with fact F5 removed from every file. A majority of three votes must return `missing` or `blurred` for F5. A `specified` majority, or no majority, is not a catch.
+  - C2: the copy whose FR-1.1 criteria are one line, "works correctly". A majority of three votes must return FR-1.1 as `restated`, not `observable`.
+- Why: Approved by the owner in chat on 2026-12-29: the owner said yes to finishing the spec test, which names this design change (fixed control specs with planted errors, a majority of three answers, and testing the evaluator before anything is drafted). Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: replaces
+- Replaces: A15
 <!-- amendments:end -->

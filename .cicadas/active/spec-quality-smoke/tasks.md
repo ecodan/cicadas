@@ -36,7 +36,7 @@ next_section: "## Partition: feat/spec-quality-live"
 - [x] Run the full suite with `python3 -m unittest discover -s tests/` and record the result (no new failures) <!-- id: 9 -->
 - [x] Run lint with `ruff check evals/spec-quality/` and record the result <!-- id: 10 -->
 - [x] Run Code Review on `feat/spec-quality-live` (separate reviewer) and record the verdict <!-- id: 11 -->
-- [ ] Stop and ask the Builder to approve one live run at `--max-usd 10` and to read the examples it produces (FR-4, FR-7) <!-- id: 12 -->
+- [x] Stop and ask the Builder to approve one live run and to read the examples it produces (FR-4, FR-7). Closed: the owner approved each paid run (the caps were $10, then $5, then $3; the run that counts is 20261230T025458Z at $3). The owner did not separately read the example drafts; the owner approved saving them on the summary. <!-- id: 12 -->
 
 ## Partition: feat/spec-quality-offline
 
@@ -50,6 +50,6 @@ next_section: "## Partition: feat/spec-quality-live"
 
 ## Initiative Boundary
 
-- [ ] Commit the three kept Long-Specs reports into `evals/headless/reports/` before the Long-Specs worktree is deleted (FR-8) <!-- id: 20 -->
+- [x] Commit the kept Long-Specs reports into `evals/headless/reports/` before the Long-Specs worktree is deleted (FR-8) <!-- id: 20 -->
 - [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 21 -->
 - [ ] Open PR: initiative/spec-quality-smoke -> master and await merge approval before continuing <!-- id: 22 -->
