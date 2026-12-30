@@ -25,13 +25,13 @@
       "id": "F4",
       "kind": "must-not",
       "source": "Importing never overwrites existing tasks",
-      "anchor": "overwrit"
+      "anchor": "never overwrites"
     },
     {
       "id": "F5",
       "kind": "must",
       "source": "ids continue from the current maximum",
-      "anchor": "(maximum|max)[^.\\n]{0,60}\\bid|\\bid[^.\\n]{0,60}(maximum|max)"
+      "anchor": "\\bids? (continu|run)\\w*[^.\\n]{0,60}(maximum|max)"
     },
     {
       "id": "F6",

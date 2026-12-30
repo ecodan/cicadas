@@ -45,6 +45,7 @@ from live import (  # noqa: E402
     DRAFTER_BUDGET,
     GOOD_COPY,
     JUDGE_BUDGET,
+    MAJORITY,
     TRIAL_CAP,
     VOTES,
     CallResult,
@@ -130,6 +131,9 @@ def judge_trial(gates: int, cap: float) -> int:
     if cap <= 0 or gates < 1:
         print("--judge-trial needs a positive number of gates and a positive cap.")
         return 2
+    if cap <= JUDGE_BUDGET:
+        print(f"--max-usd must be more than one judge call's ceiling (${JUDGE_BUDGET:.2f}); nothing was called.")
+        return 2
     stamp: str = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     run_dir: Path = RUNS_DIR / f"{stamp}-trial"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -186,6 +190,9 @@ def controls_only(cap: float) -> int:
     if cap <= 0:
         print("--max-usd must be positive.")
         return 2
+    if cap <= JUDGE_BUDGET:
+        print(f"--max-usd must be more than one judge call's ceiling (${JUDGE_BUDGET:.2f}); nothing was called.")
+        return 2
     stamp: str = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     run_dir: Path = RUNS_DIR / f"{stamp}-controls"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -229,6 +236,9 @@ def live(requests: tuple[str, ...], cap: float) -> int:
     if cap <= 0:
         print("--max-usd must be positive.")
         return 2
+    if cap <= JUDGE_BUDGET:
+        print(f"--max-usd must be more than one judge call's ceiling (${JUDGE_BUDGET:.2f}); nothing was called.")
+        return 2
     stamp: str = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     run_dir: Path = RUNS_DIR / stamp
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -255,6 +265,29 @@ def live(requests: tuple[str, ...], cap: float) -> int:
     print(f"spend: Claude ${spend['claude']:.2f}, OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.2f} of ${cap:.2f}")
     print(f"report: {run_dir / 'report.md'}")
     return {"pass": 0, "fail": 1, "invalid": 3}[status]
+
+
+def acceptance_lines(calls: list[dict[str, object]]) -> list[str]:
+    """Advisory, not part of the verdict: each usable judge vote's acceptance verdict per requirement, and the majority
+    (observable or restated on at least MAJORITY votes). S6 (nothing invented) is not judged."""
+    groups: dict[tuple[str, str], list[dict[str, object]]] = {}
+    for c in calls:
+        label: str = str(c.get("call", ""))
+        if not c.get("ok") or not isinstance(c.get("acceptance"), dict):
+            continue
+        copy: str = label.partition(" vote ")[0]
+        groups.setdefault((str(c["request"]), copy), []).append(c)
+    out: list[str] = ["## Acceptance votes (advisory: not part of the verdict; S6 not judged)", ""]
+    for (name, copy), votes in groups.items():
+        reqs: list[str] = sorted({fr for v in votes for fr in v["acceptance"]})  # type: ignore[attr-defined]
+        for fr in reqs:
+            values: list[str] = [str(v["acceptance"].get(fr)) for v in votes]  # type: ignore[attr-defined]
+            majority: str = next((x for x in ("observable", "restated") if values.count(x) >= MAJORITY), "no majority")
+            out.append(f"- {name} {copy} {fr}: votes {', '.join(values)}; majority {majority}")
+    if not groups:
+        out.append("- no usable acceptance votes")
+    out.append("")
+    return out
 
 
 def write_report(
@@ -303,6 +336,7 @@ def write_report(
             if v != "specified":
                 lines.append(f"- {c['request']} {fid}: judge said `{v}`; quote: {q!r}")
     lines.append("")
+    lines.extend(acceptance_lines(rec.calls))
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
 
 

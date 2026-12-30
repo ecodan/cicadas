@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "src" / "cicadas" / "scripts"))
 import checks  # noqa: E402
 import judge_openrouter  # noqa: E402
 import live  # noqa: E402
+import run  # noqa: E402
 from checks import Budget, FactAnswer, RunRecord  # noqa: E402
 from live import CallResult, JudgeFn, JudgeResult, LiveConfig  # noqa: E402
 
@@ -680,6 +681,35 @@ class VoteWording(unittest.TestCase):
         self.assertNotIn("works correctly", prompt)
 
 
+class AcceptanceSection(unittest.TestCase):
+    """The acceptance votes in the report are advisory: they show the votes and never change the verdict."""
+
+    def vote(self, acceptance: dict[str, str], ok: bool = True) -> dict[str, object]:
+        return {"request": "04-tech-sqlite", "call": "judge vote 1", "ok": ok, "acceptance": acceptance}
+
+    def test_majority_of_votes_is_shown_per_requirement(self) -> None:
+        calls = [
+            {"request": "04-tech-sqlite", "call": "judge vote 1", "ok": True, "acceptance": {"FR-1": "observable", "FR-2": "restated"}},
+            {"request": "04-tech-sqlite", "call": "judge vote 2", "ok": True, "acceptance": {"FR-1": "observable", "FR-2": "observable"}},
+            {"request": "04-tech-sqlite", "call": "judge vote 3", "ok": True, "acceptance": {"FR-1": "restated", "FR-2": "restated"}},
+        ]
+        text = "\n".join(run.acceptance_lines(calls))
+        self.assertIn("04-tech-sqlite judge FR-1: votes observable, observable, restated; majority observable", text)
+        self.assertIn("04-tech-sqlite judge FR-2: votes restated, observable, restated; majority restated", text)
+        self.assertIn("S6 not judged", text)
+
+    def test_unusable_votes_are_left_out_and_no_majority_is_said(self) -> None:
+        calls = [self.vote({"FR-1": "observable"}), self.vote({}, ok=False), self.vote({"FR-1": "restated"})]
+        text = "\n".join(run.acceptance_lines(calls))
+        self.assertIn("majority no majority", text)
+
+    def test_acceptance_votes_do_not_change_the_verdict(self) -> None:
+        rec = RunRecord(cap_usd=10, spent_usd=5, controls={"C1": True, "C2": True})
+        rec.calls = [self.vote({"FR-1": "restated", "FR-2": "restated"}) for _ in range(3)]
+        self.assertEqual(checks.verdict(rec)[0], "pass")
+        self.assertTrue(run.acceptance_lines(rec.calls))
+
+
 class WrongVotesAndTrial(unittest.TestCase):
     def test_wrong_votes_list_each_reply_that_disagrees_with_its_copy(self) -> None:
         good_body = checks.joined(live.control_texts(live.GOOD_COPY))
@@ -857,6 +887,15 @@ class AdapterAndGuards(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("OPENROUTER_API_KEY is not set", proc.stdout)
 
+    def test_max_usd_0_01_makes_no_paid_call(self) -> None:
+        # the key is set, so only the cap can stop the run; it must stop before any drafter or judge call
+        for args in (["--live"], ["--controls-only"], ["--judge-trial", "10"]):
+            with self.subTest(args=args):
+                proc = self.run_cli([str(SPEC_DIR / "run.py"), *args, "--max-usd", "0.01"], env_extra={"OPENROUTER_API_KEY": "dummy-not-a-real-key"})
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("nothing was called", proc.stdout)
+                self.assertNotIn("verdict", proc.stdout)
+
     def test_adapter_refuses_without_key(self) -> None:
         proc = self.run_cli(["-I", str(SPEC_DIR / "judge_openrouter.py"), "--max-budget-usd", "0.5"], stdin="hello")
         self.assertEqual(proc.returncode, 2)
@@ -909,22 +948,53 @@ class AdapterAndGuards(unittest.TestCase):
         self.assertEqual(judge_openrouter.plan("x" * 100, 1000.0, price), 16000)
 
 
+def saved_example_problems(root: Path) -> list[str]:
+    """Every problem with the saved examples under `root`: a missing or incomplete example is a problem, never a skip."""
+    out: list[str] = []
+    for name in checks.REQUESTS:
+        spec = checks.load_request(name)
+        examples = root / name / "examples"
+        texts = checks.texts_from_dir(examples, spec)
+        if texts is None:
+            out.append(f"{name}: saved examples missing or incomplete")
+            continue
+        out += [f"{name}: {p}" for p in checks.structural_failures(examples, spec)]
+        out += [f"{name}: forbidden {p}" for p in checks.forbid_hits(spec, texts)]
+        out += [f"{name}: fact missed {f}" for f in checks.offline_fact_misses(spec, texts)]
+    return out
+
+
 class SavedExamples(unittest.TestCase):
     def test_saved_examples_pass(self) -> None:
-        found: list[str] = []
+        self.assertEqual(saved_example_problems(checks.FIXTURES), [])
+
+    def test_removing_one_saved_example_fails_the_suite(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "fixtures"
+            shutil.copytree(checks.FIXTURES, root)
+            (root / "01-product-reminders" / "examples" / "prd.md").unlink()
+            problems = saved_example_problems(root)
+        self.assertTrue(any(p.startswith("01-product-reminders: saved examples missing") for p in problems), problems)
+
+
+class AnchorCrossCheck(unittest.TestCase):
+    """Each anchored fact matches its own request's saved example and no other request's; 01 F5 has no anchor."""
+
+    def test_each_anchor_matches_only_its_own_example(self) -> None:
+        bodies = {n: checks.joined(checks.texts_from_dir(checks.FIXTURES / n / "examples", checks.load_request(n))) for n in checks.REQUESTS}
+        wrong: list[str] = []
         for name in checks.REQUESTS:
-            spec = checks.load_request(name)
-            examples = checks.FIXTURES / name / "examples"
-            texts = checks.texts_from_dir(examples, spec) if examples.exists() else None
-            if texts is None:
-                continue
-            found.append(name)
-            with self.subTest(request=name):
-                self.assertEqual(checks.structural_failures(examples, spec), [])
-                self.assertEqual(checks.forbid_hits(spec, texts), [])
-                self.assertEqual(checks.offline_fact_misses(spec, texts), [])
-        if not found:
-            self.skipTest("no saved examples yet: the live run has not been approved and reviewed")
+            for fact in checks.load_request(name).facts:
+                if fact.anchor is None:
+                    continue
+                hits = [m for m in checks.REQUESTS if checks.anchor_hit(fact, bodies[m])]
+                if hits != [name]:
+                    wrong.append(f"{name} {fact.id} matches {hits}")
+        self.assertEqual(wrong, [])
+
+    def test_01_f5_has_no_anchor(self) -> None:
+        f5 = next(f for f in checks.load_request("01-product-reminders").facts if f.id == "F5")
+        self.assertIsNone(f5.anchor)
 
 
 class Redaction(unittest.TestCase):

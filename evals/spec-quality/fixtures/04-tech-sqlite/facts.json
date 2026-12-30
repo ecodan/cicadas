@@ -17,13 +17,13 @@
       "id": "F2",
       "kind": "must-not",
       "source": "no new dependency",
-      "anchor": "(no new|without a new|without any new)[^.\\n]{0,20}dependenc|standard library|stdlib"
+      "anchor": "(no new|without a new|without any new) dependency\\b|standard library|stdlib"
     },
     {
       "id": "F3",
       "kind": "must",
       "source": "Existing JSON data must be imported on first run",
-      "anchor": "JSON[^.\\n]{0,80}import|import[^.\\n]{0,80}JSON"
+      "anchor": "import (existing )?JSON|existing JSON data[^.\\n]{0,40}import"
     },
     {
       "id": "F4",
