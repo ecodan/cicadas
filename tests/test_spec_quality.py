@@ -696,7 +696,7 @@ class AcceptanceSection(unittest.TestCase):
         text = "\n".join(run.acceptance_lines(calls))
         self.assertIn("04-tech-sqlite judge FR-1: votes observable, observable, restated; majority observable", text)
         self.assertIn("04-tech-sqlite judge FR-2: votes restated, observable, restated; majority restated", text)
-        self.assertIn("S6 not judged", text)
+        self.assertIn("S6 dropped", text)
 
     def test_unusable_votes_are_left_out_and_no_majority_is_said(self) -> None:
         calls = [self.vote({"FR-1": "observable"}), self.vote({}, ok=False), self.vote({"FR-1": "restated"})]

@@ -269,7 +269,7 @@ def live(requests: tuple[str, ...], cap: float) -> int:
 
 def acceptance_lines(calls: list[dict[str, object]]) -> list[str]:
     """Advisory, not part of the verdict: each usable judge vote's acceptance verdict per requirement, and the majority
-    (observable or restated on at least MAJORITY votes). S6 (nothing invented) is not judged."""
+    (observable or restated on at least MAJORITY votes). S6 (nothing invented) is dropped from this version."""
     groups: dict[tuple[str, str], list[dict[str, object]]] = {}
     for c in calls:
         label: str = str(c.get("call", ""))
@@ -277,7 +277,7 @@ def acceptance_lines(calls: list[dict[str, object]]) -> list[str]:
             continue
         copy: str = label.partition(" vote ")[0]
         groups.setdefault((str(c["request"]), copy), []).append(c)
-    out: list[str] = ["## Acceptance votes (advisory: not part of the verdict; S6 not judged)", ""]
+    out: list[str] = ["## Acceptance votes (advisory: not part of the verdict; S6 dropped)", ""]
     for (name, copy), votes in groups.items():
         reqs: list[str] = sorted({fr for v in votes for fr in v["acceptance"]})  # type: ignore[attr-defined]
         for fr in reqs:

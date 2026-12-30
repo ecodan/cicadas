@@ -51,6 +51,7 @@ Non-goals: the interactive workflow; new dependencies (stdlib only); CI; editing
 
 ### FR-1 "Solid" as checkable properties
 
+<!-- amended: A31 -->
 | ID | Property | Kind |
 |---|---|---|
 | S1 | Structure: every blocking rubric criterion passes for the clarify document, approach and tasks | deterministic |
@@ -59,6 +60,8 @@ Non-goals: the interactive workflow; new dependencies (stdlib only); CI; editing
 | S4 | Coverage: every `FR-n` or `FR-X.Y` has acceptance criteria and a citing task | deterministic |
 | S5 | Acceptance criteria are observable, not restatements | judged; advisory until hand labels |
 | S6 | Nothing invented beyond the request | judged; advisory until hand labels |
+<!-- /amended: A31 -->
+> Amended: see [A31](#a31)
 
 Acceptance criteria: each row names one check a test can call; S1 and S4 never call a model.
 
@@ -130,7 +133,10 @@ A live run passes only if all hold. Constants sit in one block in `run.py`, comm
 5. Both controls (FR-6) caught.
 6. Spend within `--max-usd`, and no incomplete draft.
 
+<!-- amended: A32 -->
 S5 and S6 are reported and gate only after the hand labels exist.
+<!-- /amended: A32 -->
+> Amended: see [A32](#a32)
 
 <!-- amended: A20 -->
 Noise: one sample per request, with no rerun, since a rerun after failure picks the better of two draws. The single re-judge absorbs one judge flip; a fact flagged twice is a real miss. The residual risk is a judge that accepts a blurred fact; quotes shown in the report and the hand labels are the defence.
@@ -206,7 +212,11 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 ## What This Will Not Tell You
 
 - Whether specs lead to working code.
+<!-- amended: A33 -->
 - Whether judges agree with humans until about 40 hand labels exist; S5 and S6 stay advisory until then.
+<!-- /amended: A33 -->
+> Amended: see [A33](#a33)
+
 - Whether the interactive dialogue is followed. The live drafter runs the three phases in one non-interactive call.
 - Drafting quality beyond three requests, one sample each.
 - Whether the spend estimate holds before the first approved run.
@@ -220,7 +230,11 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 <!-- /amended: A1, A23 -->
 > Amended: see [A1](#a1), [A23](#a23)
 
+<!-- amended: A34 -->
 4. **Hand labels.** About 40 judgments before S5 and S6 gate (recommended; no cost).
+<!-- /amended: A34 -->
+> Amended: see [A34](#a34)
+
 5. **Dialogue.** Accept that the live drafter has no owner dialogue (recommended), or add a scripted approval later.
 6. **Push.** Only on approval.
 
@@ -593,4 +607,48 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: human
 - Effect: replaces
 - Replaces: A15
+
+<a id="a31"></a>
+### A31
+- Changes: Drop S6 from the check table
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 1bbe4db
+- Now: | S6 | Dropped from this version (owner, 2026-12-29). Not checked: the test catches lost requirements, not invented ones. | not checked |
+- Why: Owner decision in chat on 2026-12-29: 'Drop it and finish up'. Approved for S6 only: the 'nothing invented beyond the request' check is dropped from this version. The test catches lost requirements, not invented ones. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a32"></a>
+### A32
+- Changes: Drop S6 from the reporting rule
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 1bbe4db
+- Now: S5 is reported and gates only after the hand labels exist. S6 is dropped from this version (owner, 2026-12-29).
+- Why: Owner decision in chat on 2026-12-29: 'Drop it and finish up'. Approved for S6 only: the 'nothing invented beyond the request' check is dropped from this version. The test catches lost requirements, not invented ones. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a33"></a>
+### A33
+- Changes: Drop S6 from what this will not tell
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 1bbe4db
+- Now: - Whether judges agree with humans until about 40 hand labels exist; S5 stays advisory until then. S6 is dropped: the test catches lost requirements, not invented ones.
+- Why: Owner decision in chat on 2026-12-29: 'Drop it and finish up'. Approved for S6 only: the 'nothing invented beyond the request' check is dropped from this version. The test catches lost requirements, not invented ones. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a34"></a>
+### A34
+- Changes: Drop S6 from the hand-label note
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 1bbe4db
+- Now: 4. **Hand labels.** About 40 judgments before S5 gates (recommended; no cost). S6 is dropped from this version.
+- Why: Owner decision in chat on 2026-12-29: 'Drop it and finish up'. Approved for S6 only: the 'nothing invented beyond the request' check is dropped from this version. The test catches lost requirements, not invented ones. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
 <!-- amendments:end -->
