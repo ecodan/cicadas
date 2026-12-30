@@ -23,6 +23,7 @@ from checks import (
     CONTROLS,
     FIXTURES,
     ROOT,
+    SUPPORT_DOCS,
     Budget,
     Fact,
     FactAnswer,
@@ -33,6 +34,7 @@ from checks import (
     forbid_hits,
     joined,
     load_request,
+    parse_drafts,
     parse_fact_answers,
     resolve_facts,
     structural_failures,
@@ -100,12 +102,11 @@ def emergence_files() -> list[Path]:
     return [EMERGENCE / "clarify.md", EMERGENCE / "approach.md", EMERGENCE / "tasks.md"]
 
 
-def drafter_prompt(spec: RequestSpec, out_dir: Path) -> str:
+def drafter_prompt(spec: RequestSpec) -> str:
     modules: str = "\n".join(f"- {p}" for p in emergence_files())
-    templates: str = "\n".join(
-        f"- {TEMPLATES / CLARIFY_DOC[spec.path]} and {RUBRICS / CLARIFY_DOC[spec.path]}",
-    )
+    templates: str = f"- {TEMPLATES / CLARIFY_DOC[spec.path]} and {RUBRICS / CLARIFY_DOC[spec.path]}"
     templates += f"\n- {TEMPLATES / 'approach.md'} and {RUBRICS / 'approach.md'}\n- {TEMPLATES / 'tasks.md'} and {RUBRICS / 'tasks.md'}"
+    names: str = f"{CLARIFY_DOC[spec.path]}, approach.md and tasks.md"
     return (
         "You are drafting Cicadas specs in a headless run. There is no human: never ask a question.\n"
         "Read these instruction modules and follow them exactly:\n"
@@ -113,8 +114,10 @@ def drafter_prompt(spec: RequestSpec, out_dir: Path) -> str:
         "Use these templates and rubrics for the document shapes:\n"
         f"{templates}\n"
         "The request is request.md in the current directory. The codebase is the current directory, read only.\n"
-        f"Write exactly three files into {out_dir}: {CLARIFY_DOC[spec.path]}, approach.md and tasks.md. "
-        "Write nothing else, and stop when the three files are written.\n"
+        f"Reply with exactly three documents, {names}. Put each one between these lines, with no other text outside them:\n"
+        "<<<FILE name.md>>>\n"
+        "...the document...\n"
+        "<<<END>>>\n"
     )
 
 
@@ -153,13 +156,13 @@ def _env_without_openrouter_key() -> dict[str, str]:
 
 
 def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) -> CallResult:
+    """One drafter call. Read-only tools; the three documents come back in the reply and are written here."""
     repo: Path = workdir / "repo"
     out_dir: Path = workdir / "out"
     if repo.exists():
         shutil.rmtree(repo)
     shutil.copytree(FIXTURE_REPO, repo)
     shutil.copy(FIXTURES / spec.request / "request.md", repo / "request.md")
-    out_dir.mkdir(parents=True, exist_ok=True)
     cmd: list[str] = [
         "claude",
         "-p",
@@ -175,21 +178,28 @@ def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) ->
         "--permission-mode",
         "dontAsk",
         "--allowedTools",
-        "Read Write Edit Glob Grep",
-        "--add-dir",
-        str(out_dir),
+        "Read Glob Grep",
     ]
-    proc = subprocess.run(
-        cmd,
-        cwd=repo,
-        input=drafter_prompt(spec, out_dir),
-        capture_output=True,
-        text=True,
-        timeout=1800,
-        env=_env_without_openrouter_key(),
-    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=repo,
+            input=drafter_prompt(spec),
+            capture_output=True,
+            text=True,
+            timeout=1800,
+            env=_env_without_openrouter_key(),
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return CallResult(False, budget, "")  # unknown cost: charged at the full ceiling
     cost, text = _envelope(proc.stdout, budget)
-    return CallResult(proc.returncode == 0, cost, text)
+    docs: dict[str, str] | None = parse_drafts(text, (CLARIFY_DOC[spec.path], *SUPPORT_DOCS))
+    if proc.returncode != 0 or docs is None:
+        return CallResult(False, cost, text)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, body in docs.items():
+        (out_dir / name).write_text(body)
+    return CallResult(True, cost, text)
 
 
 def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact, ...], budget: float) -> JudgeResult:
@@ -197,7 +207,10 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
     with a command that prints bare JSON (no cost), which is then charged at the full ceiling."""
     override: str | None = os.environ.get("CICADAS_EVAL_JUDGE_CMD")
     cmd: list[str] = override.split() if override else [sys.executable, "-I", str(JUDGE_ADAPTER), "--max-budget-usd", f"{budget:.2f}"]
-    proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
+    try:
+        proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
+    except (subprocess.TimeoutExpired, OSError):
+        return JudgeResult(False, budget)
     if override:
         cost, text = budget, proc.stdout
     else:
@@ -282,7 +295,8 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
                     joined(mutated),
                     lambda fid: _single(judge_fn, spec, mutated, anchored, budget),
                 )
-                rec.controls["C1"] = st.get(anchored.id) == "miss"
+                c1: str | None = st.get(anchored.id)
+                rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
         if budget.can_afford(JUDGE_BUDGET):
             blurred, fr_id = blur_acceptance(texts, CLARIFY_DOC[spec.path])
             if fr_id is not None:
@@ -295,12 +309,12 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
 
 
 def _single(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], fact: Fact, budget: Budget) -> FactAnswer | None:
-    """One single-fact re-judge. None when the remaining budget cannot pay for it."""
+    """One single-fact re-judge. None when the budget cannot pay for it or the call failed."""
     if not budget.can_afford(REJUDGE_BUDGET):
         return None
     one: JudgeResult = judge_fn(spec, texts, (fact,), REJUDGE_BUDGET)
     budget.charge(one.cost_usd)
-    return one.facts.get(fact.id, FactAnswer("missing", "")) if one.ok else FactAnswer("missing", "")
+    return one.facts.get(fact.id, FactAnswer("missing", "")) if one.ok else None
 
 
 def judge_model() -> str:

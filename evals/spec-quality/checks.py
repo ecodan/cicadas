@@ -70,6 +70,18 @@ def texts_from_dir(folder: Path, spec: RequestSpec) -> dict[str, str] | None:
     return {n: (folder / n).read_text() for n in names}
 
 
+FILE_BLOCK: re.Pattern[str] = re.compile(r"<<<FILE ([\w.-]+)>>>\n(.*?)\n<<<END>>>", re.DOTALL)
+
+
+def parse_drafts(text: str, names: tuple[str, ...]) -> dict[str, str] | None:
+    """The three documents from a drafter's reply, or None unless every name appears exactly once."""
+    found: dict[str, str] = {}
+    for m in FILE_BLOCK.finditer(text):
+        if m.group(1) in names and m.group(1) not in found:
+            found[m.group(1)] = m.group(2) + "\n"
+    return found if set(found) == set(names) else None
+
+
 def joined(texts: dict[str, str]) -> str:
     return "\n".join(texts.values())
 
@@ -78,9 +90,12 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+MIN_QUOTE_CHARS: int = 20  # a short quote such as "2" would confirm almost any fact
+
+
 def quote_in_draft(quote: str, draft: str) -> bool:
     q: str = normalize(quote)
-    return bool(q) and q in normalize(draft)
+    return len(q) >= MIN_QUOTE_CHARS and q in normalize(draft)
 
 
 # --- deterministic checks ------------------------------------------------------------
@@ -171,7 +186,7 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     skipping: bool = False
     for line in lines:
         label: str = line.strip().strip("*#_: ").lower()
-        if skipping and (line.startswith("- ") or line.strip() == ""):
+        if skipping and (re.match(r"^\s*([-*+]|\d+[.)])\s", line) or line.strip() == ""):
             continue
         skipping = False
         if not done and label == "acceptance criteria" and fr_id is not None:
@@ -199,12 +214,17 @@ class FactAnswer:
     quote: str
 
 
-def parse_fact_answers(obj: dict, fact_ids: tuple[str, ...]) -> dict[str, FactAnswer]:
-    """Judge JSON to answers. Missing or unknown entries count as `missing`."""
+def parse_fact_answers(obj: object, fact_ids: tuple[str, ...]) -> dict[str, FactAnswer]:
+    """Judge JSON to answers. Anything malformed counts as `missing`; this never raises."""
+    items: list = []
+    if isinstance(obj, dict) and isinstance(obj.get("facts"), list):
+        items = obj["facts"]
     out: dict[str, FactAnswer] = {}
-    for item in obj.get("facts", []):
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         fid: str = str(item.get("id", ""))
-        if fid in fact_ids:
+        if fid in fact_ids and fid not in out:
             verdict: str = str(item.get("verdict", "missing"))
             out[fid] = FactAnswer(verdict if verdict in VERDICTS else "missing", str(item.get("quote", "")))
     for fid in fact_ids:

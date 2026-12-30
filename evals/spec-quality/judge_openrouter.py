@@ -78,9 +78,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-budget-usd", type=float, required=True)
     args = ap.parse_args(argv)
 
-    key: str | None = os.environ.get("OPENROUTER_API_KEY")
+    key: str = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     if not key:
         fail("OPENROUTER_API_KEY is not set; the judge cannot run.", 2)
+    if any(c.isspace() for c in key):
+        fail("OPENROUTER_API_KEY contains whitespace; fix the value. (The value is not printed.)", 2)
     model: str = os.environ.get("CICADAS_SPEC_QUALITY_JUDGE_MODEL", DEFAULT_MODEL)
     if model not in PRICES:
         fail(f"no price for model {model!r} in PRICES; add it from the public model list first.", 2)
@@ -92,7 +94,7 @@ def main(argv: list[str] | None = None) -> None:
     except urllib.error.HTTPError as e:
         # The status line only; headers (which carry the key) are never printed.
         fail(f"OpenRouter returned HTTP {e.code}", 1)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+    except Exception as e:  # noqa: BLE001 - any failure is reported by type only; headers are never printed
         # A call that could not be read is charged at the full ceiling, as the caller does for unknown cost.
         print(f"OpenRouter call failed: {type(e).__name__}", file=sys.stderr)
         envelope("", args.max_budget_usd)

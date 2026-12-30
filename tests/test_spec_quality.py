@@ -117,7 +117,7 @@ class StubExampleProof(unittest.TestCase):
 class QuoteVerificationAndResolution(unittest.TestCase):
     def test_quote_must_appear_in_the_draft(self) -> None:
         draft = "The store uses sqlite3.\n"
-        self.assertTrue(checks.quote_in_draft("uses   sqlite3.", draft))
+        self.assertTrue(checks.quote_in_draft("The store   uses sqlite3.", draft))
         self.assertFalse(checks.quote_in_draft("uses postgres.", draft))
         self.assertFalse(checks.quote_in_draft("", draft))
 
@@ -213,7 +213,8 @@ class FakeRun(unittest.TestCase):
         answers: dict[str, FactAnswer] = {}
         for f in facts:
             m = re.search(f.anchor, body, re.IGNORECASE) if f.anchor else None
-            answers[f.id] = FactAnswer("specified", m.group(0) if m else "")
+            line = body[body.rfind("\n", 0, m.start()) + 1 : body.find("\n", m.end())] if m else ""
+            answers[f.id] = FactAnswer("specified", line)
         acceptance = {fr: ("restated" if "works correctly" in body and fr == "FR-1" else "observable") for fr in ("FR-1", "FR-2", "FR-3", "FR-4")}
         return JudgeResult(True, 0.05, answers, acceptance)
 
@@ -255,8 +256,8 @@ class FakeRun(unittest.TestCase):
         # A judge that returns a real sentence for every fact, even for the dropped one, passes the
         # quote check, so control C1 must catch it and the run is invalid.
         def judge_always_quotes_first_line(spec, texts, facts, budget):
-            first_line = checks.joined(texts).splitlines()[0]
-            answers = {f.id: FactAnswer("specified", first_line) for f in facts}
+            longest = max(checks.joined(texts).splitlines(), key=len)
+            answers = {f.id: FactAnswer("specified", longest) for f in facts}
             return JudgeResult(True, 0.05, answers, {})
 
         rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge_always_quotes_first_line, self.workroot)
@@ -337,6 +338,68 @@ class SavedExamples(unittest.TestCase):
                 self.assertEqual(checks.offline_fact_misses(spec, texts), [])
         if not found:
             self.skipTest("no saved examples yet: the live run has not been approved and reviewed")
+
+
+class ReviewFixes(unittest.TestCase):
+    """Regression tests for defects found in review."""
+
+    def test_short_quote_cannot_confirm_a_fact(self) -> None:
+        self.assertFalse(checks.quote_in_draft("2", "Tasks due 2 hours from now."))
+        self.assertFalse(checks.quote_in_draft("the", "the store uses sqlite3"))
+
+    def test_malformed_judge_json_never_raises(self) -> None:
+        for bad in ({"facts": ["F1"]}, {"facts": None}, ["not", "a", "dict"], None, {"facts": [None]}):
+            with self.subTest(bad=bad):
+                answers = checks.parse_fact_answers(bad, ("F1",))
+                self.assertEqual(answers["F1"].verdict, "missing")
+
+    def test_star_bullets_are_blurred_too(self) -> None:
+        texts = dict(stub_texts())
+        texts["technical-brief.md"] = texts["technical-brief.md"].replace("- A store built on sqlite3", "* A store built on sqlite3")
+        blurred, fr_id = checks.blur_acceptance(texts, "technical-brief.md")
+        self.assertEqual(fr_id, "FR-1")
+        self.assertNotIn("* A store built on sqlite3", blurred["technical-brief.md"])
+        self.assertIn("- works correctly", blurred["technical-brief.md"])
+
+    def test_drafter_reply_parses_all_three_documents_or_none(self) -> None:
+        names = ("technical-brief.md", "approach.md", "tasks.md")
+        reply = "".join(f"<<<FILE {n}>>>\nbody of {n}\n<<<END>>>\n" for n in names)
+        docs = checks.parse_drafts(reply, names)
+        self.assertEqual(docs, {n: f"body of {n}\n" for n in names})
+        self.assertIsNone(checks.parse_drafts(reply.replace("<<<FILE tasks.md>>>", "<<<FILE other.md>>>"), names))
+
+    def test_failed_rejudge_is_unconfirmed_not_a_judged_miss(self) -> None:
+        fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
+        fake.setUp()
+        try:
+
+            def judge(spec, texts, facts, budget):
+                if len(facts) == 1:
+                    return JudgeResult(False, 0.05)  # the single-fact re-judge call failed
+                acc = {"FR-1": "restated" if "works correctly" in checks.joined(texts) else "observable"}
+                return JudgeResult(True, 0.05, {f.id: FactAnswer("missing", "") for f in facts}, acc)
+
+            rec, statuses = live.run_live(fake.cfg(10.0), fake.draft_stub, judge, fake.workroot)
+            self.assertTrue(statuses, "the request was not judged")
+            self.assertTrue(all(s == "unconfirmed" for s in statuses.values()), statuses)
+            self.assertFalse(rec.misses)
+            self.assertEqual(checks.verdict(rec)[0], "fail")
+        finally:
+            fake.tearDown()
+
+    def test_key_with_whitespace_is_refused_without_printing_it(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"}
+        env["OPENROUTER_API_KEY"] = "abc secretpart"
+        proc = subprocess.run(
+            [sys.executable, "-I", str(SPEC_DIR / "judge_openrouter.py"), "--max-budget-usd", "0.5"],
+            input="x",
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=60,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn("secretpart", proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":
