@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+**Changed: the skill is split into a core and operation files.** `SKILL.md` keeps the guardrails, the autonomy table, the implementation rules and a routing table (about 8.6 KB, 8,562 characters, read on every turn; the cap is 12,000 characters). The procedures moved verbatim to `operations/` (start, feature, completion, tweak-fix, handoff, events) and the CLI reference moved to `reference/cli.md`; each file is read when its activity starts. Four approved wording changes and four removals are listed in the report; the reworded-rule list says what changed. **Reinstall to get it:** run `cicadas install-skill --update` (or re-run `install.sh`). An installed copy without the new folders still works with the old rules, but it does not read the operation files. Cursor now gets one combined `.cursor/rules/cicadas.mdc` with the core and every operation file. `validate-skill` checks gate markers across all of them.
+
 **Changed: simpler spec templates.** The Progress checklists are gone from the PRD, UX, technical brief, operator experience and tech design templates, and Project Classification is gone from the PRD. `next_section` in the front matter says where to resume a draft, and is `"done"` when it is finished. `headless check` no longer requires a Progress section; older drafts that have one still pass. The drafting instructions now ask for plain writing that never drops a requirement, acceptance criterion or "must not" to save words.
 
 **Fixed:** a review written into `active/` after a build was archived no longer hides the archive's `block`. `record` and `report` no longer write through a committed symlink.

@@ -78,7 +78,9 @@ _GATE_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9-]*)`\s*\|", re.MULTILINE)
 def validate_headless(skill_dir: Path) -> list[str]:
     """Gate markers must map to HEADLESS.md rows (both ways); rubrics must load. Applies only to skills with headless/ or markers."""
     errors: list[str] = []
-    files: list[Path] = [skill_dir / "SKILL.md"] + sorted((skill_dir / "emergence").glob("*.md")) if (skill_dir / "emergence").exists() else [skill_dir / "SKILL.md"]
+    files: list[Path] = [skill_dir / "SKILL.md"]
+    files += sorted((skill_dir / "operations").glob("*.md")) + sorted((skill_dir / "reference").glob("*.md"))
+    files += sorted((skill_dir / "emergence").glob("*.md"))
     used: set[str] = set()
     for f in files:
         if f.exists():

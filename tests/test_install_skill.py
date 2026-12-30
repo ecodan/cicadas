@@ -838,7 +838,9 @@ class TestCompanions(InstallTest):
 class TestPrPrepPointer(unittest.TestCase):
     """The instructions point to the companion before each PR step; open-pr itself does not know it."""
 
-    SKILL: str = (REPO / "src" / "cicadas" / "SKILL.md").read_text()
+    SKILL: str = "\n".join(
+        p.read_text() for p in [REPO / "src" / "cicadas" / "SKILL.md", *sorted((REPO / "src" / "cicadas" / "operations").glob("*.md"))]
+    )
     TITLE: str = "Before Opening a PR"
 
     def test_section_says_how_to_find_the_skill(self) -> None:
@@ -849,7 +851,8 @@ class TestPrPrepPointer(unittest.TestCase):
     def test_every_pr_step_refers_to_it(self) -> None:
         steps = [n for n in self.SKILL.splitlines() if ("open-pr" in n or "**Open PR**" in n) and not n.startswith(("|", "│", ">"))]
         steps = [n for n in steps if n[:1].isdigit() or n.startswith("- ")]
-        self.assertEqual(len(steps), 5, steps)
+        # Four steps: approved change C4 merged the Inner Loop "Open PR" step into Guardrail 7 and removal R5 dropped its block.
+        self.assertEqual(len(steps), 4, steps)
         for step in steps:
             self.assertIn(self.TITLE, step)
         text = (REPO / "src" / "cicadas" / "implementation.md").read_text()

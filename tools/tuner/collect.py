@@ -317,7 +317,7 @@ def collect(projects: list[Path], level: int, transcripts: Path | None, checkout
                 overstated.append({"build": build["name"], "what": "every task ticked, but no passing test record"})
     instructions: Path = checkout / "src" / "cicadas"
     files: list[Path] = [instructions / "SKILL.md", instructions / "implementation.md", instructions / "headless" / "HEADLESS.md"]
-    files += [p for d in ("emergence", "templates", "rubrics") for p in sorted((instructions / d).glob("*.md"))]
+    files += [p for d in ("operations", "reference", "emergence", "templates", "rubrics") for p in sorted((instructions / d).glob("*.md"))]
     return {
         "level": level,
         "since": since.isoformat() if since else None,

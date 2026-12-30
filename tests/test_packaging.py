@@ -52,7 +52,8 @@ class TestWheel(unittest.TestCase):
         names = zipfile.ZipFile(self.wheel).namelist()
         for required in ("SKILL.md", "implementation.md", "emergence/clarify.md", "templates/prd.md", "rubrics/prd.md", "headless/HEADLESS.md",
                          "scripts/cicadas.py", "scripts/hooks/pre-commit", "_cli.py", "__init__.py",
-                         "companions/cicadas-pr-prep/SKILL.md", "companions/cicadas-pr-prep/scripts/pr_prep.py"):
+                         "companions/cicadas-pr-prep/SKILL.md", "companions/cicadas-pr-prep/scripts/pr_prep.py",
+                         "operations/feature.md", "reference/cli.md"):
             self.assertIn(f"cicadas/{required}", names)
         for n in names:
             self.assertTrue(n.startswith(("cicadas/", "cicadas-")), n)
