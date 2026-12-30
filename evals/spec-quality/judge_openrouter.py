@@ -3,7 +3,9 @@
 """Judge adapter: one paid OpenRouter chat call per invocation (stdlib only).
 
 Reads the prompt on stdin. Writes one JSON envelope on stdout, the same shape as
-`claude -p --output-format json`: {"result": "<text>", "total_cost_usd": <float>}.
+`claude -p --output-format json`: {"result": "<text>", "total_cost_usd": <float>, "finish_reason": "...",
+"completion_tokens": <int or null>}. The last two are diagnostics for the call log. A reply that does not state its cost
+is charged at the full --max-budget-usd.
 
 The key is read only from OPENROUTER_API_KEY. It is never printed, logged, stored, or put
 on a command line. The model id comes from CICADAS_SPEC_QUALITY_JUDGE_MODEL and must have an
@@ -99,9 +101,12 @@ def main(argv: list[str] | None = None) -> None:
         tokens: int | None = usage.get("completion_tokens") if isinstance(usage.get("completion_tokens"), int) else None
         if isinstance(usage.get("cost"), (int, float)):
             cost: float = float(usage["cost"])
-        else:
+        elif isinstance(usage.get("prompt_tokens"), int) and isinstance(usage.get("completion_tokens"), int):
             p_in, p_out = PRICES[model]
-            cost = float(usage.get("prompt_tokens", 0)) * p_in + float(usage.get("completion_tokens", 0)) * p_out
+            cost = float(usage["prompt_tokens"]) * p_in + float(usage["completion_tokens"]) * p_out
+        else:
+            # The call was paid, but the reply does not say what it cost: charge the full ceiling, as for any unknown cost.
+            cost = args.max_budget_usd
     except urllib.error.HTTPError as e:
         # The status line only; headers (which carry the key) are never printed.
         fail(f"OpenRouter returned HTTP {e.code}", 1)

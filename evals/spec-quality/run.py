@@ -13,7 +13,6 @@ cannot be trusted), and for the offline tier 3 also means pending (some requests
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from datetime import UTC, datetime
@@ -45,7 +44,6 @@ from live import (  # noqa: E402
     drafter_model,
     judge_model,
     openrouter_judge,
-    redact,
     run_live,
     worst_case_usd,
 )
@@ -115,7 +113,6 @@ def live(requests: tuple[str, ...], cap: float) -> int:
 
     rec, statuses = run_live(cfg, draft_fn, judge_fn, run_dir)
     status, reasons = verdict(rec)
-    write_calls(run_dir, rec.calls)
     write_report(run_dir, cfg, rec, statuses, status, reasons, spend)
     print(f"verdict: {status}")
     for r in reasons:
@@ -123,13 +120,6 @@ def live(requests: tuple[str, ...], cap: float) -> int:
     print(f"spend: Claude ${spend['claude']:.2f}, OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.2f} of ${cap:.2f}")
     print(f"report: {run_dir / 'report.md'}")
     return {"pass": 0, "fail": 1, "invalid": 3}[status]
-
-
-def write_calls(run_dir: Path, calls: list[dict[str, object]]) -> None:
-    """Every paid call with its raw reply, one JSON object per line. The key is redacted again here as a last check."""
-    with (run_dir / "calls.jsonl").open("w") as out:
-        for call in calls:
-            out.write(redact(json.dumps(call, ensure_ascii=False)) + "\n")
 
 
 def write_report(

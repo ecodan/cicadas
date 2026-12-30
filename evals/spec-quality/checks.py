@@ -180,7 +180,8 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     """Blur the first requirement's criteria to one vague line. Returns the texts and that requirement's id.
 
     The two real layouts (templates/prd.md and templates/technical-brief.md) are both read, with the rubric engine's patterns:
-    - PRD: a `**FR-1.1:**` line (colon inside or after the bold). Its bullets are the criteria, blurred directly under it.
+    - PRD: a `**FR-1.1:**` line (colon inside or after the bold). Its criteria are the bullets that follow, or a criteria
+      label if one comes later. Prose on the requirement's own lines is left alone.
     - technical brief: a `### FR-1: ...` heading, then a line reading "Acceptance criteria" (optional list marker, bold or
       colon), then its bullets.
     A criteria section ends at the next requirement or heading, or at a plain paragraph after a blank line.
@@ -188,6 +189,7 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     lines: list[str] = texts[clarify].splitlines()
     out: list[str] = []
     fr_id: str | None = None
+    prd_style: bool = False  # the current requirement opened with a bold line: its first bullet starts the criteria
     changed: str | None = None
     done: bool = False
     skipping: bool = False
@@ -204,16 +206,22 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
             skipping = False
         heading = re.match(rubric.FR_HEADING, line)
         bold = re.match(rubric.FR_BOLD_LINE, line)
-        if heading is not None:
-            fr_id = heading.group(1)
-        elif bold is not None:
-            fr_id = bold.group(1)
-            if not done:
-                out += [line, "- works correctly"]
-                done, changed, skipping = True, fr_id, True
-                continue
-        elif not done and fr_id is not None and _label(stripped) == "acceptance criteria":
-            out += [line, "- works correctly"]
+        opener = heading if heading is not None else bold
+        if opener is not None:
+            fr_id = opener.group(1)
+            prd_style = heading is None
+            out.append(line)
+            continue
+        label: str = _label(stripped)
+        starts_criteria: bool = (
+            fr_id is not None
+            and not done
+            and (label == "acceptance criteria" or (prd_style and re.match(r"^\s*([-*+]|\d+[.)])\s", line) is not None))
+        )
+        if starts_criteria:
+            if label == "acceptance criteria":
+                out.append(line)  # keep the label itself
+            out.append("- works correctly")
             done, changed, skipping = True, fr_id, True
             continue
         out.append(line)
@@ -312,6 +320,7 @@ class RunRecord:
     controls: dict[str, bool | None] = field(default_factory=dict)
     # Every paid call, in order: request, call label, attempt, ok, cost, reason, and the raw reply (failed calls included).
     calls: list[dict[str, object]] = field(default_factory=list)
+    journal: Path | None = None  # calls.jsonl, appended as each call finishes, so a crash keeps what was paid for
 
 
 def verdict(rec: RunRecord) -> tuple[str, list[str]]:

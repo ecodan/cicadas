@@ -300,6 +300,7 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
 
 
 def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost: float, reason: str, raw: str, answers: dict | None = None) -> None:
+    """Keep one call in rec.calls and append it (redacted) to the journal at once, so a crash keeps what was paid for."""
     entry: dict[str, object] = {
         "request": name,
         "call": label,
@@ -312,6 +313,9 @@ def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost:
     if answers is not None:
         entry["answers"] = answers
     rec.calls.append(entry)
+    if rec.journal is not None:
+        with rec.journal.open("a", encoding="utf-8") as out:
+            out.write(redact(json.dumps(entry, ensure_ascii=False)) + "\n")
 
 
 def _judge_call(
@@ -325,12 +329,14 @@ def _judge_call(
     label: str,
     ceiling: float,
     reserve: float,
+    first_reserve: float = 0.0,
 ) -> JudgeResult | None:
     """One judge call, logged. An unusable reply is retried once, but only if the cap still pays for the retry and
-    `reserve` (what the controls still need). Returns the last result, or None when not even the first call is affordable."""
+    `reserve` (money kept for the controls still to run). `first_reserve` is kept back from the first attempt too, for
+    calls that are not part of the planned worst case (re-judges). None when not even the first call is affordable."""
     result: JudgeResult | None = None
     for attempt in (1, 2):
-        if not budget.can_afford(ceiling if attempt == 1 else ceiling + reserve):
+        if not budget.can_afford(ceiling + (first_reserve if attempt == 1 else reserve)):
             break
         result = judge_fn(spec, texts, facts, ceiling)
         budget.charge(result.cost_usd)
@@ -349,7 +355,8 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
     Returns the pass-rule record and each fact's status (ok, miss or unconfirmed). Every paid call is in rec.calls.
     """
     budget = Budget(cfg.cap_usd)
-    rec = RunRecord(cap_usd=cfg.cap_usd)
+    rec = RunRecord(cap_usd=cfg.cap_usd, journal=workroot / "calls.jsonl")
+    rec.journal.write_text("")  # a fresh journal for this run
     statuses: dict[str, str] = {}
     first: tuple[RequestSpec, dict[str, str]] | None = None
 
@@ -380,7 +387,7 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
             continue
 
         def rejudge(fid: str, spec: RequestSpec = spec, texts: dict[str, str] = texts, name: str = name) -> FactAnswer | None:
-            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name, CONTROL_RESERVE)
+            return _single(judge_fn, spec, texts, spec.fact(fid), budget, rec, name, CONTROL_RESERVE, CONTROL_RESERVE)
 
         status: dict[str, str] = resolve_facts(jr.facts, joined(texts), rejudge)
         for fid, st_value in status.items():
@@ -397,13 +404,14 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
         spec, texts = first
         anchored: Fact = next(f for f in spec.facts if f.kind == "must" and f.anchor is not None)
         mutated: dict[str, str] = drop_fact(texts, anchored)
-        jr = _judge_call(judge_fn, spec, mutated, spec.facts, budget, rec, spec.request, "C1", JUDGE_BUDGET, 0.0)
+        # C1 keeps C2's money back for its retry and for its own re-judge.
+        jr = _judge_call(judge_fn, spec, mutated, spec.facts, budget, rec, spec.request, "C1", JUDGE_BUDGET, JUDGE_BUDGET)
         if jr is not None and jr.ok:
             first_answer: FactAnswer = jr.facts.get(anchored.id, FactAnswer("missing", ""))
             st: dict[str, str] = resolve_facts(
                 {anchored.id: first_answer},
                 joined(mutated),
-                lambda fid: _single(judge_fn, spec, mutated, anchored, budget, rec, spec.request, 0.0),
+                lambda fid: _single(judge_fn, spec, mutated, anchored, budget, rec, spec.request, JUDGE_BUDGET, JUDGE_BUDGET),
             )
             c1: str | None = st.get(anchored.id)
             rec.controls["C1"] = None if c1 == "unconfirmed" else (c1 == "miss")
@@ -411,7 +419,8 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
         if fr_id is not None:
             jr2 = _judge_call(judge_fn, spec, blurred, spec.facts, budget, rec, spec.request, "C2", JUDGE_BUDGET, 0.0)
             verdict: str | None = jr2.acceptance.get(fr_id) if jr2 is not None and jr2.ok else None
-            rec.controls["C2"] = None if verdict is None else verdict == "restated"
+            # Only the two verdicts count; anything else (an empty or unknown answer) means the control was not judged.
+            rec.controls["C2"] = verdict == "restated" if verdict in ("observable", "restated") else None
     rec.spent_usd = budget.spent_usd
     return rec, statuses
 
@@ -425,9 +434,12 @@ def _single(
     rec: RunRecord,
     name: str,
     reserve: float,
+    first_reserve: float,
 ) -> FactAnswer | None:
     """One single-fact re-judge, logged. None when it cannot be afforded or no usable reply came back."""
-    jr: JudgeResult | None = _judge_call(judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", REJUDGE_BUDGET, reserve)
+    jr: JudgeResult | None = _judge_call(
+        judge_fn, spec, texts, (fact,), budget, rec, name, f"rejudge {fact.id}", REJUDGE_BUDGET, reserve, first_reserve
+    )
     if jr is None or not jr.ok:
         return None
     return jr.facts.get(fact.id, FactAnswer("missing", ""))

@@ -679,5 +679,84 @@ class LiveCallLog(FakeRun):
             self.assertEqual(live.redact("a sk-or-test-0123456789 b"), "a sk-or-test-0123456789 b")
 
 
+class ReviewRoundFour(FakeRun):
+    """Second review round on the requirement layouts, the reserves, the journal and the adapter's cost."""
+
+    def test_prd_requirement_prose_is_not_blurred_only_its_criteria(self) -> None:
+        text = (
+            "**FR-1.1:** first line of the requirement.\nits second line of prose.\n- criterion one\n- criterion two\n\n**FR-1.2:** next.\n- keep\n"
+        )
+        out = checks.blur_acceptance({"prd.md": text}, "prd.md")[0]["prd.md"]
+        self.assertIn("its second line of prose.", out)
+        self.assertNotIn("criterion one", out)
+        self.assertIn("- keep", out)
+
+    def test_prd_criteria_label_after_a_blank_line_is_blurred(self) -> None:
+        text = "**FR-1.1:** first.\n\n**Acceptance criteria:**\n- a\n- b\n\n**FR-1.2:** second.\n- c\n"
+        blurred, fr_id = checks.blur_acceptance({"prd.md": text}, "prd.md")
+        out = blurred["prd.md"]
+        self.assertEqual(fr_id, "FR-1.1")
+        self.assertNotIn("- a", out)
+        self.assertNotIn("- b", out)
+        self.assertIn("- works correctly", out)
+        self.assertIn("- c", out)
+
+    def test_empty_acceptance_verdict_is_not_run_not_not_caught(self) -> None:
+        def judge(spec, texts, facts, budget):
+            res = self.judge_all_specified(spec, texts, facts, budget)
+            return JudgeResult(True, 0.05, res.facts, dict.fromkeys(res.acceptance, ""))
+
+        rec, _ = live.run_live(self.cfg(10.0), self.draft_stub, judge, self.workroot)
+        self.assertIsNone(rec.controls["C2"])
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
+    def test_journal_keeps_paid_calls_when_the_run_dies_midway(self) -> None:
+        state = {"judge_calls": 0}
+
+        def judge(spec, texts, facts, budget):
+            state["judge_calls"] += 1
+            if state["judge_calls"] == 2:
+                raise RuntimeError("interrupted")
+            return self.judge_all_specified(spec, texts, facts, budget)
+
+        with self.assertRaises(RuntimeError):
+            live.run_live(self.cfg(10.0), self.draft_stub, judge, self.workroot)
+        lines = (self.workroot / "calls.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(lines[0])["call"], "draft")
+        self.assertEqual(json.loads(lines[1])["call"], "judge")
+
+    def test_reply_without_usage_is_charged_the_full_ceiling(self) -> None:
+        spec = checks.load_request("04-tech-sqlite")
+        body = json.dumps({"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]})
+        out = io.StringIO()
+        with (
+            mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "k"}),
+            mock.patch.object(judge_openrouter, "call", return_value=json.loads(body)),
+            mock.patch.object(sys, "stdin", io.StringIO("prompt")),
+            mock.patch.object(sys, "stdout", out),
+        ):
+            judge_openrouter.main(["--max-budget-usd", "0.5"])
+        envelope = json.loads(out.getvalue())
+        self.assertEqual(envelope["total_cost_usd"], 0.5)
+        self.assertEqual(spec.request, "04-tech-sqlite")
+
+    def test_c1_retry_is_refused_when_it_would_take_the_money_c2_needs(self) -> None:
+        # drafter 2.00 + main judge 0.05 leaves 1.05 before C1. C1's first reply costs 0.50 and is unusable, leaving 0.55:
+        # enough for C2 (0.50) but not for a retry, which would need 0.50 plus the 0.50 kept for C2. The retry is refused.
+        state = {"n": 0}
+
+        def judge(spec, texts, facts, budget):
+            state["n"] += 1
+            if state["n"] == 2:
+                return JudgeResult(False, 0.5, reason="reply has no JSON object")
+            return self.judge_all_specified(spec, texts, facts, budget)
+
+        rec, _ = live.run_live(self.cfg(3.10), self.draft_stub, judge, self.workroot)
+        self.assertEqual([c["attempt"] for c in rec.calls if c["call"] == "C1"], [1])
+        self.assertIsNotNone(rec.controls["C2"])
+        self.assertIsNone(rec.controls["C1"])
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
+
 if __name__ == "__main__":
     unittest.main()
