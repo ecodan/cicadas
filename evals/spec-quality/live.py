@@ -108,7 +108,7 @@ def _inline(label: str, path: Path) -> str:
 
 
 def fixture_repo_files() -> list[Path]:
-    """Every file of the fixture repo, sorted. The drafter gets these inline and has no tools."""
+    """Every regular file of the fixture repo, sorted (symlinks are skipped). The drafter gets these inline and has no tools."""
     root: Path = FIXTURE_REPO.resolve()
     files: list[Path] = []
     for p in FIXTURE_REPO.rglob("*"):
