@@ -2,7 +2,7 @@
   "request": "04-tech-sqlite",
   "path": "technical-brief",
   "forbid": [
-    "pip install(?!\\s+(-e\\s+)?\\.(?![\\w\\[/.-]))",
+    "pip install(?!(?:\\s+-e)?\\s+\\.(?=[ \\t]*(?:\\n|$|[`.,;:!?)])))",
     "requirements\\.txt",
     "poetry add"
   ],

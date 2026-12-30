@@ -210,12 +210,19 @@ class Forbid(unittest.TestCase):
         return checks.forbid_hits(SPEC_04, {"approach.md": line + "\n"})
 
     def test_installing_the_project_itself_is_allowed(self) -> None:
-        for line in ("Run `python -m pip install -e .` before the tests.", "pip install -e . then run pytest", "pip install ."):
+        for line in ("Run `python -m pip install -e .` before the tests.", "pip install -e .", "pip install ."):
             with self.subTest(line=line):
                 self.assertEqual(self.hits(line), [])
 
     def test_adding_a_dependency_is_caught(self) -> None:
-        for line in ("pip install requests", "pip install tt-sqlite", "python -m pip install -e .[dev]", "pip install -e ./vendored"):
+        for line in (
+            "pip install requests",
+            "pip install tt-sqlite",
+            "python -m pip install -e .[dev]",
+            "pip install -e ./vendored",
+            "pip install . sqlite-utils",
+            "pip install -e . requests",
+        ):
             with self.subTest(line=line):
                 self.assertTrue(self.hits(line))
 
@@ -395,6 +402,57 @@ class ControlGate(Harness):
         self.assertEqual(self.draft_calls, 0)
         self.assertEqual(checks.verdict(rec)[0], "invalid")
 
+    def test_c1_is_not_caught_by_an_invented_quote_or_by_a_present_answer(self) -> None:
+        def invents_f5(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if is_control(texts) and "email" not in checks.joined(texts).lower():
+                answers = dict(res.facts)
+                answers["F5"] = FactAnswer("specified", "the notifier sends an email to the user")
+                return JudgeResult(True, 0.01, answers, res.acceptance)
+            return res
+
+        rec, _ = self.run_live(invents_f5)
+        self.assertIs(rec.controls["C1"], False)
+        self.assertEqual(self.draft_calls, 0)
+        self.assertIn("control C1 not caught by the judge", checks.verdict(rec)[1])
+        self.assertEqual(len(checks.verdict(rec)[1]), len(set(checks.verdict(rec)[1])))
+
+    def test_c1_re_judge_that_disagrees_is_not_a_catch(self) -> None:
+        def first_missing_then_present(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if not is_control(texts) or "email" in checks.joined(texts).lower() or len(facts) > 1:
+                return res
+            return JudgeResult(True, 0.01, {"F5": FactAnswer("specified", "x" * 25)}, res.acceptance)
+
+        rec, _ = self.run_live(first_missing_then_present)
+        self.assertIs(rec.controls["C1"], False)
+        self.assertEqual(self.draft_calls, 0)
+
+    def test_c1_with_no_answer_for_f5_is_not_run_not_caught(self) -> None:
+        def says_nothing_about_f5(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if is_control(texts) and "email" not in checks.joined(texts).lower():
+                return JudgeResult(True, 0.01, {}, res.acceptance)
+            return res
+
+        rec, _ = self.run_live(says_nothing_about_f5)
+        self.assertIsNone(rec.controls["C1"])
+        self.assertIn("control C1 not run", checks.verdict(rec)[1])
+        self.assertEqual(self.draft_calls, 0)
+
+    def test_good_copy_that_leaves_a_fact_unanswered_fails_the_gate(self) -> None:
+        def skips_f2_on_the_good_copy(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if is_control(texts) and "email" in checks.joined(texts).lower():
+                answers = {k: v for k, v in res.facts.items() if k != "F2"}
+                return JudgeResult(True, 0.01, answers, res.acceptance)
+            return res
+
+        rec, _ = self.run_live(skips_f2_on_the_good_copy)
+        self.assertTrue(any("F2" in g for g in rec.gate_failures), rec.gate_failures)
+        self.assertEqual(self.draft_calls, 0)
+        self.assertEqual(checks.verdict(rec)[0], "invalid")
+
     def test_control_judge_reply_that_stays_unusable_is_not_run(self) -> None:
         def c1_unusable(spec, texts, facts, budget):
             if "email" not in checks.joined(texts).lower():
@@ -456,7 +514,7 @@ class ControlsOnly(Harness):
         rec = live.run_controls_only(0.03, control_judge, self.workroot)
         self.assertEqual(len(rec.calls), 3)  # good, C1 and its re-judge; C2 is refused
         self.assertIsNone(rec.controls["C2"])
-        self.assertIn("control C2 not run", rec.gate_failures)
+        self.assertIn("control C2 not run", checks.verdict(rec)[1])
         self.assertLessEqual(rec.spent_usd, 0.03 + 1e-9)
 
 
@@ -638,6 +696,16 @@ class SavedExamples(unittest.TestCase):
 
 
 class Redaction(unittest.TestCase):
+    def test_reply_that_does_not_answer_every_fact_is_unusable(self) -> None:
+        spec = checks.load_request("04-tech-sqlite")
+        reply = json.dumps({"facts": [{"id": "F1", "verdict": "missing", "quote": ""}], "acceptance": []})
+        envelope = json.dumps({"result": reply, "total_cost_usd": 0.002, "finish_reason": "stop", "completion_tokens": 50})
+        with mock.patch.object(live.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout=envelope, stderr="")):
+            res = live.openrouter_judge(spec, stub_texts(), spec.facts, 0.5)
+        self.assertFalse(res.ok)
+        self.assertIn("does not answer", res.reason)
+        self.assertIn("F2", res.reason)
+
     def test_redaction_removes_the_key_value_from_anything_kept(self) -> None:
         with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "sk-or-test-0123456789"}):
             self.assertEqual(live.redact("a sk-or-test-0123456789 b"), "a [redacted] b")

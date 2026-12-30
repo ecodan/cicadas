@@ -127,8 +127,9 @@ def controls_only(cap: float) -> int:
         return res
 
     rec: RunRecord = run_controls_only(cap, judge_fn, run_dir)
-    status: str = "invalid" if rec.gate_failures else "pass"
-    reasons: list[str] = rec.gate_failures or ["control gate passed: good copy clean, C1 and C2 caught"]
+    status, reasons = verdict(rec)
+    if status == "pass":
+        reasons = ["control gate passed: good copy clean, C1 and C2 caught"]
     lines: list[str] = [
         f"# Spec-quality control gate {run_dir.name}",
         "",
@@ -149,7 +150,7 @@ def controls_only(cap: float) -> int:
         print(f"  - {r}")
     print(f"spend: OpenRouter ${spend['openrouter']:.4f}, total ${rec.spent_usd:.4f} of ${cap:.2f}")
     print(f"report: {run_dir / 'report.md'}")
-    return {"pass": 0, "invalid": 3}[status]
+    return {"pass": 0, "fail": 1, "invalid": 3}[status]
 
 
 def live(requests: tuple[str, ...], cap: float) -> int:

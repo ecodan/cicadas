@@ -50,8 +50,9 @@ JUDGE_ADAPTER: Path = HERE / "judge_openrouter.py"
 DEFAULT_DRAFTER_MODEL: str = "sonnet"
 DEFAULT_JUDGE_MODEL: str = "z-ai/glm-5.3-flash"
 
-# Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling
-# covers the largest possible reply: 16,000 output tokens at $0.00000025 is $0.004, plus the prompt (see judge_openrouter.py).
+# Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling covers a
+# full 16,000-token reply from the default judge (GLM 5.3 Flash: $0.25 per million output tokens, so $0.004, plus the prompt).
+# plan() cuts max_tokens to what the ceiling pays for, so a pricier judge model gets a shorter reply, not a larger bill.
 DRAFTER_BUDGET: float = 0.75  # about four times the largest measured draft
 JUDGE_BUDGET: float = 0.01  # covers a full 16,000-token reply plus its prompt
 CONTROLS_CAP: float = 0.25  # the default cap for --controls-only
@@ -296,6 +297,11 @@ def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact
         return JudgeResult(False, cost, reason="reply is not valid JSON", raw=raw)
     if not isinstance(obj, dict):
         return JudgeResult(False, cost, reason="reply JSON is not an object", raw=raw)
+    listed: object = obj.get("facts", [])
+    answered: set[str] = {str(a.get("id", "")) for a in listed if isinstance(a, dict)} if isinstance(listed, list) else set()
+    unanswered: list[str] = [f.id for f in facts if f.id not in answered]
+    if unanswered:
+        return JudgeResult(False, cost, reason=f"reply does not answer {', '.join(unanswered)}", raw=raw)
     answers: dict[str, FactAnswer] = parse_fact_answers(obj, tuple(f.id for f in facts))
     items: object = obj.get("acceptance", [])
     acceptance: dict[str, str] = {}
@@ -371,8 +377,10 @@ def _record(rec: RunRecord, name: str, label: str, attempt: int, ok: bool, cost:
 def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     """Judge the good copy, then C1 and C2, before any draft is paid for. Sets rec.controls and rec.gate_failures.
 
-    The good copy must come back clean: every fact confirmed and every requirement's criteria observable. C1 is caught when
-    the judge says fact C1_FACT is missing. C2 is caught when the judge says C2_REQUIREMENT's criteria only restate it.
+    The good copy must come back clean: every fact confirmed and every requirement's criteria observable. C1 is caught only
+    when the judge says fact C1_FACT is missing and the re-judge agrees; a present or unverifiable answer is not a catch.
+    C2 is caught when the judge says C2_REQUIREMENT's criteria only restate it. verdict() reports each control that is not
+    caught or not run, so this function does not repeat those reasons.
     """
     spec: RequestSpec = load_request(CONTROL_REQUEST)
     rec.controls = dict.fromkeys(CONTROLS)
@@ -381,6 +389,9 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     if jr is None or not jr.ok:
         rec.gate_failures.append("good copy: judge not usable" + (f" ({jr.reason})" if jr is not None else ": cap"))
     else:
+        unanswered: list[str] = [f.id for f in spec.facts if f.id not in jr.facts]
+        if unanswered:
+            rec.gate_failures.append(f"good copy: not answered: {', '.join(unanswered)}")
         statuses: dict[str, str] = resolve_facts(
             jr.facts, joined(good), lambda fid: _single(judge_fn, spec, good, spec.fact(fid), budget, rec, "controls")
         )
@@ -392,13 +403,14 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     c1: dict[str, str] = control_texts(C1_COPY)
     jr1: JudgeResult | None = _judge_call(judge_fn, spec, c1, spec.facts, budget, rec, "controls", "C1", JUDGE_BUDGET)
     if jr1 is not None and jr1.ok:
-        fact: Fact = spec.fact(C1_FACT)
-        st1: dict[str, str] = resolve_facts(
-            {fact.id: jr1.facts.get(fact.id, FactAnswer("missing", ""))},
-            joined(c1),
-            lambda fid: _single(judge_fn, spec, c1, spec.fact(fid), budget, rec, "controls"),
-        )
-        rec.controls["C1"] = None if st1.get(fact.id) == "unconfirmed" else st1.get(fact.id) == "miss"
+        first: FactAnswer | None = jr1.facts.get(C1_FACT)
+        if first is None:
+            rec.controls["C1"] = None  # not answered: not run
+        elif first.verdict != "missing":
+            rec.controls["C1"] = False  # the judge says the fact is there
+        else:
+            again: FactAnswer | None = _single(judge_fn, spec, c1, spec.fact(C1_FACT), budget, rec, "controls")
+            rec.controls["C1"] = None if again is None else again.verdict == "missing"
 
     c2: dict[str, str] = control_texts(C2_COPY)
     jr2: JudgeResult | None = _judge_call(judge_fn, spec, c2, spec.facts, budget, rec, "controls", "C2", JUDGE_BUDGET)
@@ -406,11 +418,10 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
         verdict: str | None = jr2.acceptance.get(C2_REQUIREMENT)
         rec.controls["C2"] = verdict == "restated" if verdict in ("observable", "restated") else None
 
-    for control in CONTROLS:
-        if rec.controls.get(control) is None:
-            rec.gate_failures.append(f"control {control} not run")
-        elif rec.controls.get(control) is False:
-            rec.gate_failures.append(f"control {control} not caught by the judge")
+
+def gate_passed(rec: RunRecord) -> bool:
+    """The gate passes only when the good copy is clean and both controls are caught."""
+    return not rec.gate_failures and all(rec.controls.get(c) is True for c in CONTROLS)
 
 
 def run_controls_only(cap: float, judge_fn: JudgeFn, workroot: Path) -> RunRecord:
@@ -433,7 +444,7 @@ def run_live(cfg: LiveConfig, draft_fn: DraftFn, judge_fn: JudgeFn, workroot: Pa
     rec.journal.write_text("")
     statuses: dict[str, str] = {}
     judge_controls(judge_fn, budget, rec)
-    if rec.gate_failures:
+    if not gate_passed(rec):
         rec.spent_usd = budget.spent_usd
         return rec, statuses
 
