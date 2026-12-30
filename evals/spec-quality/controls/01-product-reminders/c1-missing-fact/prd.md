@@ -1,5 +1,5 @@
 ---
-summary: "Users of the tasktracker CLI forget deadlines. A new `tt remind` command prints overdue tasks first, marked OVERDUE, followed by tasks due within the next N days (default 3, set with --days). Output is console only, through notifications.py."
+summary: "Users of the tasktracker CLI forget deadlines. A new `tt remind` command prints overdue tasks first, marked OVERDUE, followed by tasks due within the next N days (default 3, set with --days). Output goes to the console through notifications.py."
 phase: "clarify"
 when_to_load:
   - "When defining or reviewing the scope and behavior of due-date reminders."
@@ -55,13 +55,13 @@ People who track tasks with `tt` forget deadlines. `tt list` mixes all tasks tog
 
 Sam records tasks with due dates using `tt add` but rarely reads the full list, so deadlines slip by. Sam learns of `tt remind` from the README and runs it at the start of the day. The late report appears at the top, marked `OVERDUE`, with the work due in the next three days below it. Before a busy week, Sam runs `tt remind --days 7` to look further ahead.
 
-**Requirements Revealed:** overdue marking, urgency ordering, upcoming window, adjustable window, console output.
+**Requirements Revealed:** overdue marking, urgency ordering, upcoming window, adjustable window, printed output.
 
 ### Journey Requirements Summary
 
 | User Type | Key Requirements |
 |-----------|-----------------|
-| **Solo CLI user** | overdue marking, urgency ordering, adjustable upcoming window, console output |
+| **Solo CLI user** | overdue marking, urgency ordering, adjustable upcoming window, printed output |
 
 ## Scope
 
@@ -103,7 +103,7 @@ Sam records tasks with due dates using `tt add` but rarely reads the full list, 
 - Overdue tasks are printed however old they are and whatever the value of N.
 - Within each group, tasks are ordered by due date, earliest first, then by ID.
 
-**FR-1.4:** Reminders are console output produced through `notifications.py`.
+**FR-1.4:** Reminders are printed through `notifications.py`.
 - Each task takes one line. Overdue: `OVERDUE ID TITLE (due YYYY-MM-DD)`. Upcoming: `ID TITLE (due YYYY-MM-DD)`.
 - When no task qualifies, the command prints `no reminders`.
 - The command exits with code 0 in both cases.
@@ -112,7 +112,7 @@ Sam records tasks with due dates using `tt add` but rarely reads the full list, 
 
 - **Performance:** One pass to select tasks and one sort per group, over the single local store.
 - **Reliability:** `tt remind` does not modify the task store. A missing store prints `no reminders`.
-- **Security:** No network access and no new input source beyond the `--days` integer.
+- **Security:** No new input source beyond the `--days` integer.
 - **Maintainability:** No new dependencies. Selection and formatting take `today` as an argument so tests do not depend on the clock.
 
 ## Open Questions

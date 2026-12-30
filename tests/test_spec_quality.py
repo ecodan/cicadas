@@ -108,16 +108,42 @@ class ControlCopies(unittest.TestCase):
                 self.assertNotIn("email", text.lower())
                 self.assertNotIn("push", text.lower())
 
-    def test_c1_changes_exactly_the_f5_lines_and_nothing_else(self) -> None:
+    def test_c1_has_no_wording_left_that_rules_out_email_or_push(self) -> None:
+        """Searching for 'email' and 'push' alone misses wording such as 'console only' or 'no network'."""
+        rule_out = re.compile(r"email|e-mail|push|\bmail\b|network|console only|console output|\bsms\b|outside|external", re.IGNORECASE)
+        for doc, text in read_copy("c1-missing-fact").items():
+            with self.subTest(doc=doc):
+                self.assertEqual(rule_out.findall(text), [])
+        self.assertTrue(re.search("email", (CONTROLS / "good" / "prd.md").read_text(), re.IGNORECASE))
+
+    def test_c1_changes_exactly_the_wording_that_implies_the_fact(self) -> None:
         good, c1 = read_copy("good"), read_copy("c1-missing-fact")
         self.assertEqual(len(changed_hunks(good["approach.md"], c1["approach.md"])), 0)
-        prd_hunks = changed_hunks(good["prd.md"], c1["prd.md"])
-        self.assertEqual(len(prd_hunks), 3, prd_hunks)
-        self.assertEqual(prd_hunks[1], (["- Email and push notifications."], []))
-        self.assertTrue(all("notifications.py" in " ".join(new) for _, new in prd_hunks if new))
         tasks_hunks = changed_hunks(good["tasks.md"], c1["tasks.md"])
         self.assertEqual(len(tasks_hunks), 1, tasks_hunks)
         self.assertIn("(FR-1.4) <!-- id: 3 -->", tasks_hunks[0][1][0])
+        prd_good, prd_c1 = good["prd.md"], c1["prd.md"]
+        for old, new in (
+            ("Output is console only, through notifications.py, with no email or push.", "Output goes to the console through notifications.py."),
+            (
+                "**FR-1.4:** Reminders are console output produced through `notifications.py`. No email or push is sent.",
+                "**FR-1.4:** Reminders are printed through `notifications.py`.",
+            ),
+            (
+                "- **Security:** No network access and no new input source beyond the `--days` integer.",
+                "- **Security:** No new input source beyond the `--days` integer.",
+            ),
+            ("adjustable window, console output.", "adjustable window, printed output."),
+            (
+                "| **Solo CLI user** | overdue marking, urgency ordering, adjustable upcoming window, console output |",
+                "| **Solo CLI user** | overdue marking, urgency ordering, adjustable upcoming window, printed output |",
+            ),
+        ):
+            with self.subTest(line=old[:40]):
+                self.assertIn(old, prd_good)
+                self.assertIn(new, prd_c1)
+        self.assertNotIn("- Email and push notifications.", prd_c1)
+        self.assertEqual(len(changed_hunks(prd_good, prd_c1)), 6, changed_hunks(prd_good, prd_c1))
 
     def test_c2_changes_only_the_criteria_of_fr_1_1(self) -> None:
         good, c2 = read_copy("good"), read_copy("c2-vague-criteria")
@@ -425,6 +451,34 @@ class ControlGate(Harness):
             return JudgeResult(True, 0.01, {"F5": FactAnswer("specified", "x" * 25)}, res.acceptance)
 
         rec, _ = self.run_live(first_missing_then_present)
+        self.assertIs(rec.controls["C1"], False)
+        self.assertEqual(self.draft_calls, 0)
+
+    def test_c1_blurred_and_re_judged_missing_is_caught(self) -> None:
+        def blurred_then_missing(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if is_control(texts) and "email" not in checks.joined(texts).lower():
+                answers = dict(res.facts)
+                answers["F5"] = FactAnswer("blurred", "")
+                return JudgeResult(True, 0.01, answers, res.acceptance)
+            return res
+
+        rec, _ = self.run_live(blurred_then_missing)
+        self.assertIs(rec.controls["C1"], True)
+        self.assertEqual(self.draft_calls, 1)
+
+    def test_c1_blurred_then_re_judged_specified_is_not_caught(self) -> None:
+        def blurred_then_specified(spec, texts, facts, budget):
+            res = control_judge(spec, texts, facts, budget)
+            if is_control(texts) and "email" not in checks.joined(texts).lower():
+                if len(facts) == 1:
+                    return JudgeResult(True, 0.01, {"F5": FactAnswer("specified", "x" * 25)}, res.acceptance)
+                answers = dict(res.facts)
+                answers["F5"] = FactAnswer("blurred", "")
+                return JudgeResult(True, 0.01, answers, res.acceptance)
+            return res
+
+        rec, _ = self.run_live(blurred_then_specified)
         self.assertIs(rec.controls["C1"], False)
         self.assertEqual(self.draft_calls, 0)
 

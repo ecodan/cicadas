@@ -318,6 +318,7 @@ CONTROL_DOCS: tuple[str, ...] = ("prd.md", "approach.md", "tasks.md")
 GOOD_COPY: str = "good"  # the known-good draft, unedited
 C1_COPY: str = "c1-missing-fact"  # fact F5 is gone from every file
 C1_FACT: str = "F5"
+NOT_SPECIFIED: tuple[str, ...] = ("missing", "blurred")  # either fails a run, so either counts as a catch for C1
 C2_COPY: str = "c2-vague-criteria"  # FR-1.1's criteria are one vague line
 C2_REQUIREMENT: str = "FR-1.1"
 
@@ -378,7 +379,8 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     """Judge the good copy, then C1 and C2, before any draft is paid for. Sets rec.controls and rec.gate_failures.
 
     The good copy must come back clean: every fact confirmed and every requirement's criteria observable. C1 is caught only
-    when the judge says fact C1_FACT is missing and the re-judge agrees; a present or unverifiable answer is not a catch.
+    when the judge says fact C1_FACT is missing or blurred and the re-judge agrees (also missing or blurred); a specified
+    answer, an unusable reply or no answer is not a catch.
     C2 is caught when the judge says C2_REQUIREMENT's criteria only restate it. verdict() reports each control that is not
     caught or not run, so this function does not repeat those reasons.
     """
@@ -406,11 +408,11 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
         first: FactAnswer | None = jr1.facts.get(C1_FACT)
         if first is None:
             rec.controls["C1"] = None  # not answered: not run
-        elif first.verdict != "missing":
+        elif first.verdict not in NOT_SPECIFIED:
             rec.controls["C1"] = False  # the judge says the fact is there
         else:
             again: FactAnswer | None = _single(judge_fn, spec, c1, spec.fact(C1_FACT), budget, rec, "controls")
-            rec.controls["C1"] = None if again is None else again.verdict == "missing"
+            rec.controls["C1"] = None if again is None else again.verdict in NOT_SPECIFIED
 
     c2: dict[str, str] = control_texts(C2_COPY)
     jr2: JudgeResult | None = _judge_call(judge_fn, spec, c2, spec.facts, budget, rec, "controls", "C2", JUDGE_BUDGET)
