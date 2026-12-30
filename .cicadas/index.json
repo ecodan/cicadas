@@ -520,6 +520,13 @@
       "summary": "Removed Progress checklists and Project Classification from spec templates; plain-writing instructions; merged PR #42 requirement-id fix",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-30T00:03:22.735091+00:00",
+      "branch": "skill-split",
+      "summary": "Split SKILL.md into a core and operation files; Builder override rule added after the pilot; canon reset-rule references updated",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

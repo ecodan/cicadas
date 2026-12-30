@@ -1,54 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "skill-split": {
-      "intent": "Split SKILL.md into a short core plus per-activity operation files, with no rule dropped or weakened",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-29T17:54:31.124150+00:00",
-      "worktree_path": "~/orca/workspaces/cicadas/skill-split-initiative-skill-split"
-    }
-  },
-  "branches": {
-    "feat/skill-split-equivalence": {
-      "intent": "Equivalence checker: frozen baseline, line ledger, pointer and gate checks, run against today's SKILL.md",
-      "modules": [
-        "tests"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-29T17:55:02.064941+00:00",
-      "worktree_path": "~/orca/workspaces/cicadas/skill-split-feat-skill-split-equivalence",
-      "initiative": "skill-split"
-    },
-    "feat/skill-split-copy": {
-      "intent": "Additive copy: operations/ and reference/ as verbatim copies of the baseline blocks; SKILL.md unchanged",
-      "modules": [
-        "src/cicadas/reference",
-        "src/cicadas/operations"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-29T18:06:41.453585+00:00",
-      "worktree_path": "~/orca/workspaces/cicadas/skill-split-feat-skill-split-copy",
-      "initiative": "skill-split"
-    },
-    "feat/skill-split-core": {
-      "intent": "Core shrink with every dependent: core SKILL.md, validator, tuner, installer bundle for Cursor, packaging, tests, docs. Not merged into the initiative until the pilot and an independent wording reading pass.",
-      "modules": [
-        "src/cicadas/SKILL.md",
-        "src/cicadas/implementation.md",
-        "README.md",
-        "CLAUDE.md",
-        "src/cicadas/scripts",
-        "tests",
-        "src/cicadas/headless/HEADLESS.md",
-        "tools/tuner",
-        "install.sh",
-        "docs"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-29T18:10:15.289515+00:00",
-      "worktree_path": "~/orca/workspaces/cicadas/skill-split-feat-skill-split-core",
-      "initiative": "skill-split"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }
