@@ -51,9 +51,9 @@ JUDGE_ADAPTER: Path = HERE / "judge_openrouter.py"
 DEFAULT_DRAFTER_MODEL: str = "sonnet"
 DEFAULT_JUDGE_MODEL: str = "thinkingmachines/inkling-2-small"  # the judge that passed 10 of 10 gates on 2026-12-30
 
-# Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling covers a
-# full 16,000-token reply from the default judge (GLM 5.3 Flash: $0.25 per million output tokens, so $0.004, plus the prompt).
-# plan() cuts max_tokens to what the ceiling pays for, so a pricier judge model gets a shorter reply, not a larger bill.
+# Per-call ceilings. Measured: a drafter run cost $0.16 to $0.20 and a judge call under $0.003. The judge ceiling is one number
+# for every judge model. plan() cuts max_tokens to what the ceiling pays for: for the default judge (inkling-2-small, $1.50 per
+# million output tokens) that is about 6,000 tokens on a control copy, not 16,000. The measured replies used at most 1,324.
 DRAFTER_BUDGET: float = 0.75  # about four times the largest measured draft
 JUDGE_BUDGET: float = 0.01  # covers a full 16,000-token reply plus its prompt
 CONTROLS_CAP: float = 0.25  # the default cap for --controls-only
@@ -414,6 +414,8 @@ def vote(judge_fn: JudgeFn, spec: RequestSpec, texts: dict[str, str], budget: Bu
             replies.append(jr)
     reqs: list[str] = requirement_ids(texts.get("prd.md", texts.get("technical-brief.md", "")))
     if len(replies) < VOTES:
+        # a retry the cap refused leaves the last reply unusable, with no None to show it: that is a cap stop too
+        capped = capped or not budget.can_afford(JUDGE_BUDGET)
         return Vote({f.id: "unconfirmed" for f in spec.facts}, dict.fromkeys(reqs), len(replies), capped)
     body: str = joined(texts)
     status: dict[str, str] = {}
@@ -433,15 +435,17 @@ def judge_controls(judge_fn: JudgeFn, budget: Budget, rec: RunRecord) -> None:
     """The control gate: the good copy, then C1 and C2, each by a majority of VOTES. Sets rec.controls and rec.gate_failures.
 
     The good copy must be clean: every fact ok and every requirement's criteria observable. C1 is caught when fact C1_FACT
-    is a majority missing or blurred. C2 is caught when C2_REQUIREMENT's criteria are a majority restated. No majority
-    leaves a control not run. verdict() reports each control that is not caught or not run.
+    is a majority missing or blurred. C2 is caught when C2_REQUIREMENT's criteria are a majority restated. Usable votes with
+    no majority are reported as no majority; fewer than VOTES usable replies (or a cap stop) leaves a control not run.
+    verdict() reports each control that is not caught, has no majority, or is not run.
     """
     spec: RequestSpec = load_request(CONTROL_REQUEST)
     rec.controls = dict.fromkeys(CONTROLS)
     good: dict[str, str] = control_texts(GOOD_COPY)
     vg: Vote = vote(judge_fn, spec, good, budget, rec, "controls", GOOD_COPY)
-    rec.gate_failures += [f"good copy: {fid} {'no majority' if st == 'unconfirmed' else st}" for fid, st in vg.status.items() if st != "ok"]
-    rec.gate_failures += [f"good copy: {fr} criteria {a or 'no majority'}" for fr, a in vg.acceptance.items() if a != "observable"]
+    unsettled: str = "no majority" if vg.usable >= VOTES and not vg.capped else "not run"
+    rec.gate_failures += [f"good copy: {fid} {unsettled if st == 'unconfirmed' else st}" for fid, st in vg.status.items() if st != "ok"]
+    rec.gate_failures += [f"good copy: {fr} criteria {a or unsettled}" for fr, a in vg.acceptance.items() if a != "observable"]
 
     c1: dict[str, str] = control_texts(C1_COPY)
     v1: Vote = vote(judge_fn, spec, c1, budget, rec, "controls", "C1")
@@ -482,9 +486,11 @@ def wrong_votes(calls: list[dict[str, object]], good_body: str, requirements: li
             out += [
                 f"{copy} vote {vote_no} {fid}: {v} {q!r}" for fid, (v, q) in answers.items() if v != "specified" or not quote_in_draft(q, good_body)
             ]
-            out += [f"{copy} vote {vote_no} {fr}: {acceptance.get(fr) or 'not judged'}" for fr in requirements if acceptance.get(fr) != "observable"]
         elif copy == "C1":
             out += [f"{copy} vote {vote_no} {C1_FACT}: specified {q!r}" for fid, (v, q) in answers.items() if fid == C1_FACT and v == "specified"]
+        if copy in (GOOD_COPY, "C1"):
+            # the good copy and C1 share their requirement criteria: each must be observable
+            out += [f"{copy} vote {vote_no} {fr}: {acceptance.get(fr) or 'not judged'}" for fr in requirements if acceptance.get(fr) != "observable"]
         elif copy == "C2":
             for fr in requirements:
                 expected: str = "restated" if fr == C2_REQUIREMENT else "observable"

@@ -502,6 +502,18 @@ class ControlGate(Harness):
         self.assertIn("control C1 no majority", reasons)
         self.assertEqual(self.draft_calls, 0)
 
+    def test_good_copy_with_no_usable_reply_is_not_run_not_no_majority(self) -> None:
+        def good_unusable(spec, texts, facts, budget):
+            if is_control(texts) and "email" in checks.joined(texts).lower():
+                return JudgeResult(False, 0.01, reason="reply has no JSON object")
+            return control_judge(spec, texts, facts, budget)
+
+        rec, _ = self.run_live(good_unusable)
+        reasons = " ".join(rec.gate_failures)
+        self.assertIn("not run", reasons)
+        self.assertNotIn("no majority", reasons)
+        self.assertEqual(self.draft_calls, 0)
+
     def test_c1_with_no_answer_for_f5_is_not_run_not_caught(self) -> None:
         def says_nothing_about_f5(spec, texts, facts, budget):
             res = control_judge(spec, texts, facts, budget)
@@ -673,7 +685,12 @@ class WrongVotesAndTrial(unittest.TestCase):
         good_body = checks.joined(live.control_texts(live.GOOD_COPY))
         calls = [
             {"call": "good vote 1", "ok": True, "answers": {"F1": ["missing", ""]}, "acceptance": {"FR-1.1": "observable"}},
-            {"call": "C1 vote 2", "ok": True, "answers": {"F5": ["specified", "No email or push is sent."]}, "acceptance": {}},
+            {
+                "call": "C1 vote 2",
+                "ok": True,
+                "answers": {"F5": ["specified", "No email or push is sent."]},
+                "acceptance": {"FR-1.1": "observable", "FR-1.2": "observable"},
+            },
             {"call": "C2 vote 3", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "observable", "FR-1.2": "observable"}},
             {"call": "C2 vote 1", "ok": True, "answers": {}, "acceptance": {"FR-1.1": "restated", "FR-1.2": "observable"}},
         ]
