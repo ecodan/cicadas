@@ -7,6 +7,7 @@ approved live run and are tested in test_saved_examples_pass.
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import shutil
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 SPEC_DIR: Path = ROOT / "evals" / "spec-quality"
@@ -23,6 +25,7 @@ sys.path.insert(0, str(SPEC_DIR))
 sys.path.insert(0, str(ROOT / "src" / "cicadas" / "scripts"))
 
 import checks  # noqa: E402
+import judge_openrouter  # noqa: E402
 import live  # noqa: E402
 from checks import FactAnswer, RunRecord  # noqa: E402
 from live import CallResult, JudgeResult, LiveConfig  # noqa: E402
@@ -371,6 +374,9 @@ class ReviewFixes(unittest.TestCase):
     def test_failed_rejudge_is_unconfirmed_not_a_judged_miss(self) -> None:
         fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
         fake.setUp()
+        self.addCleanup(fake.tearDown)
+        fake.setUp()
+        self.addCleanup(fake.tearDown)
         try:
 
             def judge(spec, texts, facts, budget):
@@ -400,6 +406,114 @@ class ReviewFixes(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 2)
         self.assertNotIn("secretpart", proc.stdout + proc.stderr)
+
+
+class RoundTwoFixes(unittest.TestCase):
+    """Regression tests for the second review round: the tool-free drafter, the cost guards and the control rules."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.workroot = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_drafter_prompt_inlines_all_context_and_no_absolute_path(self) -> None:
+        prompt = live.drafter_prompt(checks.load_request("04-tech-sqlite"))
+        self.assertIn("=== request.md ===", prompt)
+        self.assertIn((live.FIXTURES / "04-tech-sqlite" / "request.md").read_text(encoding="utf-8"), prompt)
+        self.assertIn("=== repo README.md ===", prompt)
+        self.assertIn("=== repo src/tasktracker/storage.py ===", prompt)
+        self.assertIn("=== clarify.md ===", prompt)
+        self.assertNotIn(str(live.ROOT), prompt)
+
+    def test_drafter_runs_with_no_tools_and_inside_its_own_workdir(self) -> None:
+        seen: dict = {}
+
+        def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess:
+            seen["cmd"] = cmd
+            seen["cwd"] = kwargs.get("cwd")
+            return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="")
+
+        with mock.patch.object(live.subprocess, "run", side_effect=fake_run):
+            result = live.claude_draft(checks.load_request("04-tech-sqlite"), self.workroot, 2.0, "sonnet")
+        self.assertFalse(result.ok)
+        cmd: list[str] = seen["cmd"]
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "")
+        self.assertNotIn("--allowedTools", cmd)
+        self.assertNotIn("--permission-mode", cmd)
+        self.assertEqual(seen["cwd"], self.workroot)
+
+    def test_envelope_with_non_object_json_is_charged_at_the_ceiling(self) -> None:
+        for raw in ("[1, 2]", "null", "3", '"text"'):
+            with self.subTest(raw=raw):
+                self.assertEqual(live._envelope(raw, 2.0), (2.0, raw))
+
+    def test_blur_skips_indented_continuation_lines_of_a_wrapped_bullet(self) -> None:
+        text = "# Spec\n\n## FR-1 Store\n\nAcceptance criteria\n- first bullet\n  continued line\n\n## Next\nkeep me\n"
+        blurred, fr_id = checks.blur_acceptance({"technical-brief.md": text}, "technical-brief.md")
+        self.assertEqual(fr_id, "FR-1")
+        out = blurred["technical-brief.md"]
+        self.assertNotIn("continued line", out)
+        self.assertIn("- works correctly", out)
+        self.assertIn("keep me", out)
+
+    def test_c2_is_not_run_when_the_judge_omits_the_requirement(self) -> None:
+        fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
+        fake.setUp()
+        self.addCleanup(fake.tearDown)
+
+        def judge_without_acceptance(spec, texts, facts, budget):
+            res = fake.judge_all_specified(spec, texts, facts, budget)
+            return JudgeResult(True, 0.05, res.facts, {})
+
+        rec, _ = live.run_live(
+            LiveConfig(10.0, "sonnet", "z-ai/glm-5.3-flash", ("04-tech-sqlite",), self.workroot),
+            fake.draft_stub,
+            judge_without_acceptance,
+            self.workroot,
+        )
+        self.assertIsNone(rec.controls["C2"])
+        self.assertEqual(checks.verdict(rec)[0], "fail")
+
+    def test_unconfirmed_fact_fails_without_claiming_the_cap_stopped(self) -> None:
+        fake = FakeRun("test_clean_stub_run_passes_under_the_cap")
+        fake.setUp()
+        self.addCleanup(fake.tearDown)
+
+        def judge_f1_unconfirmable(spec, texts, facts, budget):
+            if len(facts) == 1:
+                return JudgeResult(False, 0.05)  # the single-fact re-judge fails
+            res = fake.judge_all_specified(spec, texts, facts, budget)
+            answers = dict(res.facts)
+            answers["F1"] = FactAnswer("specified", "")  # no quote: cannot be confirmed
+            return JudgeResult(True, 0.05, answers, res.acceptance)
+
+        rec, _ = live.run_live(
+            LiveConfig(10.0, "sonnet", "z-ai/glm-5.3-flash", ("04-tech-sqlite",), self.workroot),
+            fake.draft_stub,
+            judge_f1_unconfirmable,
+            self.workroot,
+        )
+        self.assertIn("04-tech-sqlite F1", rec.unconfirmed)
+        self.assertFalse(rec.cap_stopped)
+        verdict, reasons = checks.verdict(rec)
+        self.assertEqual(verdict, "fail")
+        self.assertFalse(any("spend cap" in r for r in reasons))
+
+    def test_adapter_reply_without_choices_is_charged_and_exits_1(self) -> None:
+        out = io.StringIO()
+        with (
+            mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "k"}),
+            mock.patch.object(judge_openrouter, "call", return_value={"unexpected": 1}),
+            mock.patch.object(sys, "stdin", io.StringIO("prompt")),
+            mock.patch.object(sys, "stdout", out),
+            mock.patch.object(sys, "stderr", io.StringIO()),
+            self.assertRaises(SystemExit) as exc,
+        ):
+            judge_openrouter.main(["--max-budget-usd", "0.5"])
+        self.assertEqual(exc.exception.code, 1)
+        self.assertIn('"total_cost_usd": 0.5', out.getvalue())
 
 
 if __name__ == "__main__":

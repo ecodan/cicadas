@@ -186,7 +186,8 @@ def blur_acceptance(texts: dict[str, str], clarify: str) -> tuple[dict[str, str]
     skipping: bool = False
     for line in lines:
         label: str = line.strip().strip("*#_: ").lower()
-        if skipping and (re.match(r"^\s*([-*+]|\d+[.)])\s", line) or line.strip() == ""):
+        # Skip the old bullets, their indented continuation lines and blank lines; any other line ends the section.
+        if skipping and (re.match(r"^\s*([-*+]|\d+[.)])\s", line) or line.strip() == "" or line[:1].isspace()):
             continue
         skipping = False
         if not done and label == "acceptance criteria" and fr_id is not None:

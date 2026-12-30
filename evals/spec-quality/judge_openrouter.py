@@ -91,22 +91,21 @@ def main(argv: list[str] | None = None) -> None:
     max_tokens: int = plan(prompt, args.max_budget_usd, PRICES[model])
     try:
         parsed: dict[str, Any] = call(model, key, prompt, max_tokens)
+        text: str = str(parsed["choices"][0]["message"].get("content") or "")
+        usage: dict[str, Any] = parsed.get("usage", {}) or {}
+        if isinstance(usage.get("cost"), (int, float)):
+            cost: float = float(usage["cost"])
+        else:
+            p_in, p_out = PRICES[model]
+            cost = float(usage.get("prompt_tokens", 0)) * p_in + float(usage.get("completion_tokens", 0)) * p_out
     except urllib.error.HTTPError as e:
         # The status line only; headers (which carry the key) are never printed.
         fail(f"OpenRouter returned HTTP {e.code}", 1)
     except Exception as e:  # noqa: BLE001 - any failure is reported by type only; headers are never printed
-        # A call that could not be read is charged at the full ceiling, as the caller does for unknown cost.
+        # A call that could not be read (including a reply with an unexpected shape) is charged at the full ceiling.
         print(f"OpenRouter call failed: {type(e).__name__}", file=sys.stderr)
         envelope("", args.max_budget_usd)
         sys.exit(1)
-
-    text: str = str(parsed["choices"][0]["message"].get("content") or "")
-    usage: dict[str, Any] = parsed.get("usage", {}) or {}
-    if isinstance(usage.get("cost"), (int, float)):
-        cost: float = float(usage["cost"])
-    else:
-        p_in, p_out = PRICES[model]
-        cost = float(usage.get("prompt_tokens", 0)) * p_in + float(usage.get("completion_tokens", 0)) * p_out
     envelope(text, cost)
 
 
