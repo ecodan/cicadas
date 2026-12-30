@@ -60,6 +60,10 @@ tests/test_templates.py: regression checks for the front matter contract and com
 
 A commit-enabled run works in its own linked worktree on `initiative/{name}`, leaving the caller's checkout unchanged; module overlap is checked across every worktree.
 
+## Spec-quality smoke check
+
+`evals/spec-quality/run.py` checks that drafts keep the facts of three fixed requests. The free offline tier checks saved known-good drafts; the paid live tier judges a control gate (planted defects C1 and C2) before drafting, three votes per spec set, majority per fact. Default judge `thinkingmachines/inkling-2-small` (10 of 10 gates); default live cap $3, last full run $0.59. Advisory, not shipped; see tech-overview.md.
+
 ## Maintainer tuner
 
 `tools/tuner/` (not shipped; runbook `TUNER.md`): on demand, reviews runs in any project for token use, the value of checks and newer techniques; optional trials of leaner drafting instructions; writes a throwaway report under the system temp directory, in general terms with no project details.
