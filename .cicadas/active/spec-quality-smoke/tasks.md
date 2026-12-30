@@ -21,6 +21,8 @@ next_section: "## Partition: feat/spec-quality-live"
 
 # Tasks: Spec-Quality Smoke Check
 
+> Note: the re-judge reserve and the blur-based controls were replaced by the control gate on fixed copies and by per-call ceilings. See amendments A5 to A12 in technical-brief.md. Those amendments were proposed by the builder agent and are NOT approved by the owner.
+
 ## Partition: feat/spec-quality-live
 
 - [x] Write `fixtures/<request>/request.md` and `facts.json` for requests 01 (prd), 04 (technical-brief) and 09 (prd), from `fixture-plan.md`, with source quotes, kinds, anchors and the `forbid` list for 04 (FR-2) <!-- id: 1 -->

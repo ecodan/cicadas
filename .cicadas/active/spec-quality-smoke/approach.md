@@ -19,6 +19,8 @@ next_section: "Strategy"
 
 # Approach: Spec-Quality Smoke Check
 
+> Note: the re-judge reserve and the blur-based controls were replaced by the control gate on fixed copies and by per-call ceilings. See amendments A5 to A12 in technical-brief.md. Those amendments were proposed by the builder agent and are NOT approved by the owner.
+
 ## Strategy
 
 Two partitions, in order. The offline tier can only be tested against real drafts, so the live runner comes first. Its first run needs the Builder's spend approval and a read of the drafts; after that the offline tier is built over the accepted examples. Nothing runs in CI, and no partition edits templates, rubrics or emergence instructions.

@@ -97,10 +97,10 @@ Spend, worst case (the budget flags set each ceiling):
 <!-- /amended: A5 -->
 > Amended: see [A5](#a5)
 
-<!-- amended: A2, A3, A9 -->
+<!-- amended: A2, A3, A9, A10, A12 -->
 Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
-<!-- /amended: A2, A3, A9 -->
-> Amended: see [A2](#a2), [A3](#a3), [A9](#a9)
+<!-- /amended: A2, A3, A9, A10, A12 -->
+> Amended: see [A2](#a2), [A3](#a3), [A9](#a9), [A10](#a10), [A12](#a12)
 
 Acceptance criteria:
 <!-- amended: A8 -->
@@ -168,10 +168,10 @@ Acceptance criteria: the three reports are committed before the worktree is dele
 - **Spend overrun:** per-call budgets, a running total, refusal of unaffordable calls. Rollback: delete `evals/spec-quality/runs/`.
 - **Judge drift:** controls run every time; each report records the judge model.
 - **Drafter ignores instructions:** shows as fact or structural failures, the signal wanted. Fix the instructions, not the rubric, unless the owner decides.
-<!-- amended: A4 -->
+<!-- amended: A4, A11 -->
 - **Estimate wrong:** the $4 to $6 holds only until the first approved run measures it.
-<!-- /amended: A4 -->
-> Amended: see [A4](#a4)
+<!-- /amended: A4, A11 -->
+> Amended: see [A4](#a4), [A11](#a11)
 
 ## Observability and Testing Expectations
 
@@ -318,4 +318,37 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Approved by: same agent that built it (claude-haiku-5-5)
 - Effect: replaces
 - Replaces: A3
+
+<a id="a10"></a>
+### A10
+- Changes: Correction: cost paragraph is not owner-approved
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 24f44b8
+- Now: Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it. Correction: A2, A3 and A4 were recorded as approved by the owner, which was wrong. The owner approved only the judge model (A1). The cost figures in A2, A3 and A4 were proposed by the builder agent and are NOT approved by the owner.
+- Why: Correction, proposed by the builder agent (claude-haiku-5-5). A2, A3 and A4 were recorded as 'Approved by: human' in error. The owner approved only the judge model (A1). The cost figures in those amendments are NOT approved by the owner, and the owner has not reviewed this correction.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A9
+
+<a id="a11"></a>
+### A11
+- Changes: Correction: estimate line is not owner-approved
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 24f44b8
+- Now: - **Estimate wrong:** the expected cost was $4 to $6; the first live run measured $0.56 for three drafts and one control judge call (A3). The estimate of about $0.60 to $1.00 per full run holds until a run with both controls finishes. This figure is NOT approved by the owner: it was proposed by the builder agent, and the earlier 'Approved by: human' was wrong.
+- Why: Correction, proposed by the builder agent (claude-haiku-5-5). A2, A3 and A4 were recorded as 'Approved by: human' in error. The owner approved only the judge model (A1). The cost figures in those amendments are NOT approved by the owner, and the owner has not reviewed this correction.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A4
+
+<a id="a12"></a>
+### A12
+- Changes: Correction of A10: current cost paragraph, not owner-approved
+- Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 24f44b8
+- Now: Four requests would need a fourth drafter and its judge calls, so the run keeps three requests. At the per-call ceilings the worst case is $2.85, and a suggested cap of $3.00 covers it; the $10 cap is not needed. The suggested cap is a proposal and is not approved. Measured: the first live run (run folder 20261230T003213Z) spent $0.56, with drafter calls at $0.16 to $0.20 each and judge calls at about $0.001 to $0.003 each. A judge call at its $0.01 ceiling covers a full 16,000-token reply, which costs $0.004 at the listed output price. Correction: A2, A3 and A4 were recorded as approved by the owner, which was wrong. The owner approved only the judge model (A1). The cost figures in A2, A3 and A4 were proposed by the builder agent and are NOT approved by the owner. The earlier A10 restated the wrong paragraph; this amendment restates the current one.
+- Why: Correction, proposed by the builder agent (claude-haiku-5-5). A10 restated an out-of-date paragraph. This restates the current cost paragraph (A9's text) with the correction that A2, A3 and A4 were recorded as 'Approved by: human' in error; the owner approved only the judge model (A1). The cost figures are NOT approved by the owner, and the owner has not reviewed this correction.
+- By: builder agent (claude-haiku-5-5)
+- Approved by: same agent that built it (claude-haiku-5-5)
+- Effect: replaces
+- Replaces: A10
 <!-- amendments:end -->
