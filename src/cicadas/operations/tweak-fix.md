@@ -21,7 +21,7 @@ Run these in order, even when the Builder already gave the answers. Show the pla
 4. **Review model**: only if neither `.cicadas/config.json` nor `~/.cicadas/config.json` sets `review_model`, ask (offer `auto`) and run `cicadas.py init --review-model <value>`. [Builder gate: review-model]
 
 #### 3. Draft
-Follow `{cicadas-dir}/emergence/tweak.md` or `{cicadas-dir}/emergence/bug-fix.md` to write `tweaklet.md` or `buglet.md` in the draft folder. Then **stop for the Builder's approval**. No code before it. [Builder gate: no-proceed-without-approval]
+Follow `{cicadas-dir}/emergence/tweak.md` or `{cicadas-dir}/emergence/bug-fix.md` to write `tweaklet.md` or `buglet.md` in the draft folder. Then **stop for the Builder's approval**. No code before it. Once approved, show the steps that remain. [Builder gate: no-proceed-without-approval]
 
 #### 4. Kick off and branch
 ```
@@ -31,9 +31,9 @@ python {cicadas-dir}/scripts/cicadas.py branch {fix|tweak}/{name} --intent "..."
 The branch forks from `{default}` in the current workspace; `--worktree`, or lightweight worktrees in config, gives a linked one.
 
 #### 5. Build
-- Write code only on the `fix/` or `tweak/` branch. If a task needs files outside the declared modules, **stop** and tell the Builder.
+- Do only the tasks in the approved `tweaklet.md` or `buglet.md`, and write code only on the `fix/` or `tweak/` branch. If a task needs files outside the declared modules, **stop** and tell the Builder.
 - Tick a task in `active/{name}/tweaklet.md` or `buglet.md` only when its work is done. Do not rewrite the rest to match the code; there are no amendments on this path. After ticking, run `cicadas.py emit-event --initiative {name} --type task.complete --data '{"task_id": "<id>", "summary": "..."}'`; if it fails, carry on.
-- Record checks as they happen: `cicadas.py record tests {name} -- <test command>`. A check deliberately not run stays unticked, ending `— skipped: reason`.
+- Record checks as they happen: `cicadas.py record tests|qa {name} -- <test command>`, or `record skip {name} --kind <kind> --reason "..."`. A check deliberately not run stays unticked, ending `— skipped: reason`.
 - Commit your work, and push the branch.
 
 #### 6. Review
@@ -41,7 +41,7 @@ Before the PR or merge, code review and security review must both pass. Follow `
 
 #### 7. Finish (on the branch, before the PR)
 1. Tell the Builder what turned out differently from the spec.
-2. **Significance check**: if canon should change, synthesize it; the Builder approves it, then commit it.
+2. **Significance check**: if canon should change, synthesize and commit it before going on.
 3. Archive:
 ```
 python {cicadas-dir}/scripts/cicadas.py archive {name} --type initiative
@@ -52,8 +52,8 @@ git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
 
 #### 8. PR, merge, cleanup
 1. Use the `cicadas-pr-prep` skill (else read `{cicadas-dir}/companions/cicadas-pr-prep/SKILL.md`; if absent, carry on and tell the Builder). It is advice.
-2. With step 1 (Before Opening a PR) done: `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
+2. If a PR was chosen, with step 1 (Before Opening a PR) done: `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
 3. Reply in a few lines: PR link, path to `report.html`, open items. A failed `report` never blocks.
-4. **Stop**: say "Waiting for merge approval before continuing." Only the Builder merges. Tick an `Open PR` task after they confirm.
+4. **Stop**: say "Waiting for merge approval before continuing." You never merge a PR; the Builder does. Tick an `Open PR` task after they confirm.
 5. With **no PR** chosen, stop the same way and merge only after the Builder says so: `git checkout {default} && git merge {fix|tweak}/{name} && git push origin {default}`.
 6. After the merge, run `cicadas.py report {name} --output {path-outside-the-repo}/report.html`, then offer to delete the branch: `git branch -d {fix|tweak}/{name}` and `git push origin --delete {fix|tweak}/{name}`.
