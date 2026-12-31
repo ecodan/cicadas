@@ -51,7 +51,7 @@ Non-goals: the interactive workflow; new dependencies (stdlib only); CI; editing
 
 ### FR-1 "Solid" as checkable properties
 
-<!-- amended: A31 -->
+<!-- amended: A31, A35 -->
 | ID | Property | Kind |
 |---|---|---|
 | S1 | Structure: every blocking rubric criterion passes for the clarify document, approach and tasks | deterministic |
@@ -60,8 +60,8 @@ Non-goals: the interactive workflow; new dependencies (stdlib only); CI; editing
 | S4 | Coverage: every `FR-n` or `FR-X.Y` has acceptance criteria and a citing task | deterministic |
 | S5 | Acceptance criteria are observable, not restatements | judged; advisory until hand labels |
 | S6 | Nothing invented beyond the request | judged; advisory until hand labels |
-<!-- /amended: A31 -->
-> Amended: see [A31](#a31)
+<!-- /amended: A31, A35 -->
+> Amended: see [A31](#a31), [A35](#a35)
 
 Acceptance criteria: each row names one check a test can call; S1 and S4 never call a model.
 
@@ -73,7 +73,10 @@ Acceptance criteria: each fact has a source quote from `request.md`, a kind (`mu
 
 ### FR-3 Offline tier protects checks and rubrics, not drafting
 
+<!-- amended: A36 -->
 `python3 -m unittest discover -s tests/` runs `rubric.run_deterministic` (S1, S4) and the anchors and `forbid` (S2, S3, loosely) over saved examples. It reads saved examples, so a worse template or worse instructions would not fail it. Only the live run tests drafting.
+<!-- /amended: A36 -->
+> Amended: see [A36](#a36)
 
 Acceptance criteria: saved examples pass; a missing example or unreadable rubric fails the suite; no network, key or model call; under one minute.
 
@@ -123,7 +126,11 @@ Acceptance criteria:
 
 A live run passes only if all hold. Constants sit in one block in `run.py`, committed before the first live run:
 1. Zero blocking S1 failures on every draft.
+<!-- amended: A37 -->
 2. Zero S4 failures on every draft.
+<!-- /amended: A37 -->
+> Amended: see [A37](#a37)
+
 3. Zero `forbid` hits.
 <!-- amended: A19 -->
 4. Zero confirmed misses across all S2 facts and judged must-nots, after re-judge.
@@ -152,7 +159,11 @@ Acceptance criteria: the rule is a pure function over recorded verdicts, unit-te
 
 Offline, each applied to a copy of a clean example in a temp directory:
 - M1 delete one fact's sentence: the anchor reports a miss.
+<!-- amended: A38 -->
 - M2 remove acceptance criteria from one `FR-n`: `frs-have-acceptance` fails.
+<!-- /amended: A38 -->
+> Amended: see [A38](#a38)
+
 - M3 remove one citation of a requirement from all tasks: `tasks.cover-requirements` fails.
 - M4 insert a banned placeholder marker: `no-placeholders` fails.
 - M5 remove a partition's `**Modules**` line: `partitions-have-modules` fails.
@@ -647,6 +658,58 @@ Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scr
 - Date and stage: 2026-12-30, on initiative/spec-quality-smoke at 1bbe4db
 - Now: 4. **Hand labels.** About 40 judgments before S5 gates (recommended; no cost). S6 is dropped from this version.
 - Why: Owner decision in chat on 2026-12-29: 'Drop it and finish up'. Approved for S6 only: the 'nothing invented beyond the request' check is dropped from this version. The test catches lost requirements, not invented ones. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a35"></a>
+### A35
+- Changes: S4 technical briefs only; S6 dropped (table)
+- Date and stage: 2026-12-31, on initiative/spec-quality-smoke at bd2b932
+- Now:
+  | ID | Property | Kind |
+  |---|---|---|
+  | S1 | Structure: every blocking rubric criterion passes for the clarify document, approach and tasks | deterministic |
+  | S2 | Must-survive facts: each fact is stated in the spec set, with a quote | judged, every fact, quote verified |
+  | S3 | Must-not constraints kept | `forbid` regex offline; judged live |
+  | S4 | Coverage, technical briefs only: every `FR-n` or `FR-X.Y` in a technical brief has acceptance criteria and a citing task. PRDs are not checked. | deterministic |
+  | S5 | Acceptance criteria are observable, not restatements | judged; advisory until hand labels |
+  | S6 | Dropped from this version (owner, 2026-12-29). Not checked: the test catches lost requirements, not invented ones. | not checked |
+- Why: Owner decisions in chat: S6 dropped on 2026-12-29 ('Drop it and finish up'); S4 limited to technical briefs on 2026-12-30 ('tech briefs'). Approved for these two rows only. The saved 01 PRD states requirements with no acceptance criteria, so it does not pass the S4 check. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: A31
+
+<a id="a36"></a>
+### A36
+- Changes: S4 technical briefs only (offline description)
+- Date and stage: 2026-12-31, on initiative/spec-quality-smoke at bd2b932
+- Now: `python3 -m unittest discover -s tests/` runs `rubric.run_deterministic` (S1, and S4 for technical briefs only) and the anchors and `forbid` (S2, S3, loosely) over saved examples. It reads saved examples, so a worse template or worse instructions would not fail it. Only the live run tests drafting.
+- Why: Owner decision in chat on 2026-12-30: 'tech briefs'. Approved: the S4 acceptance-criteria and citing-task check applies to technical briefs only, not PRDs. The saved 01 PRD states requirements with no acceptance criteria, so it does not pass this check. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a37"></a>
+### A37
+- Changes: S4 technical briefs only (criterion)
+- Date and stage: 2026-12-31, on initiative/spec-quality-smoke at bd2b932
+- Now: 2. Zero S4 failures on every technical-brief draft (S4 does not apply to PRDs).
+- Why: Owner decision in chat on 2026-12-30: 'tech briefs'. Approved: the S4 acceptance-criteria and citing-task check applies to technical briefs only, not PRDs. The saved 01 PRD states requirements with no acceptance criteria, so it does not pass this check. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
+- By: builder agent (claude-haiku-5-5)
+- Approved by: human
+- Effect: loosens
+- Replaces: none
+
+<a id="a38"></a>
+### A38
+- Changes: S4 technical briefs only (mutation M2)
+- Date and stage: 2026-12-31, on initiative/spec-quality-smoke at bd2b932
+- Now: - M2 remove acceptance criteria from one `FR-n` in a technical brief: `frs-have-acceptance` fails.
+- Why: Owner decision in chat on 2026-12-30: 'tech briefs'. Approved: the S4 acceptance-criteria and citing-task check applies to technical briefs only, not PRDs. The saved 01 PRD states requirements with no acceptance criteria, so it does not pass this check. Recorded through amend; the change itself was made by the builder agent (claude-haiku-5-5).
 - By: builder agent (claude-haiku-5-5)
 - Approved by: human
 - Effect: loosens

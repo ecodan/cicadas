@@ -38,6 +38,8 @@ The cap refuses any call it cannot pay for, so spend never exceeds it.
 ## What a pass means, and what it does not
 
 Limit: the test catches lost requirements, not invented ones. The "nothing invented beyond the request" check (S6) is dropped from this version, by the owner's decision of 2026-12-29.
+Anchor limit: the 01 F5 anchor (`email` or `push`) only notices the topic being dropped altogether.
+S4 limit: the acceptance-criteria and citing-task check applies to technical briefs only, not PRDs (owner, 2026-12-30).
 
 A pass means the 17 facts of three small requests (01 product reminders, 04 technical SQLite, 09 mixed CSV import) survived the drafter, one draft each,
 and the judge found each one stated with a quote that appears in the draft. The control gate also showed that the judge catches one planted missing fact and one vague criterion.

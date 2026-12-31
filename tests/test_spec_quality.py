@@ -992,9 +992,15 @@ class AnchorCrossCheck(unittest.TestCase):
                     wrong.append(f"{name} {fact.id} matches {hits}")
         self.assertEqual(wrong, [])
 
-    def test_01_f5_has_no_anchor(self) -> None:
+    def test_01_f5_anchor_matches_only_the_01_example(self) -> None:
+        # the anchor only notices the topic (email or push) being mentioned at all; it cannot tell a dropped rule from a stated one
         f5 = next(f for f in checks.load_request("01-product-reminders").facts if f.id == "F5")
-        self.assertIsNone(f5.anchor)
+        self.assertIsNotNone(f5.anchor)
+        own = checks.joined(checks.texts_from_dir(checks.FIXTURES / "01-product-reminders" / "examples", checks.load_request("01-product-reminders")))
+        self.assertTrue(checks.anchor_hit(f5, own))
+        for other in ("04-tech-sqlite", "09-mixed-csv-import"):
+            body = checks.joined(checks.texts_from_dir(checks.FIXTURES / other / "examples", checks.load_request(other)))
+            self.assertFalse(checks.anchor_hit(f5, body), other)
 
 
 class Redaction(unittest.TestCase):

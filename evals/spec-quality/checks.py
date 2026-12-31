@@ -122,7 +122,7 @@ def forbid_hits(spec: RequestSpec, texts: dict[str, str]) -> list[str]:
 
 
 def structural_failures(folder: Path, spec: RequestSpec) -> list[str]:
-    """Blocking rubric failures (S1 and S4) for the three scored documents."""
+    """Blocking rubric failures for the three scored documents: S1, and S4 for technical briefs only (its rubric is in technical-brief.md)."""
     out: list[str] = []
     for filename in (spec.clarify_doc, *SUPPORT_DOCS):
         doc_type: str = filename[: -len(".md")]

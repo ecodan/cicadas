@@ -31,7 +31,7 @@
       "id": "F5",
       "kind": "must-not",
       "source": "no email or push",
-      "anchor": null
+      "anchor": "\\b(email|push)\\b"
     },
     {
       "id": "F6",
