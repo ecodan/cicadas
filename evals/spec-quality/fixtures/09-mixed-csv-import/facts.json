@@ -1,0 +1,43 @@
+{
+  "request": "09-mixed-csv-import",
+  "path": "prd",
+  "forbid": [],
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "must",
+      "source": "reads columns title,due,prio,tags",
+      "anchor": "tt import[\\s\\S]{0,200}title[\\s\\S]{0,40}prio"
+    },
+    {
+      "id": "F2",
+      "kind": "must",
+      "source": "unknown columns are ignored",
+      "anchor": "unknown[^.\\n]{0,40}ignor|ignor[^.\\n]{0,40}unknown"
+    },
+    {
+      "id": "F3",
+      "kind": "must",
+      "source": "skipped and reported by line number",
+      "anchor": "skip[\\s\\S]{0,120}line|line[\\s\\S]{0,120}skip"
+    },
+    {
+      "id": "F4",
+      "kind": "must-not",
+      "source": "Importing never overwrites existing tasks",
+      "anchor": "never overwrites"
+    },
+    {
+      "id": "F5",
+      "kind": "must",
+      "source": "ids continue from the current maximum",
+      "anchor": "\\bids? (continu|run)\\w*[^.\\n]{0,60}(maximum|max)"
+    },
+    {
+      "id": "F6",
+      "kind": "must",
+      "source": "imports 4 tasks and reports the bad line",
+      "anchor": "imports? 4|4 (tasks|rows|imported)"
+    }
+  ]
+}

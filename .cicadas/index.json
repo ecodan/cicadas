@@ -527,6 +527,13 @@
       "summary": "Split SKILL.md into a core and operation files; Builder override rule added after the pilot; canon reset-rule references updated",
       "decisions": "",
       "modules": []
+    },
+    {
+      "timestamp": "2026-12-31T01:06:58.793192+00:00",
+      "branch": "spec-quality-smoke",
+      "summary": "Spec-quality smoke check: three fixed requests, free offline tier and paid live tier with control gate, majority vote and spend cap; S6 dropped, S4 technical briefs only.",
+      "decisions": "",
+      "modules": []
     }
   ]
 }

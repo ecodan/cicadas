@@ -1,0 +1,284 @@
+# Copyright 2026 Cicadas Contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Pure checks for the spec-quality smoke eval.
+
+No model calls happen here. Covers request fixtures, offline anchors and forbid
+patterns, the structural rubric (reused from rubric.py), seeded-defect mutations,
+judge-answer resolution with quote verification, the spend ledger and the pass rule.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HERE: Path = Path(__file__).resolve().parent
+ROOT: Path = HERE.parent.parent
+FIXTURES: Path = HERE / "fixtures"
+sys.path.insert(0, str(ROOT / "src" / "cicadas" / "scripts"))
+
+import rubric  # noqa: E402  (stdlib-only module shipped with Cicadas; reused, not copied)
+
+REQUESTS: tuple[str, ...] = ("01-product-reminders", "04-tech-sqlite", "09-mixed-csv-import")
+CLARIFY_DOC: dict[str, str] = {"prd": "prd.md", "technical-brief": "technical-brief.md"}
+SUPPORT_DOCS: tuple[str, ...] = ("approach.md", "tasks.md")
+VERDICTS: tuple[str, ...] = ("specified", "blurred", "missing")
+
+# Fixed in advance (technical brief, FR-5). Changing any of these needs an amendment.
+CONTROLS: tuple[str, ...] = ("C1", "C2")
+
+
+@dataclass(frozen=True)
+class Fact:
+    id: str
+    kind: str  # "must" or "must-not"
+    source: str
+    anchor: str | None
+
+
+@dataclass(frozen=True)
+class RequestSpec:
+    request: str
+    path: str
+    forbid: tuple[str, ...]
+    facts: tuple[Fact, ...]
+
+    @property
+    def clarify_doc(self) -> str:
+        return CLARIFY_DOC[self.path]
+
+    def fact(self, fact_id: str) -> Fact:
+        return next(f for f in self.facts if f.id == fact_id)
+
+
+def load_request(request: str, fixtures: Path = FIXTURES) -> RequestSpec:
+    raw: dict = json.loads((fixtures / request / "facts.json").read_text())
+    facts: tuple[Fact, ...] = tuple(Fact(f["id"], f["kind"], f["source"], f.get("anchor")) for f in raw["facts"])
+    return RequestSpec(request, raw["path"], tuple(raw.get("forbid", [])), facts)
+
+
+def texts_from_dir(folder: Path, spec: RequestSpec) -> dict[str, str] | None:
+    """Read the three scored documents, or None when one is missing."""
+    names: list[str] = [spec.clarify_doc, *SUPPORT_DOCS]
+    if not all((folder / n).exists() for n in names):
+        return None
+    return {n: (folder / n).read_text() for n in names}
+
+
+FILE_BLOCK: re.Pattern[str] = re.compile(r"<<<FILE ([\w.-]+)>>>\n(.*?)\n<<<END>>>", re.DOTALL)
+
+
+def parse_drafts(text: str, names: tuple[str, ...]) -> dict[str, str] | None:
+    """The three documents from a drafter's reply, or None unless every name appears exactly once."""
+    found: dict[str, str] = {}
+    for m in FILE_BLOCK.finditer(text):
+        if m.group(1) in names and m.group(1) not in found:
+            found[m.group(1)] = m.group(2) + "\n"
+    return found if set(found) == set(names) else None
+
+
+def joined(texts: dict[str, str]) -> str:
+    return "\n".join(texts.values())
+
+
+def normalize(text: str) -> str:
+    return " ".join(text.split())
+
+
+MIN_QUOTE_WORDS: int = 3  # a complete statement: "N defaults to 3." has four; "2" and "days N" are fragments
+MIN_QUOTE_CHARS: int = 10
+ELLIPSES: tuple[str, ...] = ("...", "\u2026")  # a quote with an ellipsis joins passages and cannot be checked
+
+
+def quote_in_draft(quote: str, draft: str) -> bool:
+    """The quote must be one continuous passage of the draft, verbatim after whitespace normalisation."""
+    q: str = normalize(quote)
+    if any(e in q for e in ELLIPSES):
+        return False
+    return len(q.split()) >= MIN_QUOTE_WORDS and len(q) >= MIN_QUOTE_CHARS and q in normalize(draft)
+
+
+# --- deterministic checks ------------------------------------------------------------
+
+
+def anchor_hit(fact: Fact, text: str) -> bool | None:
+    """True/False for an anchored fact; None for a fact that only the judge can check."""
+    if fact.anchor is None:
+        return None
+    return re.search(fact.anchor, text, re.IGNORECASE) is not None
+
+
+def offline_fact_misses(spec: RequestSpec, texts: dict[str, str]) -> list[str]:
+    body: str = joined(texts)
+    return [f.id for f in spec.facts if anchor_hit(f, body) is False]
+
+
+def forbid_hits(spec: RequestSpec, texts: dict[str, str]) -> list[str]:
+    body: str = joined(texts)
+    return [p for p in spec.forbid if re.search(p, body, re.IGNORECASE)]
+
+
+def structural_failures(folder: Path, spec: RequestSpec) -> list[str]:
+    """Blocking rubric failures for the three scored documents: S1, and S4 for technical briefs only (its rubric is in technical-brief.md)."""
+    out: list[str] = []
+    for filename in (spec.clarify_doc, *SUPPORT_DOCS):
+        doc_type: str = filename[: -len(".md")]
+        for failure in rubric.run_deterministic(folder / filename, doc_type, folder):
+            if failure.severity == "blocking":
+                out.append(f"{filename}: {failure.criterion}: {failure.message}")
+    return out
+
+
+# --- seeded-defect mutations (each returns new texts; the input is not changed) -----
+
+
+def drop_fact(texts: dict[str, str], fact: Fact) -> dict[str, str]:
+    assert fact.anchor is not None, "only anchored facts can be dropped deterministically"
+    return {k: re.sub(fact.anchor, "", v, flags=re.IGNORECASE) for k, v in texts.items()}
+
+
+def blur_fact(texts: dict[str, str], fact: Fact) -> dict[str, str]:
+    assert fact.anchor is not None, "only anchored facts can be blurred deterministically"
+    return {k: re.sub(fact.anchor, "a relevant detail", v, flags=re.IGNORECASE) for k, v in texts.items()}
+
+
+def remove_acceptance_word(texts: dict[str, str], clarify: str) -> dict[str, str]:
+    out: dict[str, str] = dict(texts)
+    out[clarify] = re.sub(r"acceptance", "criteria", out[clarify], flags=re.IGNORECASE)
+    return out
+
+
+def uncite(texts: dict[str, str], fr_id: str) -> dict[str, str]:
+    out: dict[str, str] = dict(texts)
+    out["tasks.md"] = re.sub(re.escape(fr_id) + r"(?![\d.])", fr_id.replace("FR-", "R"), out["tasks.md"])
+    return out
+
+
+def insert_placeholder(texts: dict[str, str], clarify: str) -> dict[str, str]:
+    out: dict[str, str] = dict(texts)
+    out[clarify] = out[clarify] + "\nTBD: decide later\n"
+    return out
+
+
+def drop_modules(texts: dict[str, str]) -> dict[str, str]:
+    out: dict[str, str] = dict(texts)
+    out["approach.md"] = re.sub(r"^\*\*Modules\*\*:.*$", "", out["approach.md"], flags=re.MULTILINE)
+    return out
+
+
+def add_forbidden_line(texts: dict[str, str], line: str) -> dict[str, str]:
+    out: dict[str, str] = dict(texts)
+    out["approach.md"] = out["approach.md"] + f"\n{line}\n"
+    return out
+
+
+# --- judge answers, quote verification and resolution ---------------------------------
+
+
+@dataclass(frozen=True)
+class FactAnswer:
+    verdict: str  # one of VERDICTS
+    quote: str
+
+
+def parse_fact_answers(obj: object, fact_ids: tuple[str, ...]) -> dict[str, FactAnswer]:
+    """Judge JSON to answers. Anything malformed counts as `missing`; this never raises."""
+    items: list = []
+    if isinstance(obj, dict) and isinstance(obj.get("facts"), list):
+        items = obj["facts"]
+    out: dict[str, FactAnswer] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        fid: str = str(item.get("id", ""))
+        if fid in fact_ids and fid not in out:
+            verdict: str = str(item.get("verdict", "missing"))
+            out[fid] = FactAnswer(verdict if verdict in VERDICTS else "missing", str(item.get("quote", "")))
+    for fid in fact_ids:
+        out.setdefault(fid, FactAnswer("missing", ""))
+    return out
+
+
+# --- spend ledger ----------------------------------------------------------------------
+
+
+@dataclass
+class Budget:
+    cap_usd: float
+    spent_usd: float = 0.0
+
+    def remaining(self) -> float:
+        return self.cap_usd - self.spent_usd
+
+    def can_afford(self, amount: float) -> bool:
+        return amount <= self.remaining() + 1e-9
+
+    def charge(self, cost: float) -> None:
+        self.spent_usd += max(cost, 0.0)
+
+
+# --- pass rule -------------------------------------------------------------------------
+
+
+@dataclass
+class RunRecord:
+    cap_usd: float
+    spent_usd: float = 0.0
+    structural: list[str] = field(default_factory=list)
+    forbid: list[str] = field(default_factory=list)
+    misses: list[str] = field(default_factory=list)
+    unconfirmed: list[str] = field(default_factory=list)
+    incomplete: list[str] = field(default_factory=list)
+    cap_stopped: bool = False
+    controls: dict[str, bool | None] = field(default_factory=dict)
+    no_majority: list[str] = field(default_factory=list)  # controls with usable votes but no majority (controls[c] stays None)
+    # Every paid call, in order: request, call label, attempt, ok, cost, reason, and the raw reply (failed calls included).
+    calls: list[dict[str, object]] = field(default_factory=list)
+    journal: Path | None = None  # calls.jsonl, appended as each call finishes, so a crash keeps what was paid for
+    gate_failures: list[str] = field(default_factory=list)  # the control gate: good copy not clean, or a control not caught
+
+
+def requirement_ids(text: str) -> list[str]:
+    """Requirement ids in a PRD or technical brief, in document order, without duplicates (the rubric engine's patterns)."""
+    return sorted(rubric._requirement_ids(text))
+
+
+def control_state(rec: RunRecord, control: str) -> str:
+    """caught, not caught, no majority (usable votes disagreed), or not run (the judge gave no usable answer, or the cap stopped it)."""
+    value: bool | None = rec.controls.get(control)
+    if value is True:
+        return "caught"
+    if value is False:
+        return "not caught"
+    return "no majority" if control in rec.no_majority else "not run"
+
+
+def verdict(rec: RunRecord) -> tuple[str, list[str]]:
+    """pass, fail or invalid.
+
+    invalid: the run cannot be trusted. A control was not caught, had no majority or was not run (the judge missed a planted
+    defect, or was never tested), or a fact has no majority of votes. The exit code is non-zero.
+    fail: the drafts broke a rule (confirmed miss, forbidden line, structure, incomplete draft, cap).
+    """
+    invalid: list[str] = list(rec.gate_failures)
+    for c in CONTROLS:
+        if rec.controls.get(c) is False:
+            invalid.append(f"control {c} not caught by the judge")
+        elif rec.controls.get(c) is None:
+            invalid.append(f"control {c} {control_state(rec, c)}")
+    invalid += [f"fact not confirmed by a majority of the judge's votes: {m}" for m in rec.unconfirmed]
+    reasons: list[str] = []
+    reasons += [f"structural: {m}" for m in rec.structural]
+    reasons += [f"forbidden: {m}" for m in rec.forbid]
+    reasons += [f"lost or blurred fact: {m}" for m in rec.misses]
+    reasons += [f"incomplete draft: {m}" for m in rec.incomplete]
+    if rec.cap_stopped:
+        reasons.append("stopped by the spend cap before every call ran")
+    if rec.spent_usd > rec.cap_usd + 1e-9:
+        reasons.append(f"spend {rec.spent_usd:.2f} exceeds cap {rec.cap_usd:.2f}")
+    if invalid:
+        return "invalid", invalid + reasons
+    return ("fail", reasons) if reasons else ("pass", [])

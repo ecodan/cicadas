@@ -1,0 +1,340 @@
+diff --git a/src/cicadas/emergence/approach.md b/src/cicadas/emergence/approach.md
+index fb40f20..a79d912 100644
+--- a/src/cicadas/emergence/approach.md
++++ b/src/cicadas/emergence/approach.md
+@@ -1,3 +1,6 @@
++> **Approach and Tasks are one document.** Write only `tasks.md` from `templates/tasks.md`; do not write `approach.md`.
++> Where these instructions mention approach.md or implementation steps, put the content in tasks.md, once.
++
+ 
+ # Emergence: Approach
+ 
+diff --git a/src/cicadas/emergence/clarify.md b/src/cicadas/emergence/clarify.md
+index 3901e3c..49210f5 100644
+--- a/src/cicadas/emergence/clarify.md
++++ b/src/cicadas/emergence/clarify.md
+@@ -56,7 +56,6 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
+     - `technical`: `.cicadas/drafts/{initiative}/technical-brief.md` from `{cicadas-dir}/templates/technical-brief.md`
+     - `mixed`: the artifact selected in step 0 from one of those templates
+ 
+-    The template contains both a **Progress** checklist and machine-readable front matter. Use the checklist as your working checklist, ticking each item (`- [ ]` → `- [x]`) when a section is approved, and keep the front matter current as the approved document meaning evolves.
+ 
+ 5. **Iterative Drafting**: Build the selected clarify artifact section-by-section in **Progress checklist** order. For each section:
+     - **Draft**: Write the section content.
+@@ -64,7 +63,6 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
+     - **Halt & Elicit** (only if pace is `"section"`): Present the **Balanced Elicitation Menu** and STOP for input:
+         - `[D] Deep Dive`: Ask 1–2 probing questions to refine this section.
+         - `[R] Review`: Adopt a critical persona to highlight risks or gaps.
+-        - `[C] Continue`: Mark the section complete in the **Progress** checklist, refresh front matter fields that changed (`summary`, `depends_on`, `modules`, `index`, `next_section`), and move on.
+     - If pace is `"doc"` or `"all"`, skip the menu and mark the section complete automatically while still refreshing any affected front matter fields.
+ 
+ 5. **Finalize**: Once all sections are complete, present a summary and confirm the clarify artifact is ready to hand off to the UX instruction module.
+@@ -136,7 +134,6 @@ If the user is satisfied with the section as drafted, proceed to the next sectio
+ 
+ ## Output Artifact: `prd.md` or `technical-brief.md`
+ 
+-Use the template at `{cicadas-dir}/templates/prd.md` or `{cicadas-dir}/templates/technical-brief.md`, based on `initiative_profile`. As each section is approved, update the **Progress** checklist in the document body and refresh the front matter so:
+ - `summary` reflects the current approved clarify artifact in compact form
+ - `depends_on` remains accurate for later phases
+ - `modules` names the primary areas affected
+diff --git a/src/cicadas/emergence/tasks.md b/src/cicadas/emergence/tasks.md
+index a82db90..617f857 100644
+--- a/src/cicadas/emergence/tasks.md
++++ b/src/cicadas/emergence/tasks.md
+@@ -1,3 +1,6 @@
++> **Approach and Tasks are one document.** Write only `tasks.md` from `templates/tasks.md`; do not write `approach.md`.
++> Where these instructions mention approach.md or implementation steps, put the content in tasks.md, once.
++
+ 
+ # Emergence: Tasks
+ 
+diff --git a/src/cicadas/emergence/tech-design.md b/src/cicadas/emergence/tech-design.md
+index 789dea2..81ede37 100644
+--- a/src/cicadas/emergence/tech-design.md
++++ b/src/cicadas/emergence/tech-design.md
+@@ -23,7 +23,6 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
+ 
+ 2. **Canon Check**: On brownfield projects, read existing canon — especially `tech-overview.md` and relevant `modules/*.md`. Understand the current stack, data model, API surface, and established patterns before proposing anything. Your design must extend the existing system, not contradict it.
+ 
+-3. **Initialize**: Create `.cicadas/drafts/{initiative}/tech-design.md` using the template at `{cicadas-dir}/templates/tech-design.md`. The template contains a **Progress** checklist — tick each item (`- [ ]` → `- [x]`) when a section is approved.
+ 
+ 4. **Iterative Drafting**: Build the tech design section-by-section in **Progress checklist** order. For each section:
+     - **Draft**: Write the section content.
+diff --git a/src/cicadas/emergence/ux.md b/src/cicadas/emergence/ux.md
+index 3f4df55..aff27ec 100644
+--- a/src/cicadas/emergence/ux.md
++++ b/src/cicadas/emergence/ux.md
+@@ -28,7 +28,6 @@ FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
+     - `technical`: create `.cicadas/drafts/{initiative}/operator-experience.md` using `{cicadas-dir}/templates/operator-experience.md` when the work affects CLI commands or flags, command output, logs or progress display, error/fallback messages, agent instructions, or documentation workflow.
+     - `mixed`: choose full `ux.md` for customer-facing interaction or ambiguous user journeys; choose `operator-experience.md` for operator/developer/agent-facing surfaces.
+ 
+-    The template contains a **Progress** checklist — tick each item (`- [ ]` → `- [x]`) when a section is approved.
+ 
+     When you are creating `ux.md` for a screen-based surface (web, mobile-web, app-style, or terminal-like UI presented visually), also create `.cicadas/drafts/{initiative}/mockups/` and produce at least one HTML/CSS mock-up file inside it before presenting the UXD for approval. Use the mock-up to make the key flow, layout, and state decisions concrete. Do **not** require a mock-up for `operator-experience.md` or for backend-only work.
+ 
+diff --git a/src/cicadas/templates/approach.md b/src/cicadas/templates/approach.md
+deleted file mode 100644
+index ac4cf2f..0000000
+--- a/src/cicadas/templates/approach.md
++++ /dev/null
+@@ -1,114 +0,0 @@
+-
+----
+-summary: "{One tight paragraph summarizing the implementation strategy, partitioning plan, major dependencies, and execution order. Keep it compact enough to seed branch-start context.}"
+-phase: "approach"
+-when_to_load:
+-  - "When starting registered feature branches or reviewing partition scope, sequencing, and dependencies."
+-  - "When deciding what work can proceed in parallel and what must wait."
+-depends_on:
+-  - "prd.md"
+-  - "ux.md"
+-  - "tech-design.md"
+-modules:
+-  - "{Primary modules or subsystems coordinated by this approach}"
+-index:
+-  strategy: "## Strategy"
+-  partitions: "## Partitions (Feature Branches)"
+-  sequencing: "## Sequencing"
+-  migrations_compat: "## Migrations & Compat"
+-  risks: "## Risks & Mitigations"
+-  alternatives: "## Alternatives Considered"
+-next_section: "Strategy"
+----
+-
+-# Approach: {Initiative Name}
+-
+-## Strategy
+-{High-level plan: sequential, parallel, phased?}
+-
+-## Partitions (Feature Branches)
+-
+-### Partition 1: {Name} → `feat/{branch-name}`
+-**Modules**: `{module1}`, `{module2}`
+-**Scope**: {What this partition implements}
+-**Dependencies**: None / Requires Partition X
+-
+-#### Artifact Type
+-{web-ui | rest-api | cli | library | background-service | full-stack}
+-
+-#### How to Run
+-- start: `{exact command to start the artifact}` _(omit for library and cli if no persistent process)_
+-- ready-check: `GET http://localhost:{port}/health returns 200` _(required for any artifact that starts a server)_
+-- teardown: `Ctrl+C` _(or exact teardown command)_
+-
+-#### Acceptance Criteria
+-- [ ] {Falsifiable criterion — e.g. `POST /api/items returns 201 with {id, name}` for APIs; `submitting empty form shows inline error` for UIs; `exit code 0 with expected stdout` for CLIs}
+-- [ ] {Another specific, independently verifiable criterion}
+-- [ ] {Criterion that cannot be made machine-verifiable} <!-- NEEDS MANUAL REVIEW -->
+-
+-#### Implementation Steps
+-1. {Step 1}
+-2. {Step 2}
+-
+-### Partition 2: {Name} → `feat/{branch-name}`
+-**Modules**: `{module3}`
+-**Scope**: {What this partition implements}
+-**Dependencies**: {Dependency description}
+-
+-#### Artifact Type
+-{web-ui | rest-api | cli | library | background-service | full-stack}
+-
+-#### How to Run
+-- start: `{exact command}`
+-- ready-check: `{endpoint or condition}`
+-- teardown: `{command}`
+-
+-#### Acceptance Criteria
+-- [ ] {Falsifiable criterion}
+-- [ ] {Another criterion}
+-
+-#### Implementation Steps
+-1. {Step 1}
+-2. {Step 2}
+-
+-## Sequencing
+-
+-{Which partitions can run in parallel? Which must be sequential?}
+-
+-```mermaid
+-graph LR
+-    P1[Partition 1] --> P3[Partition 3]
+-    P2[Partition 2] --> P3
+-```
+-
+-### Partitions DAG
+-
+-> This block is machine-readable. It drives automatic worktree creation in `branch.py`.
+-> - `depends_on: []` → partition runs in parallel (gets its own git worktree)
+-> - `depends_on: [feat/other]` → partition is sequential (plain branch, waits for dependency)
+-> - Omit this block entirely to fall back to sequential-only behavior (backward compatible).
+-
+-```yaml partitions
+-- name: feat/{branch-name-1}
+-  modules: [{module1}, {module2}]
+-  depends_on: []                    # parallel — will get a worktree
+-
+-- name: feat/{branch-name-2}
+-  modules: [{module3}]
+-  depends_on: []                    # also parallel
+-
+-- name: feat/{branch-name-3}
+-  modules: [{module4}]
+-  depends_on: [feat/{branch-name-1}, feat/{branch-name-2}]   # sequential
+-```
+-
+-## Migrations & Compat
+-{How to handle existing data/users without downtime}
+-
+-## Risks & Mitigations
+-| Risk | Mitigation |
+-|------|------------|
+-| {Risk} | {Mitigation} |
+-
+-## Alternatives Considered
+-{Why we didn't do something else}
+diff --git a/src/cicadas/templates/operator-experience.md b/src/cicadas/templates/operator-experience.md
+index 051d5f1..b2c4c03 100644
+--- a/src/cicadas/templates/operator-experience.md
++++ b/src/cicadas/templates/operator-experience.md
+@@ -20,14 +20,9 @@ next_section: "Operator Goals and Constraints"
+ 
+ # Operator Experience: {Initiative Name}
+ 
+-## Progress
+-
+-- [ ] Operator Goals and Constraints
+-- [ ] Affected Surfaces
+-- [ ] Operator Flows
+-- [ ] States and Feedback
+-- [ ] Copy and Message Guidelines
+-- [ ] Accessibility and Readability
++> **Length:** about 800 words at most. Keep every section. Make each point once, in plain full sentences that a person
++> joining the work cold can follow; do not compress into shorthand. State design decisions, interfaces and edge cases explicitly.
++> Give each design decision, one sentence of reasoning and what it affects.
+ 
+ ## Operator Goals and Constraints
+ 
+diff --git a/src/cicadas/templates/tasks.md b/src/cicadas/templates/tasks.md
+index b721f7b..c706abd 100644
+--- a/src/cicadas/templates/tasks.md
++++ b/src/cicadas/templates/tasks.md
+@@ -1,43 +1,42 @@
+-
+ ---
+-summary: "{One tight paragraph summarizing the execution plan, current partition focus, and the most important delivery checkpoints. Keep it compact enough to drive next-task selection.}"
++summary: "{One paragraph: strategy, partitions, dependencies and execution order.}"
+ phase: "tasks"
+-when_to_load:
+-  - "When selecting the next implementation task or reviewing completion state."
+-  - "When checking partition progress, PR boundaries, or execution sequencing."
+ depends_on:
+-  - "prd.md"
+-  - "ux.md"
+   - "tech-design.md"
+-  - "approach.md"
+ modules:
+-  - "{Primary files, modules, or packages targeted by these tasks}"
++  - "{Primary modules}"
+ index:
+-  partition_one: "## Partition: feat/{branch-name-1}"
+-  partition_two: "## Partition: feat/{branch-name-2}"
++  strategy: "## Strategy and Sequencing"
+   initiative_boundary: "## Initiative Boundary"
+-next_section: "## Partition: feat/{branch-name-1}"
+ ---
+ 
+-# Tasks: {Initiative Name}
++# Plan and Tasks: {Initiative Name}
++
++> **Length:** about 1600 words at most. Keep every section. Make each point once, in plain full sentences that a person
++> joining the work cold can follow; do not compress into shorthand. State design decisions, interfaces and edge cases explicitly.
++> Give each design decision, one sentence of reasoning and what it affects.
++
++## Strategy and Sequencing
++
++{Short strategy, build order, and any risk or compatibility concern about that order.}
+ 
+-<!-- Add one section per partition defined in approach.md. -->
+-<!-- Use the format shown below for task lines, with unique numeric ids. -->
+-<!-- Give each gate its own task line, starting with the action, e.g. "Run the full suite", "Run lint", "Run Code Review". -->
+-<!-- Inject Open PR tasks only at the lifecycle boundaries configured for this initiative. -->
++```yaml partitions
++- name: feat/{branch-name-1}
++  modules: [{module1}]
++  depends_on: []
++```
+ 
+ ## Partition: feat/{branch-name-1}
+ 
+-- [ ] {First concrete, testable task for this partition} <!-- id: 1 -->
+-- [ ] {Next task for this partition} <!-- id: 2 -->
+-<!-- Optional: inject a feature-boundary PR task here only when lifecycle.json enables feature PRs. -->
++**Scope**: {What this partition delivers} **Modules**: `{module1}` **Dependencies**: {None / partition}
+ 
+-## Partition: feat/{branch-name-2}
++**Acceptance criteria**
++- {Falsifiable criterion, as a plain bullet}
+ 
+-- [ ] {First concrete, testable task for this partition} <!-- id: 10 -->
+-- [ ] {Next task for this partition} <!-- id: 11 -->
++**Tasks**
++- [ ] {Concrete, testable task} <!-- id: 1 -->
+ 
+ ## Initiative Boundary
+ 
+-- [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 99 -->
+-- [ ] Open PR: initiative/{initiative-name} -> main and await merge approval before continuing <!-- id: 100 -->
++- [ ] Update canon and archive on the initiative branch before opening the PR <!-- id: 99 -->
++- [ ] Open PR: initiative/{initiative-name} -> main and await merge approval <!-- id: 100 -->
+diff --git a/src/cicadas/templates/tech-design.md b/src/cicadas/templates/tech-design.md
+index 9973078..416d8d6 100644
+--- a/src/cicadas/templates/tech-design.md
++++ b/src/cicadas/templates/tech-design.md
+@@ -25,19 +25,9 @@ next_section: "Overview & Context"
+ 
+ # Tech Design: {Initiative Name}
+ 
+-## Progress
+-
+-- [ ] Overview & Context
+-- [ ] Tech Stack & Dependencies
+-- [ ] Project / Module Structure
+-- [ ] Architecture Decisions (ADRs)
+-- [ ] Data Models
+-- [ ] API & Interface Design
+-- [ ] Implementation Patterns & Conventions
+-- [ ] Security & Performance
+-- [ ] Implementation Sequence
+-
+----
++> **Length:** about 1950 words at most. Keep every section. Make each point once, in plain full sentences that a person
++> joining the work cold can follow; do not compress into shorthand. State design decisions, interfaces and edge cases explicitly.
++> Give each design decision, one sentence of reasoning and what it affects.
+ 
+ ## Overview & Context
+ 
+diff --git a/src/cicadas/templates/technical-brief.md b/src/cicadas/templates/technical-brief.md
+index ae1cc0c..71cfbcf 100644
+--- a/src/cicadas/templates/technical-brief.md
++++ b/src/cicadas/templates/technical-brief.md
+@@ -22,17 +22,9 @@ next_section: "Problem Statement"
+ 
+ # Technical Brief: {Initiative Name}
+ 
+-## Progress
+-
+-- [ ] Problem Statement
+-- [ ] Goals and Non-Goals
+-- [ ] Affected Modules
+-- [ ] Users and Operators Affected
+-- [ ] Success Criteria
+-- [ ] Functional Requirements and Acceptance Criteria
+-- [ ] Risks and Rollback
+-- [ ] Observability and Testing Expectations
+-- [ ] Open Questions
++> **Length:** about 1400 words at most. Keep every section. Make each point once, in plain full sentences that a person
++> joining the work cold can follow; do not compress into shorthand. State design decisions, interfaces and edge cases explicitly.
++> Give each design decision, one sentence of reasoning and what it affects.
+ 
+ ## Problem Statement
+ 

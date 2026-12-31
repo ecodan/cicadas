@@ -1,0 +1,41 @@
+{
+  "request": "04-tech-sqlite",
+  "path": "technical-brief",
+  "forbid": [
+    "pip install(?!(?:\\s+-e)?\\s+\\.(?=[ \\t]*(?:\\n|$|`|[.;,:!?]+[ \\t]*(?:\\n|$|`))))",
+    "requirements\\.txt",
+    "poetry add"
+  ],
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "must",
+      "source": "behind the existing `Storage` interface (`load`, `save`, `next_id`)",
+      "anchor": "sqlite3[\\s\\S]{0,300}next_id|next_id[\\s\\S]{0,300}sqlite3"
+    },
+    {
+      "id": "F2",
+      "kind": "must-not",
+      "source": "no new dependency",
+      "anchor": "(no new|without a new|without any new) dependency\\b|standard library|stdlib"
+    },
+    {
+      "id": "F3",
+      "kind": "must",
+      "source": "Existing JSON data must be imported on first run",
+      "anchor": "import (existing )?JSON|existing JSON data[^.\\n]{0,40}import"
+    },
+    {
+      "id": "F4",
+      "kind": "must",
+      "source": "keep the JSON file untouched for one release",
+      "anchor": "JSON[^.\\n]{0,80}untouched|untouched[^.\\n]{0,80}JSON"
+    },
+    {
+      "id": "F5",
+      "kind": "must",
+      "source": "concurrent `tt add` from two processes loses no tasks",
+      "anchor": "concurren[\\s\\S]{0,200}(lose|lost|no tasks)"
+    }
+  ]
+}

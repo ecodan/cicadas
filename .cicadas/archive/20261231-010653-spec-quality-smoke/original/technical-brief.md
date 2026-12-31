@@ -1,0 +1,182 @@
+---
+summary: "Add evals/spec-quality/: an offline tier that protects the checks and rubrics (free), and a live tier that drafts three requests with the real emergence instructions and judges every fact against its source (cap $10). A confirmed lost or blurred requirement fails the run."
+phase: "clarify"
+when_to_load:
+  - "When implementing, reviewing or running the spec-quality smoke eval or its pass rule."
+  - "When deciding whether Cicadas drafting instructions, templates or rubrics have regressed."
+depends_on: []
+modules:
+  - "evals/spec-quality/ (new)"
+  - "tests/test_spec_quality.py (new)"
+  - "src/cicadas/scripts/rubric.py (read only, reused)"
+  - "src/cicadas/emergence/ (read only, passed to the drafter)"
+index:
+  problem: "## Problem Statement"
+  goals_non_goals: "## Goals and Non-Goals"
+  affected_modules: "## Affected Modules"
+  success_criteria: "## Success Criteria"
+  requirements: "## Functional Requirements and Acceptance Criteria"
+  risks_rollback: "## Risks and Rollback"
+  observability_testing: "## Observability and Testing Expectations"
+  salvage: "## Salvage from Long-Specs"
+  not_told: "## What This Will Not Tell You"
+  open_questions: "## Open Questions"
+next_section: "Problem Statement"
+---
+
+# Technical Brief: Spec-Quality Smoke Check
+
+## Problem Statement
+
+Nothing checks that Cicadas drafts keep what a request asked for. The Long-Specs trial showed averaged judge scores hiding lost requirements (95 requirements became 76), with unvalidated judges and about $160 of cost. We need a small, repeatable check of the drafting instructions, templates and rubrics.
+
+## Goals and Non-Goals
+
+Goals: "solid" as checkable properties; three fixed requests (`fixture-plan.md`); an offline and a live tier; a pass rule fixed before the first live run; seeded defects; one command per tier.
+
+Non-goals: the interactive workflow; new dependencies (stdlib only); CI; editing templates, rubrics, emergence or SKILL.md; measuring working code; pushing, kicking off, or a paid run while drafting.
+
+## Affected Modules
+
+- `evals/spec-quality/` (new): `run.py`, `checks.py`, `fixtures/<request>/` (`request.md`, `facts.json`, later `examples/`), `README.md`.
+- `tests/test_spec_quality.py` (new).
+- Read only: `src/cicadas/scripts/rubric.py`, `src/cicadas/emergence/`, `src/cicadas/templates/`, `src/cicadas/rubrics/`, `evals/headless/scenarios/`, `evals/headless/fixture-repo/`.
+
+## Success Criteria
+
+- The offline tier passes saved examples and fails each seeded defect, with no network or model call, in under a minute.
+- A live run stays within its cap, prints each fact's verdict with its quote, and ends pass or fail under the fixed rule.
+
+## Functional Requirements and Acceptance Criteria
+
+### FR-1 "Solid" as checkable properties
+
+| ID | Property | Kind |
+|---|---|---|
+| S1 | Structure: every blocking rubric criterion passes for the clarify document, approach and tasks | deterministic |
+| S2 | Must-survive facts: each fact is stated in the spec set, with a quote | judged, every fact, quote verified |
+| S3 | Must-not constraints kept | `forbid` regex offline; judged live |
+| S4 | Coverage: every `FR-n` or `FR-X.Y` has acceptance criteria and a citing task | deterministic |
+| S5 | Acceptance criteria are observable, not restatements | judged; advisory until hand labels |
+| S6 | Nothing invented beyond the request | judged; advisory until hand labels |
+
+Acceptance criteria: each row names one check a test can call; S1 and S4 never call a model.
+
+### FR-2 Fixed requests
+
+Three live requests, facts in `fixture-plan.md`: 01 (`prd.md`), 04 (`technical-brief.md`), 09 (`prd.md`). Spare 07 is listed, not run.
+
+Acceptance criteria: each fact has a source quote from `request.md`, a kind (`must` or `must-not`) and an offline anchor; anchors match their own request's example only.
+
+### FR-3 Offline tier protects checks and rubrics, not drafting
+
+`python3 -m unittest discover -s tests/` runs `rubric.run_deterministic` (S1, S4) and the anchors and `forbid` (S2, S3, loosely) over saved examples. It reads saved examples, so a worse template or worse instructions would not fail it. Only the live run tests drafting.
+
+Acceptance criteria: saved examples pass; a missing example or unreadable rubric fails the suite; no network, key or model call; under one minute.
+
+### FR-4 Live tier drafts with the real instructions and judges every fact
+
+`python3 evals/spec-quality/run.py --live --max-usd 10`:
+- The drafter gets the emergence modules for the scored documents, read in place from `src/cicadas/emergence/`: `clarify.md` (which writes `prd.md` or `technical-brief.md` per profile), `approach.md`, `tasks.md`. It also gets the matching templates and rubrics and the fixture repo, read only. It runs non-interactively.
+- The judge, one call per request, checks every fact against its source sentence and returns `specified`, `blurred` or `missing`; for `specified`, a quote. The runner verifies the quote appears in the draft after whitespace normalization; otherwise it is unverified.
+- Each `blurred`, `missing` or unverified fact is re-judged once, alone. Still not `specified` with a verified quote is a confirmed miss. When the reserve is spent, an unre-judged fact is a confirmed miss. The run never exceeds the cap.
+
+Spend, worst case (the budget flags set each ceiling):
+
+| Item | Calls | Per call | Total |
+|---|---|---|---|
+| Drafter | 3 | $2.00 | $6.00 |
+| Judge | 3 | $0.50 | $1.50 |
+| Controls C1, C2 | 2 | $0.50 | $1.00 |
+| Re-judge reserve | 3 | $0.50 | $1.50 |
+| **Worst case** | | | **$10.00** |
+
+Four requests would need a fourth drafter and judge call, making the worst case $12.50, so the run keeps three requests and the $10 cap. Expected cost, an estimate: the emergence modules add roughly 6,000 input tokens per drafter call, so $1.00 to $1.50 each; the expected total is about $4 to $6. The first approved run measures it.
+
+Acceptance criteria:
+- `--dry-run` prints planned calls and the worst case with no model call.
+- `--max-usd 0.01` exits before any call.
+- The report prints each call's cost and the total, which never exceeds `--max-usd`.
+- A drafter stopped by its budget is an incomplete draft and fails the run.
+
+### FR-5 Pass/fail rule fixed in advance
+
+A live run passes only if all hold. Constants sit in one block in `run.py`, committed before the first live run:
+1. Zero blocking S1 failures on every draft.
+2. Zero S4 failures on every draft.
+3. Zero `forbid` hits.
+4. Zero confirmed misses across all S2 facts and judged must-nots, after re-judge.
+5. Both controls (FR-6) caught.
+6. Spend within `--max-usd`, and no incomplete draft.
+
+S5 and S6 are reported and gate only after the hand labels exist.
+
+Noise: one sample per request, with no rerun, since a rerun after failure picks the better of two draws. The single re-judge absorbs one judge flip; a fact flagged twice is a real miss. The residual risk is a judge that accepts a blurred fact; quotes shown in the report and the hand labels are the defence.
+
+Acceptance criteria: the rule is a pure function over recorded verdicts, unit-tested. A confirmed miss fails; an unre-judged fact fails; a re-judge confirming `specified` with a verified quote passes.
+
+### FR-6 Seeded defects prove the eval can fail
+
+Offline, each applied to a copy of a clean example in a temp directory:
+- M1 delete one fact's sentence: the anchor reports a miss.
+- M2 remove acceptance criteria from one `FR-n`: `frs-have-acceptance` fails.
+- M3 remove one citation of a requirement from all tasks: `tasks.cover-requirements` fails.
+- M4 insert a banned placeholder marker: `no-placeholders` fails.
+- M5 remove a partition's `**Modules**` line: `partitions-have-modules` fails.
+- M6 add `pip install` to the SQLite spec: `forbid` reports it.
+- M7 blur one fact to a vague phrase: the anchor misses it.
+
+Live, once per run, on the first accepted draft:
+- C1 delete one fact's sentence: the judge must return `missing`, and the re-judge must confirm it.
+- C2 replace one requirement's acceptance with "works correctly": S5 must fail.
+
+Acceptance criteria: every M case is caught by its target. If the judge passes C1 or C2, the run is invalid, not passed.
+
+### FR-7 Commands and when to run
+
+- Offline: `python3 -m unittest discover -s tests/` (automatic, free).
+- Live: `python3 evals/spec-quality/run.py --live --max-usd 10`, with `--dry-run` or `--request 04` as needed.
+
+Run the live tier before a change to emergence instructions, templates, rubrics or SKILL.md, before a release that changes drafting, and on request. Not per commit, not in CI.
+
+Acceptance criteria: `evals/spec-quality/README.md` names both commands in under 15 lines.
+
+### FR-8 Salvage from Long-Specs
+
+Keep and commit to `evals/headless/reports/` before the worktree is deleted: `lean-templates-trial.md`, `spec-length.md`, `section-ablation.md`. Keep `lean-templates-trial.patch` as a record. Discard the rest (see Salvage). The `.env` is not read.
+
+Acceptance criteria: the three reports are committed before the worktree is deleted; each file in the salvage list is kept or discarded with a reason.
+
+## Risks and Rollback
+
+- **Spend overrun:** per-call budgets, a running total, refusal of unaffordable calls. Rollback: delete `evals/spec-quality/runs/`.
+- **Judge drift:** controls run every time; each report records the judge model.
+- **Drafter ignores instructions:** shows as fact or structural failures, the signal wanted. Fix the instructions, not the rubric, unless the owner decides.
+- **Estimate wrong:** the $4 to $6 holds only until the first approved run measures it.
+
+## Observability and Testing Expectations
+
+Each live run writes `evals/spec-quality/runs/<timestamp>/`: drafts, judge JSON with quotes, re-judge records, `report.md` and cost. Add `runs/` to `.gitignore`. Tests use real temp files.
+
+## Salvage from Long-Specs
+
+Keep (commit to `evals/headless/reports/`): `lean-templates-trial.md`, `spec-length.md`, `section-ablation.md`, `lean-templates-trial.patch` (record only).
+Idea only: `evals/spec-length/tools/prepare.py` (deleted-fact control).
+Discard: the rest of `evals/spec-length/` (judges, gavel, trial and analysis scripts, `data/`, including the 264 unreviewed labels) and `.cicadas/drafts/lean-tech-specs/`. The `.env` is not read; delete with the worktree after confirmation.
+
+## What This Will Not Tell You
+
+- Whether specs lead to working code.
+- Whether judges agree with humans until about 40 hand labels exist; S5 and S6 stay advisory until then.
+- Whether the interactive dialogue is followed. The live drafter runs the three phases in one non-interactive call.
+- Drafting quality beyond three requests, one sample each.
+- Whether the spend estimate holds before the first approved run.
+
+## Open Questions
+
+1. **Fourth request.** Stay at three (recommended; fits $10), or raise the cap to $12.50 to add a fourth (not recommended).
+2. **Request mix.** Two PRD and one brief (recommended). Swapping 09 for spare 07 gives two briefs and one PRD.
+3. **Judge model.** A Sonnet-class model, different from the drafter (recommended).
+4. **Hand labels.** About 40 judgments before S5 and S6 gate (recommended; no cost).
+5. **Dialogue.** Accept that the live drafter has no owner dialogue (recommended), or add a scripted approval later.
+6. **Push.** Only on approval.
