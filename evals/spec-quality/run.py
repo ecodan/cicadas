@@ -340,13 +340,23 @@ def write_report(
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
 
 
+def resolve_request(value: str) -> str:
+    """Accept a full request name ("04-tech-sqlite") or its number prefix ("04")."""
+    if value in REQUESTS:
+        return value
+    matches: list[str] = [r for r in REQUESTS if r.split("-", 1)[0] == value]
+    if len(matches) != 1:
+        raise argparse.ArgumentTypeError(f"unknown request {value!r}; choose from {', '.join(REQUESTS)}")
+    return matches[0]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Spec-quality smoke check (see evals/spec-quality/README.md).")
     ap.add_argument("--live", action="store_true", help="draft and judge live (paid)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and worst-case cost; no calls")
     ap.add_argument("--controls-only", action="store_true", help="run only the control gate (paid, default cap $0.25)")
     ap.add_argument("--max-usd", type=float, default=None, help="total spend cap (default 3 for --live, 0.25 for --controls-only)")
-    ap.add_argument("--request", action="append", choices=REQUESTS, help="run only this request (repeatable)")
+    ap.add_argument("--request", action="append", type=resolve_request, help="run only this request, by name or number, e.g. 04 (repeatable)")
     ap.add_argument("--judge-trial", type=int, metavar="N", help="run the whole control gate N times on the judge model (paid, default cap $0.50)")
     args = ap.parse_args(argv)
     requests: tuple[str, ...] = tuple(args.request) if args.request else REQUESTS

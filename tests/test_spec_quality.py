@@ -839,6 +839,15 @@ class WorstCaseAndPlan(unittest.TestCase):
         env = {k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"}
         return subprocess.run([sys.executable, *args], capture_output=True, text=True, env=env, timeout=60)
 
+    def test_request_accepts_number_prefix_and_rejects_unknown(self) -> None:
+        proc = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run", "--request", "04"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("04-tech-sqlite", proc.stdout)
+        self.assertNotIn("01-product-reminders", proc.stdout)
+        bad = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run", "--request", "99"])
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("unknown request", bad.stderr)
+
     def test_full_dry_run_states_the_worst_case(self) -> None:
         proc = self.run_cli([str(SPEC_DIR / "run.py"), "--dry-run"])
         self.assertEqual(proc.returncode, 0)
