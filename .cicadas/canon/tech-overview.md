@@ -149,7 +149,7 @@ The system uses a set of Python scripts in `src/cicadas/scripts/`:
 - **Trial:** `--judge-trial N` runs the whole control gate N times for one judge and reports the gates passed, every wrong vote and whether the cap stopped it. A judge is usable only at 10 of 10 gates.
 - **Caps:** `--live` default $3 (worst case $2.61); `--controls-only` $0.25; `--judge-trial` $0.50. The cap refuses any call it cannot pay for.
 - **Judge default:** `thinkingmachines/inkling-2-small` (10 of 10 gates on 2026-12-30; `z-ai/glm-5.3-flash` 8 of 10). A new judge must pass `--judge-trial 10` first. The key comes only from `OPENROUTER_API_KEY`, is never printed, logged or put on a command line.
-- **Limits:** a pass shows three small requests kept their 17 facts, one draft each; it does not prove the specs for large or vague requests are good, and three votes at temperature 0 are not independent.
+- **Limits:** a pass shows three small requests kept their 17 facts, one draft each; it does not prove the specs for large or vague requests are good, and three votes at temperature 0 are not independent. The S4 acceptance-criteria and citing-task check applies to technical briefs only, not PRDs (`FR-n` headings are read only in technical briefs). The 01 F5 anchor (`email` or `push`) only notices the topic being dropped altogether. The "nothing invented beyond the request" check (S6) is dropped from this version (owner, 2026-12-29).
 
 ## Maintainer Tuner
 
