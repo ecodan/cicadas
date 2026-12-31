@@ -1,35 +1,5 @@
 {
   "schema_version": "2.0",
-  "initiatives": {
-    "spec-quality-smoke": {
-      "intent": "Lightweight smoke check: offline tier and live tier (capped at 10 USD) that test whether Cicadas drafts keep every must-survive fact of three fixed requests",
-      "owner": "unknown",
-      "signals": [],
-      "created_at": "2026-12-29T23:52:29.033819+00:00"
-    }
-  },
-  "branches": {
-    "feat/spec-quality-live": {
-      "intent": "Live runner: drafter with emergence instructions, judge with verified quotes, one re-judge, controls, budget cap; no model calls run",
-      "modules": [
-        "evals/spec-quality/run.py",
-        "evals/spec-quality/live.py",
-        "evals/spec-quality/fixtures"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-29T23:53:27.849910+00:00",
-      "initiative": "spec-quality-smoke"
-    },
-    "feat/spec-quality-offline": {
-      "intent": "Offline tier: deterministic checks, seeded-defect mutations, pass-rule and stub tests; no model calls",
-      "modules": [
-        "tests/fixtures/spec_quality_stub",
-        "evals/spec-quality/checks.py",
-        "tests/test_spec_quality.py"
-      ],
-      "owner": "unknown",
-      "created_at": "2026-12-29T23:57:42.824391+00:00",
-      "initiative": "spec-quality-smoke"
-    }
-  }
+  "initiatives": {},
+  "branches": {}
 }

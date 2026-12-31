@@ -51,5 +51,5 @@ next_section: "## Partition: feat/spec-quality-live"
 ## Initiative Boundary
 
 - [x] Commit the kept Long-Specs reports into `evals/headless/reports/` before the Long-Specs worktree is deleted (FR-8) <!-- id: 20 -->
-- [ ] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 21 -->
+- [x] Update canon and archive on the initiative branch (synthesize canon, `archive --type initiative`, `update-index`, commit) before opening the PR <!-- id: 21 -->
 - [ ] Open PR: initiative/spec-quality-smoke -> master and await merge approval before continuing <!-- id: 22 -->

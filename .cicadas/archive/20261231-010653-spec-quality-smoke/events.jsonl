@@ -39,3 +39,4 @@
 {"timestamp":"2026-12-31T01:01:36.329176+00:00","type":"spec.amended","initiative":"spec-quality-smoke","branch":"initiative/spec-quality-smoke","data":{"document":"technical-brief.md","amendment":"A36","effect":"loosens"}}
 {"timestamp":"2026-12-31T01:01:36.495425+00:00","type":"spec.amended","initiative":"spec-quality-smoke","branch":"initiative/spec-quality-smoke","data":{"document":"technical-brief.md","amendment":"A37","effect":"loosens"}}
 {"timestamp":"2026-12-31T01:01:36.658373+00:00","type":"spec.amended","initiative":"spec-quality-smoke","branch":"initiative/spec-quality-smoke","data":{"document":"technical-brief.md","amendment":"A38","effect":"loosens"}}
+{"timestamp":"2026-12-31T01:06:53.441615+00:00","type":"specs.archived","initiative":"spec-quality-smoke","branch":"initiative/spec-quality-smoke","data":{"archive_name":"20261231-010653-spec-quality-smoke","type":"initiative"}}
