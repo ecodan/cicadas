@@ -1,42 +1,59 @@
 ---
-summary: "Tweaks and fixes: the procedure, moved verbatim from SKILL.md."
-read_when: "Read when a change is a bug fix or a tweak (the lightweight path), or when it grows into an initiative."
+summary: "The whole lightweight path for a bug fix or tweak, from start questions to cleanup."
+read_when: "Read when a change is a bug fix or a tweak, or when it grows into an initiative."
 ---
 
 ### Lightweight Paths (Bug Fixes & Tweaks)
 
-For trivial changes, Cicadas supports a "fast path" that reduces documentation overhead and simplifies the branch hierarchy.
+This file replaces `implementation.md` and the start flow for a fix or tweak; the guardrails in `SKILL.md` still apply. `{default}` is the project's default branch.
 
-**Thresholds**:
-- **Fix**: An isolated defect with no architectural impact.
-- **Tweak**: A small enhancement (e.g., UI polish, new utility function) requiring < 100 lines of code and no new dependencies.
+#### 1. Is it small enough?
+A **fix** is an isolated defect. A **tweak** is a small enhancement. When unsure which, or whether it is an initiative, ask. [Builder gate: scope-gate]
 
-**The Workflow**:
-1. **Emergence**: First run the standard start flow, `{cicadas-dir}/emergence/start-flow.md` (MUST). Then draft a single `buglet.md` or `tweaklet.md` in `.cicadas/drafts/{name}/`.
-2. **Kickoff**: `python {cicadas-dir}/scripts/cicadas.py kickoff {name}`. Promotes the single spec to `active/`.
-3. **Branch**: `python {cicadas-dir}/scripts/cicadas.py branch {fix|tweak}/{name} --initiative {name}`. Forks directly from `main` in the current workspace by default; pass `--worktree` or enable lightweight worktrees in config to opt into a linked worktree.
-4. **Implement**: Work directly on the fix/tweak branch.
-5. **Tick the tasks** in `active/{name}/tweaklet.md` (or `buglet.md`). Do not rewrite the rest to match the code; tell the Builder what turned out differently before opening the PR.
-6. **Significance Check**: Evaluate if the change warrants a Canon update. If yes, synthesize and commit canon before proceeding.
-7. **Archive** *(on the fix/tweak branch — before opening the PR)*:
-   ```
-   python {cicadas-dir}/scripts/cicadas.py archive {name} --type initiative
-   python {cicadas-dir}/scripts/cicadas.py update-index --branch {fix|tweak}/{name} --summary "..."
-   python {cicadas-dir}/scripts/cicadas.py report {name}
-   git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
-   ```
-8. **Open PR** (first see **Before Opening a PR** in `{cicadas-dir}/operations/feature.md`): `python {cicadas-dir}/scripts/cicadas.py open-pr --base main` — the PR now contains both the implementation *and* the archive in one changeset (1-PR flow).
-   Before the PR, both the code review and the security review must pass (Guardrail 5). Procedure: `{cicadas-dir}/operations/feature.md` (Code Review) and `{cicadas-dir}/emergence/code-review.md`.
-   Reply with the PR link, the path to `report.html` and any open items, in a few lines, instead of a long summary. A failed `report` never blocks completion.
-9. **Builder merges the PR**. Then generate the page again to see the final state: `python {cicadas-dir}/scripts/cicadas.py report {name} --output {path-outside-the-repo}/report.html`.
-10. **Branch cleanup**: Offer to delete the fix/tweak branch locally and on remote:
-   ```
-   git branch -d {fix|tweak}/{name}
-   git push origin --delete {fix|tweak}/{name}
-   ```
+It is an **initiative** if it needs an architecture change, a database migration or a new dependency, if a tweak reaches 100 lines, or if a fix touches more than 2 to 3 modules. Found later? Halt, tell the Builder, and upgrade (`{cicadas-dir}/operations/start.md`): draft `tech-design.md`, `approach.md` and `tasks.md`, and move to `initiative/` and `feat/` branches.
 
-**Escalation Criteria**:
-If a lightweight path discovers new complexity (e.g., "this fix requires a database migration"), the Agent MUST:
-1. Halt execution.
-2. Upgrade to a full initiative (`{cicadas-dir}/operations/start.md`): Draft `tech-design.md`, `approach.md`, and `tasks.md`.
-3. Move the work to an `initiative/` and `feat/` branch hierarchy.
+#### 2. Start
+Run these in order, even when the Builder already gave the answers. Show the plan first: define, draft, your review, kickoff, branch, implement, review, canon check, archive, PR, merge, cleanup.
+
+1. **Name**: confirm it: "1. {their name}, 2. Other". [Builder gate: start-name]
+2. **Folder**: create `.cicadas/drafts/{name}/`.
+3. **PR**: ask "open a PR when merging to {default}? (yes / no)", then `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features` (yes, the default), adding `--no-pr-initiatives` for no. [Builder gate: start-pr] Confirm before overwriting an existing `lifecycle.json`. [Builder gate: start-lifecycle-rebuild]
+4. **Review model**: only if neither `.cicadas/config.json` nor `~/.cicadas/config.json` sets `review_model`, ask (offer `auto`) and run `cicadas.py init --review-model <value>`. [Builder gate: review-model]
+
+#### 3. Draft
+Follow `{cicadas-dir}/emergence/tweak.md` or `{cicadas-dir}/emergence/bug-fix.md` to write `tweaklet.md` or `buglet.md` in the draft folder. Then **stop for the Builder's approval**. No code before it. [Builder gate: no-proceed-without-approval]
+
+#### 4. Kick off and branch
+```
+python {cicadas-dir}/scripts/cicadas.py kickoff {name} --intent "..."
+python {cicadas-dir}/scripts/cicadas.py branch {fix|tweak}/{name} --intent "..." --modules "mod1,mod2" --initiative {name}
+```
+The branch forks from `{default}` in the current workspace; `--worktree`, or lightweight worktrees in config, gives a linked one.
+
+#### 5. Build
+- Write code only on the `fix/` or `tweak/` branch. If a task needs files outside the declared modules, **stop** and tell the Builder.
+- Tick a task in `active/{name}/tweaklet.md` or `buglet.md` only when its work is done. Do not rewrite the rest to match the code; there are no amendments on this path. After ticking, run `cicadas.py emit-event --initiative {name} --type task.complete --data '{"task_id": "<id>", "summary": "..."}'`; if it fails, carry on.
+- Record checks as they happen: `cicadas.py record tests {name} -- <test command>`. A check deliberately not run stays unticked, ending `— skipped: reason`.
+- Commit your work, and push the branch.
+
+#### 6. Review
+Before the PR or merge, code review and security review must both pass. Follow `{cicadas-dir}/operations/review.md`.
+
+#### 7. Finish (on the branch, before the PR)
+1. Tell the Builder what turned out differently from the spec.
+2. **Significance check**: if canon should change, synthesize it; the Builder approves it, then commit it.
+3. Archive:
+```
+python {cicadas-dir}/scripts/cicadas.py archive {name} --type initiative
+python {cicadas-dir}/scripts/cicadas.py update-index --branch {fix|tweak}/{name} --summary "..."
+python {cicadas-dir}/scripts/cicadas.py report {name}
+git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
+```
+
+#### 8. PR, merge, cleanup
+1. Use the `cicadas-pr-prep` skill (else read `{cicadas-dir}/companions/cicadas-pr-prep/SKILL.md`; if absent, carry on and tell the Builder). It is advice.
+2. With step 1 (Before Opening a PR) done: `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
+3. Reply in a few lines: PR link, path to `report.html`, open items. A failed `report` never blocks.
+4. **Stop**: say "Waiting for merge approval before continuing." Only the Builder merges. Tick an `Open PR` task after they confirm.
+5. With **no PR** chosen, stop the same way and merge only after the Builder says so: `git checkout {default} && git merge {fix|tweak}/{name} && git push origin {default}`.
+6. After the merge, run `cicadas.py report {name} --output {path-outside-the-repo}/report.html`, then offer to delete the branch: `git branch -d {fix|tweak}/{name}` and `git push origin --delete {fix|tweak}/{name}`.

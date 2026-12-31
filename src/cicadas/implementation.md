@@ -21,7 +21,7 @@ When working on a branch:
 - **Rule**: Mark a finished task `- [x]` in `.cicadas/active/{initiative}/tasks.md`. Do not rewrite specs to match code that is already written.
 - **Rule**: When a partition finishes or changes course, run **Reflect**: correct only what an unfinished partition relies on in `approach.md` and `tasks.md`.
 - **Rule**: Never reword `prd.md`, `ux.md`, `technical-brief.md`, `operator-experience.md` or `tech-design.md` after kickoff. If the work must depart from what was asked for, or from a design decision, record it with `cicadas.py amend` before writing that code. `requirements.md` is frozen.
-- **Rule**: Before a `feat/`, `fix/` or `tweak/` branch is complete, or a PR is opened from it, commit, then have **code review** and **security review** done as `emergence/code-review.md` says: each by its own new agent when one can be started. Fix Blocking findings, commit and review again, then commit the review records.
+- **Rule**: Before a `feat/`, `fix/` or `tweak/` branch is complete, or a PR is opened from it, commit, then have **code review** and **security review** done as `operations/review.md` says: each by its own new agent when one can be started. Fix Blocking findings, commit and review again, then commit the review records.
 - **Why**: The specs steer work that is not built yet. The original wording is what the finished work is checked against, so it must not move.
 
 ## 4b. Pause at `Open PR` Tasks (Hard Stop)

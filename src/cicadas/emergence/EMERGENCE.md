@@ -61,9 +61,9 @@ The chosen pace is stored in `.cicadas/drafts/{initiative}/emergence-config.json
 
 ## Usage
 
-### Standard Start Flow (all entry points)
+### Standard Start Flow
 
-Whenever the Builder says "start an initiative", "start a tweak", or "start a bug", the agent MUST run the **[Standard Start Flow](./start-flow.md)** first: Name → Create draft folder → (for initiatives: requirements source, pace) → PR preference → Review model → then collect requirements or draft the spec. See [start-flow.md](./start-flow.md) for the full sequence and scoping by type.
+Whenever the Builder says "start an initiative", the agent MUST run the **[Standard Start Flow](./start-flow.md)** first: Name → Create draft folder → (for initiatives: requirements source, pace) → PR preference → Review model → then collect requirements or draft the spec. See [start-flow.md](./start-flow.md) for the full sequence and scoping by type.
 
 ### Starting an Initiative
 1. Run the **Standard Start Flow** (name, draft folder, requirements source, pace, PR preference, review model).
@@ -93,7 +93,7 @@ graph TD
 
 ## Instruction Module References
 
-- [Standard Start Flow](./start-flow.md) — run first for initiative, tweak, or bug
+- [Standard Start Flow](./start-flow.md) — run first for an initiative; a tweak or bug follows `{cicadas-dir}/operations/tweak-fix.md`
 - [Bootstrap](./bootstrap.md)
 - [Clarify](./clarify.md)
 - [User Experience](./ux.md)

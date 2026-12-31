@@ -175,37 +175,37 @@ class TestSpecTemplates(unittest.TestCase):
         self.assertIn("skipped: reason", skill)
 
     def test_reviews_go_to_separate_agents(self):
-        rules = (ROOT / "src" / "cicadas" / "emergence" / "code-review.md").read_text()
+        builder = (ROOT / "src" / "cicadas" / "operations" / "review.md").read_text()
         for wanted in (
-            "## Who Reviews",
-            "each to its own new agent",
-            "do not wait for the Builder to ask",
+            "to its own new agent",
+            "Do not wait for the Builder to ask",
             "--by self",
-            "## Which Model Reviews",
+            "Which model",
             "at least as capable",
-            "## Security Review",
-            "--kind security",
-            "original/",
+            "code|security",
             "handoff.md",
             "`initiative/`",
-            "Commit the work first",
+            "Commit first",
             "Never commit `review.md` or `security-review.md`",
         ):
-            self.assertIn(wanted, rules)
+            self.assertIn(wanted, builder)
+        guide = (ROOT / "src" / "cicadas" / "emergence" / "code-review.md").read_text()
+        for wanted in ("## Security Review", "original/", "handoff.md"):
+            self.assertIn(wanted, guide)
         for tool in ("`Task` tool", "`Agent` tool", "Claude", "Codex", "Opus", "Sonnet", "GPT"):
-            self.assertNotIn(tool, rules)
+            self.assertNotIn(tool, builder + guide)
 
     def test_other_instructions_point_to_the_review_rules(self):
         base = ROOT / "src" / "cicadas"
         for name in ("SKILL.md", "implementation.md", "headless/HEADLESS.md", "templates/tasks.md"):
-            self.assertIn("code-review.md", (base / name).read_text(), name)
+            self.assertIn("operations/review.md", (base / name).read_text(), name)
         skill = (base / "SKILL.md").read_text()
         self.assertNotIn("not written to disk", procedure_text())
         self.assertLessEqual(len(skill), 12000, "the core is read on every turn; keep it small")
 
     def test_the_command_is_the_default_way_to_review(self):
         base = ROOT / "src" / "cicadas"
-        rules = (base / "emergence" / "code-review.md").read_text()
+        rules = (base / "operations" / "review.md").read_text()
         commands: tuple[str, ...] = ("cicadas.py review code", "cicadas.py review security", "--builder-model")
         for wanted in (*commands, "in the background", "If the command cannot run", "`review_model`"):
             self.assertIn(wanted, rules)

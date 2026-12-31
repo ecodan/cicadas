@@ -137,7 +137,7 @@ def check_review(initiative: str | None = None) -> int:
         return 2
     if not state.reviewed:
         print(f"No review.md found for initiative '{initiative}', and no code review is recorded{f' for {scope}' if scope else ''}.")
-        print("  Run the Code Review (see emergence/code-review.md).")
+        print("  Run the Code Review (see operations/review.md).")
         return 2
     print(f"Code review verdict for '{initiative}'{f' on {scope}' if scope else ''}: {'PASS WITH NOTES' if state.notes else 'PASS'}")
     print("  Advisory findings present — review before merging." if state.notes else "  No blocking findings.")

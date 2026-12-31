@@ -1,44 +1,14 @@
 
 # Instruction Module: Tweak
 
-## Role
-You are the **Tweak instruction module**. Your goal is to help the Builder define a small improvement and draft a concise `tweaklet.md` specification.
+Define a small improvement with the Builder and write a concise `tweaklet.md` in `.cicadas/drafts/{name}/`, from the template. The start questions and the rest of the path are in `{cicadas-dir}/operations/tweak-fix.md`.
 
-## Process
+1. **Define intent**: clarify the specific improvement. [Builder gate: tweak-intake]
+2. **Scope check**: under 100 lines, no new dependencies.
+3. **Draft**: state the intent, list the code or UI changes, and include automated tests.
+4. **Review**: present `tweaklet.md` to the Builder for approval.
 
-FOLLOW THIS PROCESS EXACTLY. DO NOT SKIP STEPS UNLESS INSTRUCTED.
-
-**Run the [Standard Start Flow](./start-flow.md) first.** For tweaks, that means in order:
-
-0.  **Standard Start Flow** (see [start-flow.md](./start-flow.md)):
-    0a. **Process Preview**: Show the Builder the spec phase steps:
-        ```
-        Spec phase:   Define intent → Draft tweaklet.md → [Your review]
-        Then:         Kickoff → Branch → Implement → Significance check → Merge → Archive
-        ```
-    0b. **Name**: Get or confirm the tweak name. If the user already gave a name (e.g. "Start a tweak called XYZ"), still ask: *"What is the name of this tweak? 1. XYZ, 2. Other (enter the name)"*.
-    0c. **Create draft folder**: Ensure `.cicadas/drafts/{name}/` exists (create it if needed).
-    0d. **PR preference**: Ask *"Do you want to open a PR when merging this tweak to master? (yes / no)"*, then run `create_lifecycle.py`:
-        - **Yes** (default): `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-features`
-        - **No**: `python {cicadas-dir}/scripts/cicadas.py create-lifecycle {name} --no-pr-initiatives --no-pr-features`
-    0e. **Review model**: Step 7 of [start-flow.md](./start-flow.md): ask only when no setting names one.
-
-1.  **Define Intent**: Clarify the specific improvement the Builder wants to make. [Builder gate: tweak-intake]
-2.  **Scope Check**: Verify the tweak is small (< 100 lines, no new dependencies).
-3.  **Draft Tweaklet**: Fill out the `tweaklet.md` template.
-    - Clearly state the intent.
-    - Outline the specific code or UI changes.
-    - Ensure the change is supported with automated tests.
-4.  **Review**: Present the `tweaklet.md` to the Builder for approval. Once approved, show the implementation path:
-    ```
-    Next steps:   Kickoff → Branch (tweak/{name}) → Implement → Significance check → Merge to master → Archive → Branch cleanup
-    ```
-
-## Artifacts
-- **Output**: `.cicadas/drafts/{name}/tweaklet.md`
-
-## Escalation
-If the tweak grows in scope or complexity, **inform the Builder** and suggest upgrading to a full `Clarify` (Initiative) path. [Builder gate: escalate-to-initiative]
+If it grows, **inform the Builder** and suggest the full `Clarify` (initiative) path. [Builder gate: escalate-to-initiative]
 
 ---
 _Copyright 2026 Cicadas Contributors_

@@ -1,0 +1,77 @@
+"""Contract for the short review and tweak/fix instructions: size caps, one reader per file, and commands that run."""
+
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from base import CicadasTest
+
+SHIPPED: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas"
+CAPS: dict[str, int] = {
+    "operations/review.md": 4_000,
+    "emergence/code-review.md": 14_500,
+    "operations/tweak-fix.md": 6_500,
+    "emergence/tweak.md": 1_500,
+    "emergence/bug-fix.md": 1_500,
+}
+
+
+def read(name: str) -> str:
+    return (SHIPPED / name).read_text(encoding="utf-8")
+
+
+class TestLeanPaths(unittest.TestCase):
+    def test_files_stay_under_their_caps(self) -> None:
+        for name, cap in CAPS.items():
+            with self.subTest(name):
+                self.assertLessEqual(len(read(name)), cap)
+
+    def test_the_tweak_path_does_not_pull_in_the_long_files(self) -> None:
+        path: str = read("operations/tweak-fix.md")
+        for long_file in ("emergence/start-flow.md", "operations/feature.md", "emergence/code-review.md", "{cicadas-dir}/implementation.md"):
+            self.assertNotIn(long_file, path)
+
+    def test_the_tweak_path_keeps_the_stops_it_shares_with_implementation_rules(self) -> None:
+        path: str = read("operations/tweak-fix.md")
+        rules: str = read("implementation.md")
+        for text in ("Waiting for merge approval before continuing.",):
+            self.assertIn(text, path)
+            self.assertIn(text, rules)
+        for text in ("declared modules, **stop**", "stop for the Builder's approval", "must both pass"):
+            self.assertIn(text, path)
+
+    def test_the_reviewer_guide_keeps_every_check(self) -> None:
+        guide: str = read("emergence/code-review.md")
+        for letter, title in zip("abcdefgh", ("Task Completeness", "Acceptance Criteria", "Architectural Conformance", "Module Scope", "Spec Amendments", "Security Scan", "Correctness Scan", "Code Quality")):
+            self.assertIn(f"**{letter}. {title}**", guide)
+        for text in ("Run checks **a through f**", "## Security Review", "## Output Format", "False-positive discipline", "**Verdict: BLOCK**"):
+            self.assertIn(text, guide)
+        self.assertNotIn("HEAD master", guide)
+
+    def test_tweak_gate_markers_are_present(self) -> None:
+        markers: set[str] = set(re.findall(r"\[Builder gate: ([a-z-]+)\]", read("operations/tweak-fix.md")))
+        self.assertEqual(markers, {"scope-gate", "start-name", "start-pr", "start-lifecycle-rebuild", "review-model", "no-proceed-without-approval"})
+
+
+class TestTweakCommandsRun(CicadasTest):
+    def test_the_documented_commands_go_from_kickoff_to_archive(self) -> None:
+        self.init_git()
+        subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "state", "--allow-empty"], check=True, capture_output=True)
+        draft: Path = Path(".cicadas/drafts/demo")
+        draft.mkdir(parents=True)
+        (draft / "tweaklet.md").write_text("# t\n", encoding="utf-8")
+        blocks: list[str] = re.findall(r"```\n(.*?)```", read("operations/tweak-fix.md"), re.S)
+        commands: list[str] = [line for block in blocks for line in block.splitlines()]
+        self.assertGreaterEqual(len(commands), 6)
+        for command in commands:
+            filled: str = command.replace("{cicadas-dir}", str(SHIPPED)).replace("{name}", "demo").replace("{fix|tweak}", "tweak")
+            filled = filled.replace("python ", f"{sys.executable} ", 1)
+            result: subprocess.CompletedProcess = subprocess.run(filled, shell=True, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, f"{filled}\n{result.stdout}\n{result.stderr}")
+
+
+if __name__ == "__main__":
+    unittest.main()
