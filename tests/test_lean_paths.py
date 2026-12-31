@@ -44,7 +44,17 @@ class TestLeanPaths(unittest.TestCase):
 
     def test_the_reviewer_guide_keeps_every_check(self) -> None:
         guide: str = read("emergence/code-review.md")
-        for letter, title in zip("abcdefgh", ("Task Completeness", "Acceptance Criteria", "Architectural Conformance", "Module Scope", "Spec Amendments", "Security Scan", "Correctness Scan", "Code Quality")):
+        checks: dict[str, str] = {
+            "a": "Task Completeness",
+            "b": "Acceptance Criteria",
+            "c": "Architectural Conformance",
+            "d": "Module Scope",
+            "e": "Spec Amendments",
+            "f": "Security Scan",
+            "g": "Correctness Scan",
+            "h": "Code Quality",
+        }
+        for letter, title in checks.items():
             self.assertIn(f"**{letter}. {title}**", guide)
         for text in ("Run checks **a through f**", "## Security Review", "## Output Format", "False-positive discipline", "**Verdict: BLOCK**"):
             self.assertIn(text, guide)
