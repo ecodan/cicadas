@@ -270,21 +270,17 @@ def claude_draft(spec: RequestSpec, workdir: Path, budget: float, model: str) ->
 
 
 def openrouter_judge(spec: RequestSpec, texts: dict[str, str], facts: tuple[Fact, ...], budget: float) -> JudgeResult:
-    """One judge call through judge_openrouter.py. The override CICADAS_EVAL_JUDGE_CMD, if set, replaces it
-    with a command that prints bare JSON (no cost), which is then charged at the full ceiling."""
-    override: str | None = os.environ.get("CICADAS_EVAL_JUDGE_CMD")
-    cmd: list[str] = override.split() if override else [sys.executable, "-I", str(JUDGE_ADAPTER), "--max-budget-usd", f"{budget:.2f}"]
+    """One judge call through judge_openrouter.py. There is no command override here: the key goes only to
+    the adapter, and every call's cost is read from the adapter, so the cap sees the real spend."""
+    cmd: list[str] = [sys.executable, "-I", str(JUDGE_ADAPTER), "--max-budget-usd", f"{budget:.2f}"]
     try:
         proc = subprocess.run(cmd, input=judge_prompt(texts, facts), capture_output=True, text=True, timeout=900)
     except subprocess.TimeoutExpired:
         return JudgeResult(False, budget, reason="timed out")
     except OSError:
         return JudgeResult(False, budget, reason="could not start the judge adapter")
-    if override:
-        cost, text, meta = budget, proc.stdout, ""
-    else:
-        cost, text = _envelope(proc.stdout, budget)
-        meta = _meta(proc.stdout)
+    cost, text = _envelope(proc.stdout, budget)
+    meta: str = _meta(proc.stdout)
     header: str = f"[{meta}]\n" if meta else ""
     raw: str = redact(header + text + (f"\n[stderr]\n{proc.stderr}" if proc.stderr.strip() else ""))
     if proc.returncode != 0:

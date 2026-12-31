@@ -1163,3 +1163,10 @@ class RequirementLayouts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoJudgeOverride(unittest.TestCase):
+    def test_judge_call_cannot_be_redirected_by_environment(self) -> None:
+        # The judge runs only through judge_openrouter.py, so the key and the cap cannot be sent elsewhere.
+        source = (SPEC_DIR / "live.py").read_text()
+        self.assertNotIn("CICADAS_EVAL_JUDGE_CMD", source)
