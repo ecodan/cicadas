@@ -129,7 +129,7 @@ Cicadas uses a two-layer branching hierarchy to manage concurrent work and ensur
 
 ## Starting any initiative, tweak, or bug
 
-Whenever you ask to **start an initiative**, **start a tweak**, or **start a bug**, the agent runs a **start flow** first: name (confirmed even if you already said it) → create draft folder → requirements source and pace (initiatives only) → PR preference → then collect requirements or draft the spec. This keeps the "start" experience repeatable. The flow is defined in the skill at `emergence/start-flow.md` and is embedded in the Clarify, Tweak, and Bug Fix instruction modules. A deprecated legacy skill-authoring path remains documented there for compatibility.
+Whenever you ask to **start an initiative**, **start a tweak**, or **start a bug**, the agent runs a **start flow** first: name (confirmed even if you already said it) → create draft folder → requirements source and pace (initiatives only) → PR preference → then collect requirements or draft the spec. This keeps the "start" experience repeatable. For initiatives the flow is defined in the skill at `emergence/start-flow.md`, which also keeps a deprecated legacy skill-authoring path for compatibility. For tweaks and bugs it is part of `operations/tweak-fix.md`.
 
 ## Compact Context Contract
 
@@ -296,8 +296,9 @@ For trivial changes, Cicadas supports a "fast path" that reduces documentation o
 3.  **Branch**: Forks directly from `main`.
     - Default behavior is to keep work in the current workspace.
     - Pass `--worktree` or enable lightweight worktrees in `.cicadas/config.json` to opt into a linked worktree.
-4.  **Complete**: Optionally update Canon and Archive on the branch, then merge to `main`.
-    - **Note**: You can run `archive` and include the spec move in your PR to `main`. Use `unarchive` if you need to revert and make further changes.
+4.  **Review**: Code review and security review must both pass before the work is archived.
+5.  **Complete**: Update Canon if the change warrants it and archive on the branch, then open the PR to `main`. You merge it. If you chose no PR, the agent stops and merges only after you say so.
+    - **Note**: The PR holds the code and the archived spec. Use `unarchive` if you need to revert and make further changes.
 
 **Aborting a Lightweight Path**: Say *"Abort"* at any point. The agent rolls back the branch and registry entry, and prompts whether to move the promoted spec back to drafts or delete it entirely.
 

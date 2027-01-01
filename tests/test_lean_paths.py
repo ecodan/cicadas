@@ -1,11 +1,14 @@
 """Contract for the short review and tweak/fix instructions: size caps, one reader per file, and commands that run."""
 
+import io
 import re
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
+import open_pr
 from base import CicadasTest
 
 SHIPPED: Path = Path(__file__).resolve().parent.parent / "src" / "cicadas"
@@ -66,7 +69,13 @@ class TestLeanPaths(unittest.TestCase):
 
 
 class TestTweakCommandsRun(CicadasTest):
+    def run_ok(self, command: str) -> str:
+        result: subprocess.CompletedProcess[str] = subprocess.run(command, shell=True, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, f"{command}\n{result.stdout}\n{result.stderr}")
+        return result.stdout
+
     def test_the_documented_commands_go_from_kickoff_to_archive(self) -> None:
+        """Reviews recorded before the archive must still count for `open-pr` after it."""
         self.init_git()
         subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
         subprocess.run(["git", "commit", "-qm", "state", "--allow-empty"], check=True, capture_output=True)
@@ -79,8 +88,17 @@ class TestTweakCommandsRun(CicadasTest):
         for command in commands:
             filled: str = command.replace("{cicadas-dir}", str(SHIPPED)).replace("{name}", "demo").replace("{fix|tweak}", "tweak")
             filled = filled.replace("python ", f"{sys.executable} ", 1)
-            result: subprocess.CompletedProcess = subprocess.run(filled, shell=True, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, f"{filled}\n{result.stdout}\n{result.stderr}")
+            self.run_ok(filled)
+            if " branch tweak/demo" in filled:
+                for kind in ("code", "security"):
+                    record: str = f"{sys.executable} {SHIPPED}/scripts/cicadas.py record review demo --kind {kind}"
+                    self.run_ok(f"{record} --verdict pass --by separate --model m --builder-model m")
+        self.assertFalse(Path(".cicadas/active/demo").exists())
+        out: io.StringIO = io.StringIO()
+        with redirect_stdout(out):
+            code: int = open_pr._check_review_verdict(Path.cwd(), "tweak/demo")
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertNotIn("[WARN]", out.getvalue())
 
 
 if __name__ == "__main__":

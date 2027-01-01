@@ -76,7 +76,7 @@ project-root/
 ├── src/                              # Existing source code
 ├── src/cicadas/                      # Cicadas orchestrator
 │   ├── SKILL.md                     # Agent skill definition (entry point)
-│   ├── operations/                  # Procedures by activity (start, feature, completion, tweak-fix, handoff, events)
+│   ├── operations/                  # Procedures by activity (start, feature, completion, tweak-fix, review, handoff, events)
 │   ├── reference/cli.md             # Exact CLI commands, builder command aliases, templates
 │   ├── implementation.md            # Guardrails for agent implementation
 │   ├── scripts/                     # Repo-local CLI + deterministic orchestration scripts

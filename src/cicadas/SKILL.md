@@ -94,9 +94,9 @@ For the full implementation agent ruleset, see `{cicadas-dir}/implementation.md`
 
 ## Implementation Agent Rules (all environments)
 
-For a tweak or fix, `{cicadas-dir}/operations/tweak-fix.md` replaces that file.
-
 When **implementing code** on a Cicadas-managed initiative — in Cursor, Claude Code, or any other agent environment — follow the rules in `{cicadas-dir}/implementation.md`. That file is the single canonical source for implementation guardrails; rules are not duplicated here to avoid drift.
+
+For a tweak or fix, `{cicadas-dir}/operations/tweak-fix.md` replaces that file.
 
 ## Agent Autonomy Boundaries
 

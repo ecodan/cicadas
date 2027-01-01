@@ -8,7 +8,7 @@ Define a small improvement with the Builder and write a concise `tweaklet.md` in
 3. **Draft**: state the intent, list the code or UI changes, and include automated tests.
 4. **Review**: present `tweaklet.md` to the Builder for approval.
 
-If it grows in scope or complexity, **inform the Builder** and suggest the full `Clarify` (initiative) path. [Builder gate: escalate-to-initiative]
+If it grows in scope or complexity, or needs an architecture change, a database migration or a new dependency, **inform the Builder** and suggest the full `Clarify` (initiative) path. [Builder gate: escalate-to-initiative]
 
 ---
 _Copyright 2026 Cicadas Contributors_

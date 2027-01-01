@@ -8,7 +8,7 @@ Clarify a bug with the Builder and write a concise `buglet.md` in `.cicadas/draf
 3. **Draft**: keep it punchy, with actionable reproduction steps, a simple direct fix, and automated test coverage.
 4. **Review**: present `buglet.md` to the Builder for approval.
 
-If the fix needs architectural changes, a database migration or more than 2 to 3 modules, **inform the Builder** and suggest the full `Clarify` (initiative) path. [Builder gate: escalate-to-initiative]
+If the fix needs architectural changes, a database migration, a new dependency or more than 2 to 3 modules, **inform the Builder** and suggest the full `Clarify` (initiative) path. [Builder gate: escalate-to-initiative]
 
 ---
 _Copyright 2026 Cicadas Contributors_
