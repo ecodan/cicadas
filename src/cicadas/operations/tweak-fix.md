@@ -55,5 +55,5 @@ git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
 2. If a PR was chosen, with step 1 (Before Opening a PR) done, push the branch again (`open-pr` does not push), then run `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
 3. Reply in a few lines: PR link, path to `report.html`, open items. A failed `report` never blocks.
 4. **Stop**: say "Waiting for merge approval before continuing." You never merge a PR; the Builder does. Tick an `Open PR` task after they confirm.
-5. With **no PR** chosen, stop the same way and merge only after the Builder says so: `git checkout {default} && git merge {fix|tweak}/{name} && git push origin {default}`.
-6. After the merge, run `cicadas.py report {name} --output {path-outside-the-repo}/report.html`, then offer to delete the branch: `git branch -d {fix|tweak}/{name}` and `git push origin --delete {fix|tweak}/{name}`.
+5. With **no PR** chosen, stop the same way and merge only after the Builder says so: `git checkout {default} && git merge {fix|tweak}/{name} && git push origin {default}`. If the branch is in a linked worktree, run this in the main checkout.
+6. After the merge, run `cicadas.py report {name} --output {path-outside-the-repo}/report.html`, then offer to delete the branch: `git branch -d {fix|tweak}/{name}` and `git push origin --delete {fix|tweak}/{name}`. For a linked worktree, replace the first command with `cicadas.py cleanup-worktree {fix|tweak}/{name}` (a dry run), then again with `--yes`, from the main checkout.
