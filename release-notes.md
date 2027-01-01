@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-**Changed: shorter instructions for tweaks, fixes and code review.** The modules an agent is pointed to for a tweak went from about 41,400 characters to about 9,500, not counting `SKILL.md` and `cicadas-pr-prep`. `operations/tweak-fix.md` now holds the whole tweak and fix path, and the new `operations/review.md` tells the agent that built the work how to get it reviewed. `emergence/code-review.md` is now only the reviewer's guide; its checks, severities and verdicts are unchanged. **Reinstall to get it:** run `cicadas install-skill --update` (or re-run `install.sh`).
+**Changed: shorter instructions for tweaks, fixes and code review.** The modules an agent is pointed to for a tweak went from about 41,100 characters to about 9,900, not counting `SKILL.md` and `cicadas-pr-prep`. `operations/tweak-fix.md` now holds the whole tweak and fix path, and the new `operations/review.md` tells the agent that built the work how to get it reviewed. `emergence/code-review.md` is now only the reviewer's guide; its checks, severities and verdicts are unchanged. **Reinstall to get it:** run `cicadas install-skill --update` (or re-run `install.sh`).
 - **Fixed:** the documented `kickoff` and `branch` commands for a tweak or fix now include the required `--intent`. They failed as written.
 - **Fixed:** the light review's instructions name all of its checks ("a through f") and compare with the project's default branch, not a branch called `master`.
 - **Behavior change:** a tweak or fix is reviewed first, then canon is updated if needed and the work is archived, all before the PR. Some instructions used to archive after the merge.
