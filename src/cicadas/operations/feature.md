@@ -78,4 +78,4 @@ python {cicadas-dir}/scripts/cicadas.py amend {name} --check      # did anyone r
 
 ### Code Review
 **Trigger**: End of a feature, fix, or tweak branch — before opening a PR or merging.
-**Action**: Follow `{cicadas-dir}/emergence/code-review.md`. Commit first, then hand code review and security review each to its own new agent, with `cicadas.py review code|security` when it can run; review yourself only when none can be started, and record that. A `block` stops `open-pr`. The Builder retains merge authority.
+**Action**: Follow `{cicadas-dir}/operations/review.md`.

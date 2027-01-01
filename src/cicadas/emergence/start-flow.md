@@ -4,17 +4,18 @@
 > only for legacy compatibility. Initiative, tweak, and bug flows remain the
 > current Cicadas entrypoints.
 
-All current entry points (initiative, tweak, bug) MUST run this flow before
-collecting requirements or drafting specs. The legacy `skill` path is still
+An initiative MUST run this flow before collecting requirements or drafting
+specs. A tweak or bug fix has its own start steps in
+`{cicadas-dir}/operations/tweak-fix.md`. The legacy `skill` path is still
 documented below for compatibility only. No matter how the user phrases the
 request, execute the applicable steps in order. If the user provides
-information up front (e.g. "Start a tweak called XYZ"), pre-populate the
+information up front (e.g. "Start an initiative called XYZ"), pre-populate the
 answers but **still run the flow and verify** (e.g. "What is the name? 1. XYZ,
 2. Other (enter the name)").
 
 ## Mandatory sequence
 
-1. **Name** — Get the initiative / tweak / bug / skill name. Confirm even when the user already said it (offer "1. {their name}, 2. Other"). [Builder gate: start-name]
+1. **Name** — Get the initiative / skill name. Confirm even when the user already said it (offer "1. {their name}, 2. Other"). [Builder gate: start-name]
 2. **Create draft folder** — Ensure `.cicadas/drafts/{name}/` exists and create any initial files (e.g. `emergence-config.json` for initiatives, or lifecycle when PR preference is set).
 3. **Requirements source** (initiatives only) — How will requirements be provided? **[Q]** Q&A, **[D]** Doc, **[L]** Loom. [Builder gate: start-source]
 4. **Pace** (initiatives only) — How often to pause for review? **[S]** Section, **[D]** Doc, **[A]** All. [Builder gate: start-pace]
@@ -31,26 +32,25 @@ Re-running `create_lifecycle.py` rebuilds `lifecycle.json` from the template, di
 
 Choose initiative, tweak or bug from the size and risk of the request; when unsure, ask. [Builder gate: scope-gate]
 
-| Step                | Initiative | Tweak | Bug | Skill |
-|---------------------|------------|-------|-----|-------|
-| Name                | ✓          | ✓     | ✓   | ✓     |
-| Draft folder        | ✓          | ✓     | ✓   | ✓     |
-| Req source          | ✓ (Q/D/L)  | —     | —   | —     |
-| Pace                | ✓ (S/D/A)  | —     | —   | —     |
-| Publish destination | —          | —     | —   | ✓     |
-| PR preference       | ✓          | ✓     | ✓   | ✓     |
-| Review model        | ✓          | ✓     | ✓   | —     |
+| Step                | Initiative | Skill |
+|---------------------|------------|-------|
+| Name                | ✓          | ✓     |
+| Draft folder        | ✓          | ✓     |
+| Req source          | ✓ (Q/D/L)  | —     |
+| Pace                | ✓ (S/D/A)  | —     |
+| Publish destination | —          | ✓     |
+| PR preference       | ✓          | ✓     |
+| Review model        | ✓          | —     |
 
-Initiatives run all steps except Publish destination. Tweaks and bugs run Name
-→ Draft folder → PR preference → Review model, then their own clarify/draft steps. Skills run
-Name → Draft folder → Publish destination → PR preference, then
-`skill-create.md` (deprecated legacy path).
+Initiatives run all steps except Publish destination. Skills run Name → Draft
+folder → Publish destination → PR preference, then `skill-create.md`
+(deprecated legacy path). A tweak or bug fix follows
+`{cicadas-dir}/operations/tweak-fix.md`.
 
 ## References
 
 - Initiative start: [Clarify](./clarify.md) (runs this flow then PRD drafting).
-- Tweak start: [Tweak](./tweak.md) (runs this flow then tweaklet).
-- Bug start: [Bug Fix](./bug-fix.md) (runs this flow then buglet).
+- Tweak or bug start: `{cicadas-dir}/operations/tweak-fix.md`.
 - Skill start (deprecated legacy path): [Skill Create](./skill-create.md) (runs this flow then dialogue-driven SKILL.md authoring).
 
 ---

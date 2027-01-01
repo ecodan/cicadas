@@ -15,9 +15,9 @@ Use the **Bootstrap instruction module** (`{cicadas-dir}/emergence/bootstrap.md`
 ### Emergence (Drafting Specs)
 Progressive spec authoring in `.cicadas/drafts/{initiative-name}/`, using instruction modules in `emergence/` or manual drafting. See `{cicadas-dir}/emergence/EMERGENCE.md` for the full workflow.
 
-> **Inline instruction modules**: Each emergence file is an inline role — the orchestrator reads the file and follows it in the current context window. No separate agent process is spawned; `allowed-tools` does not need to include `Agent` for emergence. Code review and security review are the exception (`code-review.md`).
+> **Inline instruction modules**: Each emergence file is an inline role — the orchestrator reads the file and follows it in the current context window. No separate agent process is spawned; `allowed-tools` does not need to include `Agent` for emergence. Code review and security review are the exception (`operations/review.md`).
 
-**Standard start flow**: When the Builder says "start an initiative", "start a tweak", or "start a bug", the agent MUST run the standard start flow first: see `{cicadas-dir}/emergence/start-flow.md`. All three entry points (`{cicadas-dir}/emergence/clarify.md`, `tweak.md`, `bug-fix.md`) embed this flow; do not skip it or reorder steps.
+**Standard start flow**: When the Builder says "start an initiative", the agent MUST run the standard start flow first: see `{cicadas-dir}/emergence/start-flow.md` (`{cicadas-dir}/emergence/clarify.md` embeds it); do not skip it or reorder steps. For "start a tweak" or "start a bug", follow `{cicadas-dir}/operations/tweak-fix.md`.
 
 | Step | Artifact | Focus |
 |------|----------|-------|

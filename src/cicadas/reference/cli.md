@@ -15,7 +15,7 @@ The Builder interacts via natural-language commands. The Agent handles all scrip
 - **"Complete feature {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py update-index ...`. Merges feature branch into initiative branch.
 - **"Complete initiative {name}"** → On the initiative branch: synthesizes canon, archives specs, commits; then opens the single PR to `main` (the configured default branch). Merging the PR is the Builder's step; only branch cleanup follows.
 - **"Code review"** or **"Review feature"** → Runs Code Review in Full mode on current `feat/` branch.
-- **"Review fix"** or **"Review tweak"** → Runs Code Review in Lightweight mode on current `fix/` or `tweak/` branch (`{cicadas-dir}/emergence/code-review.md`).
+- **"Review fix"** or **"Review tweak"** → Runs Code Review in Lightweight mode on current `fix/` or `tweak/` branch (`{cicadas-dir}/operations/review.md`).
 - **"Check status"** → Runs `python {cicadas-dir}/scripts/cicadas.py status` and `python {cicadas-dir}/scripts/cicadas.py check`. Surfaces state, conflicts, signals.
 - **"Prune {name}"** → Runs `python {cicadas-dir}/scripts/cicadas.py prune ...`. Rollback and restore to drafts.
 - **"Abort"** → Runs `python {cicadas-dir}/scripts/cicadas.py abort`. Context-aware escape hatch: detects the current branch type, rolls back the branch(es), deregisters from registry, and prompts whether to move active specs to drafts or delete them.
