@@ -9,7 +9,7 @@ specs. A tweak or bug fix has its own start steps in
 `{cicadas-dir}/operations/tweak-fix.md`. The legacy `skill` path is still
 documented below for compatibility only. No matter how the user phrases the
 request, execute the applicable steps in order. If the user provides
-information up front (e.g. "Start a tweak called XYZ"), pre-populate the
+information up front (e.g. "Start an initiative called XYZ"), pre-populate the
 answers but **still run the flow and verify** (e.g. "What is the name? 1. XYZ,
 2. Other (enter the name)").
 

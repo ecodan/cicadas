@@ -14,7 +14,7 @@ python {cicadas-dir}/scripts/cicadas.py review code --builder-model <your model>
 python {cicadas-dir}/scripts/cicadas.py review security --builder-model <your model>
 ```
 
-The command starts a read-only reviewer, saves its report in `reviews/` (ignored by git) and records the verdict: nothing else to write or record. It can run for 30 minutes: run it in the background and wait. The two may run at the same time. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded. A pass that did not see everything an earlier block covered is not recorded either. **On exit 2, read the message**, fix what it names and run again.
+The command starts a read-only reviewer, saves its report in `reviews/` (ignored by git) and records the verdict: nothing else to write or record. It can run for 30 minutes: run it in the background and wait. The two may run at the same time. Exit 0 is pass or notes, 1 is block, 2 means nothing was recorded. A pass that did not see everything an earlier block covered exits 0 but is not recorded, and a `[WARN]` line says so: the block still stands. **On exit 2, read the message**, fix what it names and run again.
 
 A code or security `block` stops `open-pr` until a later review passes, on that branch or on the initiative branch once it holds the blocked commit. The verdict is advice to the Builder, who keeps merge authority.
 

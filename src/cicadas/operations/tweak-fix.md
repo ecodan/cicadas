@@ -41,7 +41,7 @@ Before the PR or merge, code review and security review must both pass. Follow `
 
 #### 7. Finish (on the branch, before the PR)
 1. Tell the Builder what turned out differently from the spec.
-2. **Significance check**: if canon should change, synthesize and commit it before going on.
+2. **Significance check**: if canon should change, synthesize it, show it to the Builder, and commit it once approved, before going on.
 3. Archive:
 ```
 python {cicadas-dir}/scripts/cicadas.py archive {name} --type initiative
