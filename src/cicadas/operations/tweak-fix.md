@@ -52,7 +52,7 @@ git add .cicadas/ && git commit -m "chore(cicadas): archive {name}"
 
 #### 8. PR, merge, cleanup
 1. Use the `cicadas-pr-prep` skill (else read `{cicadas-dir}/companions/cicadas-pr-prep/SKILL.md`; if absent, carry on and tell the Builder). It is advice.
-2. If a PR was chosen, with step 1 (Before Opening a PR) done: `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
+2. If a PR was chosen, with step 1 (Before Opening a PR) done, push the branch again (`open-pr` does not push), then run `python {cicadas-dir}/scripts/cicadas.py open-pr --base {default}`. The PR holds the code and the archive.
 3. Reply in a few lines: PR link, path to `report.html`, open items. A failed `report` never blocks.
 4. **Stop**: say "Waiting for merge approval before continuing." You never merge a PR; the Builder does. Tick an `Open PR` task after they confirm.
 5. With **no PR** chosen, stop the same way and merge only after the Builder says so: `git checkout {default} && git merge {fix|tweak}/{name} && git push origin {default}`.
